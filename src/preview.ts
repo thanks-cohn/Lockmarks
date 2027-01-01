@@ -1,3 +1,4 @@
+import { thumbnail, detach } from "./images.ts";
 import { host, title, type Point } from "./layout.ts";
 export const prefs = () => ({
   hover: localStorage.getItem("cardMode") !== "click",
@@ -47,6 +48,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     hint.hidden = true;
     hint.replaceChildren();
     box.hidden = true;
+    detach();
     box.replaceChildren();
     pinned = false;
     const target = origin;
@@ -126,6 +128,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
       button,
     );
     box.replaceChildren(info);
+    thumbnail(p, box);
     const r = node.getBoundingClientRect();
     box.classList.toggle("upper", r.top > innerHeight * 0.55);
     if (keyboard) button.focus({ preventScroll: true });
@@ -141,7 +144,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
       pending = window.setTimeout(() => card(p, node, false), 150);
   }
   box.onpointerenter = cancel;
-  box.addEventListener("focusin",cancel);
+  box.addEventListener("focusin", cancel);
   box.onpointerleave = leave;
   box.addEventListener("focusout", () => {
     if (!pinned) leave();

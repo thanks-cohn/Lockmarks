@@ -1,12 +1,13 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P03 · Bound publisher metadata requests and verify optional HTTPS policy. Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.
+P04 · Connect image settings, consent queues and local card display. PASS tsc, lint, build and simulated management.py baseline under package CSP. Opt-in scenarios NOT RUN. Installed BLOCKED.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
 |Baseline and current feature inventory|Path|Implementation|Verification|
 |---|---|---|---|
+|Image controls and card|src/images.ts, preview.ts, ui.ts, cache.ts, publisher.ts, Web Locks and optional permissions|implemented|NOT RUN opt-in tests|
 |Publisher download safety|publisher.ts, parse5 and Web APIs|implemented|PASS tests/publisher.test.mjs mocks. Installed BLOCKED|
-|Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs fake IndexedDB. UI pending|
+|Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs fake IndexedDB. UI wired, opt-in tests pending|
 |Hint, pinning, parent labels and drawer|src/preview.ts, graph.ts, ui.ts, style.css, browser DOM|implemented|PASS tests/management.py simulated|
 |Website default, hub forces and cursor zoom|graph.ts, layout.ts|implemented|PASS packaged pointer and stress|
 |Responsive overlay and alphabetical drawer|ui.ts, style.css|implemented|PASS 390×844 and desktop|

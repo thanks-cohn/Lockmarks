@@ -70,3 +70,9 @@ Build and types PASS. Two cache tests and five service regressions PASS. Browser
 Isolated the downloader. No UI invokes it at this checkpoint. Inert parsing, strict response caps and same-origin-only images reduce publisher and third-party exposure. Next integrate opt-in queues.
 
 Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.
+
+## 2027-01-01 · P04 · Connect image settings, consent queues and local card display
+
+Incorporated 48cb4e8. Private Clear stored images and disabling both confirm and atomically discard Layer 2 consent and images to prevent restart refill. Preserve ordinary data. Next qualify mock permissions, cancellation, shared hosts and failure recovery.
+
+PASS tsc, lint, build and simulated management.py baseline under package CSP. Opt-in scenarios NOT RUN. Installed BLOCKED.

@@ -1,3 +1,4 @@
+import { mount, shutdown, imageSettings } from "./images.ts";
 import { preferences } from "./preview.ts";
 import { native, verify, safe } from "./native.ts";
 import { read, commit, serial } from "./store.ts";
@@ -170,7 +171,8 @@ const btn = (id: string, text: string) =>
   `<button type="button" id="${id}">${text}</button>`;
 const folders = (v: View) =>
   v.folders.map((f) => option(f.id, f.path)).join("");
-function wipe() {
+function wipe(privateOnly = false) {
+  shutdown(privateOnly);
   cleanup();
   controller?.dispose();
   controller = undefined;
@@ -181,7 +183,7 @@ function wipe() {
   main.replaceChildren();
 }
 async function closePrivate() {
-  wipe();
+  wipe(true);
   session.plus = await tier();
   await refresh();
 }
@@ -389,6 +391,7 @@ async function home() {
   if (version !== paint) return;
   const v = await session.view();
   if (version !== paint || !gate) return;
+  mount(session, v.normal, v.secret);
   const points: Point[] = [...v.normal, ...v.secret].map((r, index) => ({
     ...r,
     index,
@@ -739,6 +742,7 @@ async function settings() {
  ${session.open ? btn("change2", "Change Password 2") + btn("deleteVault", "Delete private vault") : "<p>Unlock Private to download, change Password 2 or delete.</p>"}
  <section id="credentials"></section>`;
   preferences($("panel"), () => controller?.preferencesChanged());
+  imageSettings($("panel"), auth);
   developer();
   click("restore", () => restoreForm(exists));
   for (const n of [1, 2])

@@ -161,3 +161,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **P02** · Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.
 
 **P03** · Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.
+
+**P04** · PASS tsc, lint, build and simulated management.py baseline under package CSP. Opt-in scenarios NOT RUN. Installed BLOCKED.

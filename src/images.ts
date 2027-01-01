@@ -1,0 +1,420 @@
+import * as cache from "./cache.ts";
+import { pattern, download, permitted } from "./publisher.ts";
+import type { Session } from "./service.ts";
+import type { Entry } from "./model.ts";
+import type { Point } from "./layout.ts";
+const bus = new BroadcastChannel("thumbnail-control");
+const $ = (id: string) =>
+  document.getElementById(id) as HTMLInputElement | null;
+const say = (id: string, s: string) => {
+  const el = $(id);
+  if (el) el.textContent = s;
+};
+const estimate = async () => {
+  try {
+    const e = await navigator.storage.estimate();
+    if (e.quota && e.usage !== undefined) return Math.max(0, e.quota - e.usage);
+  } catch {
+    /* optional */
+  }
+};
+let release = () => {};
+export function detach() {
+  release();
+  release = () => {};
+}
+class Queue {
+  session?: Session;
+  rows: Entry[] = [];
+  stop = new AbortController();
+  status = "";
+  signature = "";
+  l: cache.LayerIndex;
+  constructor(l: cache.LayerIndex) {
+    this.l = l;
+  }
+  cancel() {
+    this.stop.abort();
+    this.stop = new AbortController();
+    this.status = "Stopped";
+    if (this.l === Number($("preview")?.dataset.layer)) detach();
+  }
+  lock() {
+    this.cancel();
+    this.session = undefined;
+    this.rows = [];
+    this.signature = this.status = "";
+  }
+  guard() {
+    const signal = this.stop.signal;
+    return () => {
+      signal.throwIfAborted();
+      if (!this.session || (this.l && !this.session.open))
+        throw Error("Locked");
+    };
+  }
+  keys() {
+    return this.l ? this.session!.imageKeys() : undefined;
+  }
+  update(session: Session, rows: Entry[]) {
+    const sig = JSON.stringify(rows.map((r) => [r.id, r.url]));
+    if (this.signature === sig) return;
+    this.cancel();
+    this.status = "";
+    this.signature = sig;
+    this.session = session;
+    this.rows = rows;
+    void this.start(false).catch(() => {});
+  }
+  async check(r: Entry, guard: () => void) {
+    guard();
+    const v = await this.session!.view();
+    guard();
+    if (
+      !(this.l ? v.secret : v.normal).some(
+        (x) => x.id === r.id && x.url === r.url,
+      )
+    )
+      throw Error("Changed");
+  }
+  report(s: string) {
+    this.status = s;
+    say("progress" + this.l, s);
+  }
+  async start(manual: boolean) {
+    const guard = this.guard(),
+      signal = this.stop.signal,
+      k = await this.keys(),
+      scope = await cache.rule(k);
+    guard();
+    if (!scope.origins.length) return;
+    await navigator.locks.request("images-" + this.l, { signal }, async () => {
+      guard();
+      const rows = this.rows,
+        ids = await Promise.all(rows.map((r) => cache.imageID(r, k)));
+      await cache.reconcile(this.l, new Set(ids), guard);
+      if (!manual && !this.l) return;
+      let done = 0,
+        failed = 0,
+        skip = 0;
+      for (const [i, r] of rows.entries()) {
+        guard();
+        const origin = pattern(r.url),
+          id = ids[i];
+        if (!origin || !scope.origins.includes(origin)) {
+          skip++;
+          continue;
+        }
+        const validate = async () => {
+          await this.check(r, guard);
+          if ((await cache.rule(k)).revision !== scope.revision)
+            throw Error("Changed");
+          guard();
+        };
+        try {
+          if (!manual) {
+            const hit = await cache.cached(id, k, guard, false);
+            if (hit && Date.now() - hit.date < 30 * 86400000) {
+              skip++;
+              continue;
+            }
+          }
+          if (((await estimate()) ?? Infinity) < 5000000)
+            return this.report("Storage low. Paused.");
+          guard();
+          this.report("Checking " + (i + 1) + " of " + rows.length);
+          const blob = await download(r.url, signal, validate);
+          await validate();
+          if (
+            (await permitted(origin)) &&
+            (await cache.storeImage(id, k, blob, scope.revision, guard))
+          )
+            done++;
+          else skip++;
+        } catch (e) {
+          guard();
+          if ((e as Error).name === "QuotaExceededError")
+            return this.report("Storage full. Paused.");
+          failed++;
+        }
+      }
+      guard();
+      this.report(
+        done + " saved · " + failed + " failed · " + skip + " skipped",
+      );
+      notify();
+    });
+  }
+}
+const queues = [new Queue(0), new Queue(1)];
+export function mount(session: Session, normal: Entry[], secret: Entry[]) {
+  queues[0].update(session, normal);
+  if (session.open) queues[1].update(session, secret);
+}
+export function shutdown(privateOnly: boolean) {
+  detach();
+  $("imageConsent")?.remove();
+  if (!privateOnly) queues[0].lock();
+  queues[1].lock();
+}
+export function thumbnail(p: Point, box: HTMLElement) {
+  detach();
+  const q = queues[Number(p.private)],
+    guard = q.guard();
+  box.dataset.layer = String(q.l);
+  let active = true,
+    url = "";
+  const frame = document.createElement("figure");
+  release = () => {
+    active = false;
+    frame.remove();
+    if (url) URL.revokeObjectURL(url);
+  };
+  void (async () => {
+    guard();
+    const k = await q.keys(),
+      scope = await cache.rule(k);
+    if (!scope.origins.includes(pattern(p.url) || "")) return;
+    await q.check(p, guard);
+    const hit = await cache.cached(await cache.imageID(p, k), k, guard);
+    guard();
+    if (!hit || !active) return;
+    const img = document.createElement("img"),
+      caption = document.createElement("figcaption");
+    img.alt = "Publisher preview";
+    img.src = url = URL.createObjectURL(hit.blob);
+    caption.textContent = "Cached " + new Date(hit.date).toLocaleDateString();
+    await img.decode();
+    guard();
+    if (active) {
+      frame.append(img, caption);
+      box.prepend(frame);
+    }
+  })().catch(() => {});
+}
+function notify(l?: number) {
+  bus.postMessage(l ?? -1);
+  void meter();
+}
+bus.onmessage = (e) => {
+  queues[e.data]?.cancel();
+  void meter();
+};
+chrome.permissions?.onRemoved?.addListener(({ origins }) => {
+  if (!origins?.length) return;
+  for (const q of queues)
+    if (q.session) {
+      const guard = q.guard();
+      void (async () => {
+        const k = await q.keys(),
+          s = await cache.rule(k);
+        guard();
+        if (s.origins.some((o) => origins.includes(o))) {
+          q.cancel();
+          q.report("Access changed. Review permissions to refresh.");
+        }
+      })().catch(() => {});
+    }
+});
+async function meter() {
+  const root = $("imageSettings");
+  if (!root) return;
+  try {
+    const { total, limit, ordinary } = await cache.usage(),
+      head = await estimate();
+    if (!root.isConnected) return;
+    const open = !!queues[1].session;
+    say(
+      "usage",
+      cache.format(total) +
+        " of " +
+        cache.format(limit) +
+        (open
+          ? " · Layer 1 " +
+            cache.format(ordinary) +
+            " · Layer 2 " +
+            cache.format(total - ordinary) +
+            (head !== undefined
+              ? " · Estimated origin headroom " + cache.format(head)
+              : "")
+          : ""),
+    );
+    if (!root.dataset.limit || root.dataset.limit !== String(limit)) {
+      root.dataset.limit = String(limit);
+      $("amount")!.value = String(limit / 1e6);
+      $("unit")!.value = "MB";
+    }
+    say(
+      "warning",
+      head !== undefined && limit > head + total
+        ? "Limit exceeds estimated available storage."
+        : "",
+    );
+    for (const q of queues)
+      if (q.session) {
+        const s = await cache.rule(await q.keys());
+        if (!root.isConnected) return;
+        $("cache" + q.l)!.checked = !!s.origins.length;
+        q.report(q.status);
+      }
+  } catch {
+    if (root.isConnected)
+      say("imageError", "Cache unavailable. Reopen Settings to retry.");
+  }
+}
+function action(id: string, fn: () => Promise<void>) {
+  const el = $(id)!;
+  el.onclick = async (e) => {
+    e.preventDefault();
+    el.disabled = true;
+    try {
+      await fn();
+    } catch {
+      if (el.isConnected)
+        say(
+          "imageError",
+          "Image operation failed. Check access and storage, then retry.",
+        );
+    } finally {
+      el.disabled = false;
+    }
+  };
+}
+async function configure(q: Queue) {
+  const guard = q.guard(),
+    k = await q.keys(),
+    scope = await cache.rule(k),
+    { limit } = await cache.usage();
+  guard();
+  const origins = q.rows
+    .map((r) => pattern(r.url))
+    .filter((x): x is string => !!x);
+  const dialog = document.createElement("dialog");
+  dialog.id = "imageConsent";
+  dialog.innerHTML =
+    "<h3>Layer " +
+    (q.l + 1) +
+    " · " +
+    origins.length +
+    " eligible · " +
+    (q.rows.length - origins.length) +
+    " excluded</h3><p>Downloading preview images contacts bookmarked sites and may reveal your IP address and the pages you saved. Images use storage on this device (combined limit: " +
+    cache.format(limit) +
+    ", shared by both layers). Some sites have no preview. You can cancel or clear the cache at any time. Sent requests cannot be recalled.</p>" +
+    (q.l
+      ? "<p>This contacts approved websites when Private is unlocked and keeps encrypted thumbnails on this device after locking or restarting. Website operators may see requests. Chrome permissions and network records may reveal domains. You can turn this off and clear private images at any time.</p>"
+      : "") +
+    '<p>Uncheck sites to exclude them. Removing sites resets this layer’s thumbnails.</p><div></div><button id="decline">Cancel</button><button id="approve" class="primary">Download previews</button>';
+  const inputs = Array.from(new Set(origins), (o) => {
+    const label = document.createElement("label"),
+      input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = o;
+    input.checked = !scope.origins.length || scope.origins.includes(o);
+    label.className = "switch";
+    label.append(input, o);
+    dialog.querySelector("div")!.append(label);
+    return input;
+  });
+  document.querySelector("main")!.append(dialog);
+  dialog.showModal();
+  dialog.onclose = () => dialog.remove();
+  $("decline")!.onclick = () => dialog.close();
+  $("approve")!.disabled = !inputs.length;
+  action("approve", async () => {
+    const approved = inputs.filter((i) => i.checked).map((i) => i.value);
+    guard();
+    dialog.close();
+    try {
+      if (
+        !approved.length ||
+        !(await chrome.permissions.request({ origins: approved }))
+      ) {
+        guard();
+        q.report("Permission declined.");
+        return;
+      }
+      guard();
+      const unused = await cache.consent(k, approved, guard);
+      guard();
+      q.cancel();
+      notify(q.l);
+      void cache.releaseGrants(unused).catch(() => {});
+      await q.start(true);
+    } catch {
+      if (q.session) q.report("Download stopped. Refresh to retry.");
+    }
+  });
+}
+export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
+  panel.insertAdjacentHTML(
+    "beforeend",
+    `<section id="imageSettings"><h3>Bookmark preview images</h3>
+ <small id="usage"></small><label>Combined image cache limit</label><div class="amount"><input aria-label="Cache size" id="amount" inputmode="decimal"><select aria-label="Units" id="unit"><option>MB</option><option>GB</option></select></div>
+ <small>Chrome limits how much storage this extension can use. Your cache limit is a maximum, not reserved space. Available space varies by device and is shared with other LockMarks data. Chrome may clear stored data. Keep an encrypted backup of your private bookmarks.</small>
+ <p>Reducing the limit may remove older images.</p><button id="applyLimit">Apply</button><button id="resetLimit">Reset to 100 MB</button><div id="warning"></div><div role="alert" id="imageError"></div>
+ ${queues
+   .map(({ l, session }) =>
+     !session
+       ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
+       : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
+ <small>${l ? "Automatically retrieve private images on unlock and changes. Clearing turns this off." : "Download only on confirmation."}</small>
+ <button id="refresh${l}">Refresh</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+   )
+   .join("")}</section>`,
+  );
+  if ($("unlockImages")) action("unlockImages", unlock);
+  for (const id of ["applyLimit", "resetLimit"])
+    action(id, async () => {
+      let n = cache.defaultLimit;
+      try {
+        if (id === "applyLimit")
+          n = cache.budget($("amount")!.value, $("unit")!.value);
+      } catch (e) {
+        say("imageError", (e as Error).message);
+        return;
+      }
+      await cache.setLimit(n);
+      say("imageError", "");
+      if ($("imageSettings")) $("imageSettings")!.dataset.limit = "";
+      notify();
+    });
+  for (const q of queues)
+    if (q.session) {
+      const l = q.l;
+      async function clear(disable: boolean) {
+        q.guard()();
+        if (
+          !confirm(
+            "Clear Layer " +
+              (l + 1) +
+              " stored images" +
+              (disable ? " and turn off retrieval" : "") +
+              "? Bookmarks stay unchanged. Browser history and external copies may remain.",
+          )
+        )
+          return;
+        q.cancel();
+        notify(l);
+        try {
+          const unused = await cache.clearLayer(l, disable);
+          notify(l);
+          await cache.releaseGrants(unused);
+          if (q.session)
+            q.report("Images cleared." + (disable ? " Retrieval off." : ""));
+        } catch {
+          if (q.session) q.report("Could not complete clearing. Retry Clear.");
+        }
+      }
+      action("cache" + l, () =>
+        !$("cache" + l)!.checked ? clear(true) : configure(q),
+      );
+      action("clear" + l, () => clear(!!l));
+      action("refresh" + l, () => configure(q));
+      action("stop" + l, async () => {
+        q.cancel();
+        notify(l);
+      });
+    }
+  void meter();
+}
