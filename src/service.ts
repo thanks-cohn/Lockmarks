@@ -1,3 +1,4 @@
+import { cacheKeys, clearReplaced } from "./cache.ts";
 import { read, commit, serial } from "./store.ts";
 import { type Gate, matches } from "./password.ts";
 import {
@@ -121,6 +122,13 @@ export class Session {
       this.#k = k;
       this.#e = saved;
     });
+  }
+  async imageKeys() {
+    const guard = this.check();
+    if (!this.#k) throw Error("Unlock Private.");
+    const k = await cacheKeys(this.#k.key);
+    guard();
+    return k;
   }
   async load() {
     const e = await vault();
@@ -397,6 +405,7 @@ export class Session {
       await this.load();
       await unlock(this.#e!, p);
       await commit("vault", this.#e, undefined, guard);
+      await clearReplaced().catch(() => {});
       this.lock();
     });
   }
@@ -425,6 +434,7 @@ export class Session {
         if (newPassword) k = await keys(newPassword);
       }
       const e = await savePrivate(l, k, prev, guard);
+      await clearReplaced().catch(() => {});
       guard();
       this.#k = k;
       this.#e = e;

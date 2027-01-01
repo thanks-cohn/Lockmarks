@@ -58,3 +58,9 @@ Built df52ae4 twice from a clean export. Both archives matched the tested file a
 Reproduced the 1.1 ZIP from the inherited sources. Replaced growing output space with a compact status and backup line. Fixed event typing before browser checks. Visually inspected locked, unlocked, hover and pinned captures. Next implement isolated optional image caching.
 
 1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.
+
+## 2027-01-01 · P02 · Isolate encrypted image storage and enforce a transactional shared budget
+
+Stored only disposable payloads and consent outside the vault. Separating accounting from ciphertext lets a locked user trim storage without decrypting private images. Next implement bounded consent-gated downloads and settings.
+
+Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.

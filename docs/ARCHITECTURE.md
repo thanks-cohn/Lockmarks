@@ -45,3 +45,9 @@ The controller owns one stopped d3-force simulation. Layout advances it synchron
 ## Phase 1.2 boundaries
 
 The extension tab is the trusted UI. src/preview.ts owns ephemeral hover and leave timers, pin state, node-relative hints and the content-sized card. Graph gestures and disposal interrupt pending callbacks. The drawer uses a non-growing status row so an empty message does not compete with the alphabetical list. LocalStorage keys cardMode (hover default) and parents (false default) contain preferences only. Storage events update other open documents. Parent labels use the existing Website group ID and distinct eligible members. Opting in bypasses label culling without changing layout. The full URL is rendered with textContent to avoid interpreting markup.
+
+### Disposable storage
+
+src/cache.ts opens lockmarks-thumbnails/images separately from lockmarks/state. One transaction touches the directory, current consent revision, payload writes and any cross-layer evictions. A cursor-free directory keeps coarse ordinal recency and byte size for locked trimming. Usage counts the stored payload including the date, private IV and authentication tag. Browser database overhead is outside this number. A quota error reclaims only thumbnails and retries once.
+
+Session.imageKeys derives non-extractable AES-GCM and HMAC keys via domain-separated HKDF from the unlocked random vault key. Password changes rewrap that key. Private payloads and origin scope are encrypted with fresh nonces. Private IDs are HMACs binding record identity and URL. An opaque permission fingerprint allows shared grant cleanup without opening private records. Browser permissions, filesystem sizes and network history can still disclose activity. Replacing or deleting a vault clears its disposable layer. Vault backups contain no image settings or files. Clear rotates a consent revision so late writes fail.

@@ -157,3 +157,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **G07** · Version 1.1.0 build df52ae4. Node 18 of 18 PASS, simulated UI, stress and release checks PASS. Median performance targets met. Installed Chrome BLOCKED by policy.
 
 **P01** · 1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.
+
+**P02** · Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.
