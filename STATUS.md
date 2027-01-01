@@ -1,10 +1,11 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P02 · Isolate encrypted image storage and enforce a transactional shared budget. Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.
+P03 · Bound publisher metadata requests and verify optional HTTPS policy. Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
 |Baseline and current feature inventory|Path|Implementation|Verification|
 |---|---|---|---|
+|Publisher download safety|publisher.ts, parse5 and Web APIs|implemented|PASS tests/publisher.test.mjs mocks. Installed BLOCKED|
 |Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs fake IndexedDB. UI pending|
 |Hint, pinning, parent labels and drawer|src/preview.ts, graph.ts, ui.ts, style.css, browser DOM|implemented|PASS tests/management.py simulated|
 |Website default, hub forces and cursor zoom|graph.ts, layout.ts|implemented|PASS packaged pointer and stress|

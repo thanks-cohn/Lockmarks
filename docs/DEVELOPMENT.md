@@ -64,3 +64,9 @@ Reproduced the 1.1 ZIP from the inherited sources. Replaced growing output space
 Stored only disposable payloads and consent outside the vault. Separating accounting from ciphertext lets a locked user trim storage without decrypting private images. Next implement bounded consent-gated downloads and settings.
 
 Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.
+
+## 2027-01-01 · P03 · Bound publisher metadata requests and verify optional HTTPS policy
+
+Isolated the downloader. No UI invokes it at this checkpoint. Inert parsing, strict response caps and same-origin-only images reduce publisher and third-party exposure. Next integrate opt-in queues.
+
+Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.

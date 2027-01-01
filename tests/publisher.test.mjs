@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  pattern,
+  metadataImage,
+  dimensions,
+  download,
+} from "../src/publisher.ts";
+const url = "https://atlas.example.org/books";
+test("only eligible HTTPS names, same-origin inert metadata", () => {
+  for (const u of [
+    "http://host.org",
+    "https://127.0.0.1",
+    "https://[::1]",
+    "https://a.local",
+    "https://user:pass@atlas.org",
+    "https://site.org:9000",
+    url + "?access_token=123",
+    url + "/unsubscribe",
+    url + "?session=x",
+    "https://192.168.0.1.nip.io",
+  ])
+    assert.equal(pattern(u), undefined);
+  assert.equal(pattern(url), "https://atlas.example.org/*");
+  assert.equal(
+    metadataImage(
+      '<img src="https://tracker.org"><meta property="og:image" content="//cdn.example.org/a">',
+      url,
+    ),
+    undefined,
+  );
+  assert.equal(
+    metadataImage(
+      '<script>bad()</script><meta property="og:image" content="/a">',
+      url,
+    ),
+    "https://atlas.example.org/a",
+  );
+});
+test("permission before every fetch and strict requests", async () => {
+  let allow = false,
+    calls = 0;
+  globalThis.chrome = { permissions: { contains: async () => allow } };
+  globalThis.fetch = async (u, o) => {
+    calls++;
+    assert.equal(o.credentials, "omit");
+    assert.equal(o.redirect, "error");
+    assert.equal(o.referrerPolicy, "no-referrer");
+    assert.equal(o.cache, "no-store");
+    allow = false;
+    return new Response('<meta property="og:image" content="/image.png">', {
+      headers: { "content-type": "text/html" },
+    });
+  };
+  const attempt = () =>
+    download(url, new AbortController().signal, async () => {});
+  await assert.rejects(attempt);
+  assert.equal(calls, 0);
+  allow = true;
+  await assert.rejects(attempt);
+  assert.equal(calls, 1);
+});
+test("active images and large declared raster dimensions rejected", () => {
+  const b = new Uint8Array(24),
+    v = new DataView(b.buffer);
+  for (const [i, n] of [
+    [0, 0x89504e47],
+    [4, 0x0d0a1a0a],
+    [12, 0x49484452],
+    [16, 100],
+    [20, 60],
+  ])
+    v.setUint32(i, n);
+  assert.deepEqual(dimensions("image/png", b), { w: 100, h: 60 });
+  assert.throws(() => dimensions("image/svg+xml", b));
+  v.setUint32(16, 8000);
+  v.setUint32(20, 8000);
+  assert.throws(() => dimensions("image/png", b));
+});

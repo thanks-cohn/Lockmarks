@@ -37,11 +37,12 @@ writeFileSync(
       name: "LockMarks!",
       version: "1.2.0",
       permissions: ["bookmarks", "activeTab", "storage", "contextMenus"],
+      optional_host_permissions: ["https://*/*"],
       action: { default_popup: "popup.html" },
       background: { service_worker: "worker.js" },
       content_security_policy: {
         extension_pages:
-          "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'none'; base-uri 'none'",
+          "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https:; img-src 'self' blob:; base-uri 'none'",
       },
     },
     null,

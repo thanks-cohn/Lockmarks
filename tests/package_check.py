@@ -10,6 +10,8 @@ def extract(directory):
         manifest=json.loads(z.read('manifest.json'))
         assert manifest['version']=='1.2.0' and manifest['manifest_version']==3
         assert set(manifest['permissions'])=={'bookmarks','contextMenus','activeTab','storage'}
+        assert manifest.get("optional_host_permissions")==["https://*/*"] and "host_permissions" not in manifest
+        assert manifest["content_security_policy"]["extension_pages"]=="script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https:; img-src 'self' blob:; base-uri 'none'"
         z.extractall(directory)
         for name in files:
             assert (Path(directory)/name).read_bytes()==(Path('dist')/name).read_bytes()

@@ -159,3 +159,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **P01** · 1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.
 
 **P02** · Build and types PASS. Two cache tests and five service regressions PASS. Browser image checks NOT RUN.
+
+**P03** · Three publisher tests, types, build and package permission/CSP checks PASS. Installed grants BLOCKED.

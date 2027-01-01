@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright,expect
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def end_headers(self):
-  self.send_header('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'none'; base-uri 'none'")
+  self.send_header('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https:; img-src 'self' blob:; base-uri 'none'")
   super().end_headers()
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  from package_check import extract
