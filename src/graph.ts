@@ -1,287 +1,607 @@
-import { norm, type Entry } from "./model.ts";
-export type Point = Entry & { private: boolean; index: number };
-export const filter = (p: Point, q: string) =>
-  q.startsWith("#")
-    ? p.tags.some((t) => t.includes(norm(q.slice(1))))
-    : norm([p.title, p.url, ...p.tags].join(" ")).includes(norm(q));
-type Vec = { x: number; y: number };
-export function draw(
+import { select } from "d3-selection";
+import { zoom, zoomIdentity, type ZoomTransform } from "d3-zoom";
+import { drag, dragEnable } from "d3-drag";
+import {
+  arrange,
+  physics,
+  key,
+  filter,
+  title,
+  host,
+  type Hub,
+  type Point,
+  type Leaf,
+  type XY,
+} from "./layout.ts";
+
+const ns = "http://www.w3.org/2000/svg";
+const move = (p: XY) => `translate(${p.x},${p.y})`;
+const clamp = (n: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, n));
+type Box = { x: number; y: number; w: number; h: number };
+const center = (b: Box): [number, number] => [b.x + b.w / 2, b.y + b.h / 2];
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function bounds() {
+  const drawer = document.querySelector("aside")!,
+    tools = document.querySelector(".tools")!.getBoundingClientRect();
+  const end = drawer.hidden ? innerWidth : drawer.getBoundingClientRect().left;
+  const x = innerWidth > 760 ? tools.right + 14 : 14;
+  return { x, y: 88, w: end - x - 15, h: innerHeight - 162 };
+}
+export function graph(
   root: HTMLElement,
-  points: Point[],
-  mode: string,
-  select: (n: number) => void,
+  initialMode: string,
+  open: (p: Point) => void,
 ) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("aria-label", "Bookmark map");
-  const world = document.createElementNS(svg.namespaceURI!, "g");
-  svg.append(world);
-  root.replaceChildren(svg);
-  const hint = document.createElement("div");
-  hint.className = "hint";
-  root.append(hint);
-  let scale = 1,
-    dx = 0,
-    dy = 0,
-    day = false;
-  const collapsed = new Set<string>(),
-    positions = new Map<string, Vec>();
-  let moving: { start: Vec; initial: Vec; key: string } | undefined,
-    moved = false;
-  const groups = new Map<string, Point[]>();
-  const make = (
-    tag: string,
-    attrs: Record<string, string | number>,
-    text?: string,
-  ) => {
-    const el = document.createElementNS(svg.namespaceURI!, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    if (text) el.textContent = text;
-    world.append(el);
-    return el;
-  };
-  function transform() {
-    world.setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
-    svg.classList.toggle("detail", scale > 1.35);
-  }
-  function zoom(
-    n: number,
-    x = root.clientWidth / 2,
-    y = root.clientHeight / 2,
-  ) {
-    const next = Math.max(0.025, Math.min(6, scale * n));
-    dx = x - ((x - dx) * next) / scale;
-    dy = y - ((y - dy) * next) / scale;
-    scale = next;
-    transform();
-  }
-  function fit() {
-    if (!groups.size) return;
-    const box = (world as SVGGElement).getBBox();
-    scale = Math.min(
-      1.6,
-      (root.clientWidth - 60) / box.width,
-      (root.clientHeight - 60) / box.height,
-    );
-    dx = root.clientWidth / 2 - (box.x + box.width / 2) * scale;
-    dy = root.clientHeight / 2 - (box.y + box.height / 2) * scale;
-    transform();
-  }
-  function interactive(el: Element, text: string, action: () => void) {
-    el.setAttribute("tabindex", "0");
-    el.setAttribute("role", "button");
-    el.setAttribute("aria-label", text);
-    for (const type of ["focus", "pointerenter"])
-      el.addEventListener(type, () => (hint.textContent = text));
-    for (const type of ["blur", "pointerleave"])
-      el.addEventListener(type, () => (hint.textContent = ""));
-    el.addEventListener("click", () => {
-      if (!moved) action();
+  const svg = select(root).append("svg").attr("aria-label", "Bookmark map");
+  const world = svg.append("g").attr("class", "world");
+  const cross = world.append("g"),
+    islands = world.append("g"),
+    dots = world.append("g"),
+    labels = svg.append("g").attr("class", "labels");
+  const hint = select(root).append("div").attr("class", "hint");
+  const caption = select(root)
+    .append("div")
+    .attr("class", "caption")
+    .attr("role", "status");
+  const abort = new AbortController();
+  let mode = initialMode,
+    day = false,
+    dead = false,
+    blocked = false,
+    frame = 0,
+    measure = 0,
+    animation = 0,
+    layoutNeeded = false,
+    initialized = false,
+    gesture = false;
+  let view: Box | undefined,
+    camera = zoomIdentity,
+    saved: ZoomTransform | undefined;
+  let points: Point[] = [],
+    hubs: Hub[] = [],
+    leaves: Leaf[] = [],
+    query = "",
+    focus = "",
+    selected = "",
+    active: Hub | undefined;
+  let sim: ReturnType<typeof physics> | undefined;
+  const folded = new Set<string>();
+  let matching = new Set<string>();
+  let render = () => {};
+  const behavior = zoom<SVGSVGElement, unknown>()
+    .scaleExtent([0.025, 16])
+    .clickDistance(4)
+    .filter(
+      (e) =>
+        !dead &&
+        !blocked &&
+        !active &&
+        (!e.button || e.type === "wheel") &&
+        (e.type === "wheel" || !e.target.closest(".hub,.leaf")),
+    )
+    .on("start", (e) => {
+      if (e.sourceEvent) gesture = true;
+    })
+    .on("end", () => (gesture = false))
+    .on("zoom", (e) => {
+      if (dead || blocked) return;
+      const prev = camera.k;
+      camera = e.transform;
+      world.attr("transform", camera.toString());
+      if (prev !== camera.k) hitSizes();
+      requestLabels();
     });
-    el.addEventListener("keydown", (e) => {
-      if (["Enter", " "].includes((e as KeyboardEvent).key)) {
-        e.preventDefault();
-        action();
-      }
-    });
+  svg.call(behavior).on("dblclick.zoom", null);
+  function set(t: ZoomTransform) {
+    if (!dead && !blocked) svg.call(behavior.transform, t);
   }
-  function render(reset = false) {
-    world.replaceChildren();
-    groups.clear();
-    hint.textContent = "";
-    for (const r of points) {
-      let names = r.tags.length ? r.tags : ["Untagged"];
-      if (mode === "History")
-        names = [new Date(r.date).toISOString().slice(0, day ? 10 : 7)];
-      if (mode === "Website") {
-        try {
-          names = [
-            new URL(r.url).hostname.toLowerCase().replace(/^www\./, "") ||
-              "Local",
-          ];
-        } catch {
-          names = ["Other"];
+  function hitSizes() {
+    world
+      .style("--target", Math.max(4, 9 / camera.k) + "px")
+      .style("--hub-target", Math.max(8, 12 / camera.k) + "px");
+  }
+  function resize() {
+    if (dead || measure) return;
+    measure = requestAnimationFrame(() => {
+      measure = 0;
+      const next = bounds();
+      blocked = next.w < 90 || next.h < 60;
+      root.inert = blocked;
+      if (blocked) return;
+      if (view) {
+        const [x, y] = center(view),
+          [nx, ny] = center(next);
+        if (x !== nx || y !== ny) {
+          const shift = (t: ZoomTransform) =>
+            zoomIdentity.translate(t.x + nx - x, t.y + ny - y).scale(t.k);
+          if (saved) saved = shift(saved);
+          set(shift(camera));
         }
       }
-      for (const name of names) {
-        const key = Number(r.private) + name;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key)!.push(r);
-      }
-    }
-    const keys = [...groups.keys()].sort((a, b) =>
-      mode === "History"
-        ? a.slice(1).localeCompare(b.slice(1))
-        : a.localeCompare(b),
-    );
-    const coords = new Map<number, Vec>(),
-      labels: Vec[] = [];
-    const radius = Math.max(
-      118,
-      Math.sqrt(Math.max(1, ...Array.from(groups.values(), (r) => r.length))) *
-        10 +
-        53,
-    );
-    const spacing = radius * 2 + 50;
-    keys.forEach((key, i) => {
-      const secret = key[0] === "1",
-        rows = groups.get(key)!,
-        color = secret ? "#c03832" : ["#4685bc", "#3c9983", "#cf9231"][i % 3];
-      const center = positions.get(key) ?? {
-        x: (i % 3) * spacing + (Math.floor(i / 3) % 2) * 60,
-        y: Math.floor(i / 3) * spacing,
-      };
-      positions.set(key, center);
-      const { x, y } = center;
-      make("circle", {
-        cx: x,
-        cy: y,
-        r: radius,
-        fill: color,
-        "fill-opacity": 0.044,
-        stroke: color,
-        "stroke-opacity": 0.23,
-        "stroke-dasharray": "4 5",
-      });
-      if (!collapsed.has(key))
-        rows.forEach((r, n) => {
-          const a = n * 2.39996 + i,
-            d = 68 + (radius - 76) * Math.sqrt((n + 0.5) / rows.length);
-          const point = coords.get(r.index) ?? {
-            x: x + d * Math.cos(a),
-            y: y + d * Math.sin(a),
-          };
-          coords.set(r.index, point);
-          make("line", {
-            x1: x,
-            y1: y,
-            x2: point.x,
-            y2: point.y,
-            stroke: color,
-            "stroke-width": 0.85,
-            "stroke-opacity": 0.5,
-          });
-        });
+      view = next;
+      if (layoutNeeded) layout(true, false);
+      requestLabels();
     });
-    keys.forEach((key, i) => {
-      const { x, y } = positions.get(key)!,
-        secret = key.startsWith("1"),
-        name = key.slice(1);
-      const color = secret
-        ? "#c03832"
-        : ["#4685bc", "#3c9983", "#cf9231"][i % 3];
-      if (secret)
-        make("circle", {
-          cx: x,
-          cy: y,
-          r: 53,
-          stroke: "#181817",
-          fill: "none",
-        });
-      const hub = make("circle", {
-        cx: x,
-        cy: y,
-        r: 49,
-        stroke: color,
-        "stroke-width": 2,
-        fill: "#fffcf5",
-        "data-key": key,
-      });
-      interactive(hub, (secret ? "Private " : "Chrome ") + name, () => {
-        if (collapsed.has(key)) collapsed.delete(key);
-        else collapsed.add(key);
-        render();
-      });
-      make(
-        "text",
-        { x, y: y - 1, "text-anchor": "middle" },
-        name.length > 12 ? name.slice(0, 11) + "…" : name,
-      );
-      make(
-        "text",
-        { x, y: y + 16, "text-anchor": "middle", fill: color },
-        (collapsed.has(key) ? "+ " : "") + groups.get(key)!.length,
-      );
-      labels.push({ x, y });
-    });
-    for (const r of points) {
-      const p = coords.get(r.index);
-      if (!p) continue;
-      const { x, y } = p;
-      if (r.private)
-        make("circle", { cx: x, cy: y, r: 8, fill: "#fff", stroke: "#191918" });
-      const dot = make("circle", {
-        cx: x,
-        cy: y,
-        r: 5,
-        fill: r.private ? "#cf382b" : "#386990",
-        stroke: r.private ? "#111" : "white",
-        "data-index": r.index,
-      });
-      interactive(
-        dot,
-        (r.private ? "Private · " : "Chrome · ") + r.title + " · " + r.url,
-        () => select(r.index),
-      );
-      if (
-        !labels.some((q) => Math.abs(q.x - x) < 116 && Math.abs(q.y - y) < 30)
-      ) {
-        make(
-          "text",
-          { x: x + 8, y: y + 3, class: "label" },
-          r.title.slice(0, 16),
-        );
-        labels.push(p);
-      }
-    }
-    if (!keys.length)
-      make("text", { x: 36, y: 60 }, "No bookmarks in this view.");
-    if (reset) fit();
   }
-  svg.onwheel = (e) => {
-    e.preventDefault();
-    zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
-  };
-  svg.onpointerdown = (e) => {
-    moved = false;
-    const key = (e.target as Element).getAttribute("data-key") || "";
-    moving = {
-      key,
-      start: { x: e.clientX, y: e.clientY },
-      initial: positions.get(key) ?? { x: dx, y: dy },
-    };
-  };
-  svg.onpointermove = (e) => {
-    if (!moving || !e.buttons) return;
-    const { start, initial, key } = moving,
-      x = e.clientX - start.x,
-      y = e.clientY - start.y;
-    if (Math.abs(x) + Math.abs(y) < 4) return;
-    moved = true;
-    svg.setPointerCapture(e.pointerId);
-    if (key) {
-      positions.set(key, {
-        x: initial.x + x / scale,
-        y: initial.y + y / scale,
+  const observer = new ResizeObserver(resize);
+  for (const el of [
+    root,
+    document.querySelector("aside")!,
+    document.querySelector(".tools")!,
+  ])
+    observer.observe(el);
+  function requestLabels() {
+    if (!dead && !frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!dead && !blocked) label();
       });
-      render();
-    } else {
-      dx = initial.x + x;
-      dy = initial.y + y;
-      transform();
+  }
+  const canvas = document.createElement("canvas").getContext("2d")!;
+  canvas.font = "600 12px system-ui";
+  function label() {
+    const occupied: Box[] = [],
+      texts: {
+        id: string;
+        x: number;
+        y: number;
+        text: string;
+        priv: boolean;
+      }[] = [];
+    const tools = document.querySelector(".tools")!.getBoundingClientRect();
+    occupied.push({ x: tools.x, y: tools.y, w: tools.width, h: tools.height });
+    const right = document.querySelector("aside")!.hidden
+      ? innerWidth
+      : document.querySelector("aside")!.getBoundingClientRect().left;
+    const add = (
+      id: string,
+      name: string,
+      x: number,
+      y: number,
+      priv: boolean,
+    ) => {
+      if (x < 0 || x > right || y < 80 || y > innerHeight - 45) return;
+      const text = name.length > 24 ? name.slice(0, 23) + "…" : name;
+      const w = canvas.measureText(text).width + 14,
+        b = { x: x - w / 2, y: y - 11, w, h: 22 };
+      if (
+        b.x < 4 ||
+        b.x + w > right - 4 ||
+        occupied.some(
+          (a) =>
+            b.x < a.x + a.w &&
+            b.x + w > a.x &&
+            b.y < a.y + a.h &&
+            b.y + b.h > a.y,
+        )
+      )
+        return;
+      occupied.push(b);
+      texts.push({ id, text, x, y, priv });
+    };
+    const priority = (h: Hub) =>
+      h.id === focus || h.id === selected
+        ? 1e6
+        : matching.has(h.id)
+          ? 1e5
+          : h.members.length;
+    for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
+      if (query && !matching.has(h.id)) continue;
+      const x = camera.applyX(h.x),
+        y = camera.applyY(h.y);
+      if (h.r * camera.k < 40 && texts.length >= 16 && priority(h) < 1e5)
+        continue;
+      add(
+        h.id,
+        (folded.has(h.id) ? "+ " : "") + h.name,
+        x,
+        y + h.core * camera.k + 13,
+        h.private,
+      );
     }
-  };
-  svg.onpointerup = svg.onpointercancel = () => (moving = undefined);
-  render(true);
-  return (cmd: string) => {
+    if (camera.k > 2.3)
+      for (const l of leaves)
+        if (!folded.has(l.home.id) && (!query || matching.has(key(l.point))))
+          add(
+            key(l.point),
+            title(l.point),
+            camera.applyX(l.home.x + l.x),
+            camera.applyY(l.home.y + l.y) + 14,
+            l.point.private,
+          );
+    labels
+      .selectAll<SVGTextElement, (typeof texts)[number]>("text")
+      .data(texts, (d) => d.id)
+      .join("text")
+      .attr("x", (d) => d.x)
+      .attr("y", (d) => d.y)
+      .attr("class", (d) => (d.priv ? "secret" : ""))
+      .each(function (d) {
+        if (this.textContent !== d.text) this.textContent = d.text;
+      });
+  }
+  function fit(list = hubs, maximum = 3.5) {
+    if (!view || !list.length) return;
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity;
+    for (const h of list) {
+      left = Math.min(left, h.x - h.r);
+      right = Math.max(right, h.x + h.r);
+      top = Math.min(top, h.y - h.r);
+      bottom = Math.max(bottom, h.y + h.r);
+    }
+    const k = clamp(
+      Math.min((view.w - 18) / (right - left), (view.h - 24) / (bottom - top)),
+      0.025,
+      maximum,
+    );
+    const [x, y] = center(view);
+    set(
+      zoomIdentity
+        .translate(x, y)
+        .scale(k)
+        .translate(-(left + right) / 2, -(top + bottom) / 2),
+    );
+  }
+  function highlight(id = "", description = "") {
+    if (dead) return;
+    focus = id;
+    hint.text(description);
+    world
+      .selectAll<SVGGElement, Hub>(".hub")
+      .classed(
+        "related",
+        (h) => h.id === id || h.members.some((r) => key(r) === id),
+      );
+    dots
+      .selectAll<SVGGElement, Leaf>(".leaf")
+      .classed(
+        "related",
+        (l) => key(l.point) === id || l.links.some((h) => h.id === id),
+      );
+    cross
+      .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
+      .classed("related", (d) => d.h.id === id || key(d.l.point) === id);
+    requestLabels();
+  }
+  function hidden() {
+    islands
+      .selectAll<SVGGElement, Hub>(".hub")
+      .attr("aria-expanded", (h) => String(!folded.has(h.id)));
+    dots
+      .selectAll<SVGGElement, Leaf>(".leaf")
+      .attr("display", (l) => (folded.has(l.home.id) ? "none" : null));
+    cross
+      .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
+      .attr("display", (d) =>
+        folded.has(d.h.id) || folded.has(d.l.home.id) ? "none" : null,
+      );
+    requestLabels();
+  }
+  function toggle(h: Hub) {
+    if (dead) return;
+    selected = h.id;
+    if (folded.has(h.id)) folded.delete(h.id);
+    else folded.add(h.id);
+    hidden();
+  }
+  function stop() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    sim?.stop();
+  }
+  function release() {
+    if (!active || dead) return;
+    const h = active;
+    active = undefined;
+    h.fx = h.fy = null;
+    if (reduced()) {
+      sim?.alpha(0.23).tick(24);
+      render();
+      return;
+    }
+    function settle() {
+      if (dead || !sim) return;
+      sim.tick(2);
+      render();
+      if (sim.alpha() > 0.004) animation = requestAnimationFrame(settle);
+    }
+    sim?.alpha(0.24);
+    settle();
+  }
+  function cancelGesture() {
+    if (active || gesture) {
+      select(window).on(".drag", null).on(".zoom", null);
+      dragEnable(window);
+      gesture = false;
+    }
+    release();
+  }
+  window.addEventListener("blur", cancelGesture, { signal: abort.signal });
+  window.addEventListener("pointercancel", cancelGesture, {
+    signal: abort.signal,
+  });
+  const dragging = drag<SVGGElement, Hub>()
+    .container(() => world.node()!)
+    .clickDistance(4)
+    .on("start", (_, h) => {
+      if (dead) return;
+      stop();
+      active = h;
+      h.fx = h.x;
+      h.fy = h.y;
+    })
+    .on("drag", (e, h) => {
+      if (dead || h !== active) return;
+      h.fx = h.x = e.x;
+      h.fy = h.y = e.y;
+      sim?.alpha(0.4).tick(2);
+      render();
+    })
+    .on("end", release);
+  function bind() {
+    const groups = islands
+      .selectAll<SVGGElement, Hub>("g.hub")
+      .data(hubs, (h) => h.id)
+      .join((enter) => {
+        const group = enter
+          .append("g")
+          .attr("class", "hub")
+          .attr("role", "button")
+          .attr("tabindex", 0);
+        for (const name of ["boundary", "outer", "core", "hit"])
+          group.append("circle").attr("class", name);
+        return group;
+      })
+      .attr("data-hub", (h) => h.id)
+      .style("color", (h) => h.color)
+      .classed("secret", (h) => h.private);
+    const description = (h: Hub) =>
+      (h.private ? "Private · " : "") + h.name + " · " + h.members.length;
+    groups
+      .attr("aria-label", description)
+      .on("pointerenter focus", (_, h) => highlight(h.id, description(h)))
+      .on("pointerleave blur", () => highlight())
+      .on("click", (_, h) => toggle(h))
+      .on("keydown", (e, h) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle(h);
+        }
+        if (e.key === "f") fit([h], 7);
+      })
+      .call(dragging);
+    groups.select(".boundary").attr("r", (h) => h.r);
+    groups.select(".outer").attr("r", (h) => h.core + 3);
+    groups.select(".core").attr("r", (h) => h.core);
+    groups.select(".hit").attr("r", (h) => h.core);
+    const satellites = dots
+      .selectAll<SVGGElement, Leaf>("g.leaf")
+      .data(leaves, (l) => key(l.point))
+      .join((enter) => {
+        const g = enter
+          .append("g")
+          .attr("class", "leaf")
+          .attr("role", "button")
+          .attr("tabindex", 0);
+        g.append("line");
+        for (const name of ["outer", "dot", "hit"])
+          g.append("circle").attr("class", name);
+        return g;
+      })
+      .attr("data-key", (l) => key(l.point))
+      .style("color", (l) => l.home.color)
+      .classed("secret", (l) => l.point.private);
+    const describe = (l: Leaf) =>
+      (l.point.private ? "Private · " : "") +
+      title(l.point) +
+      " · " +
+      host(l.point);
+    const choose = (l: Leaf) => {
+      if (!dead) {
+        selected = l.home.id;
+        open(l.point);
+        requestLabels();
+      }
+    };
+    satellites
+      .attr("aria-label", describe)
+      .on("pointerenter focus", (_, l) => highlight(key(l.point), describe(l)))
+      .on("pointerleave blur", () => highlight())
+      .on("click", (_, l) => choose(l))
+      .on("keydown", (e, l) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          choose(l);
+        }
+      });
+    satellites.select(".dot").attr("r", 3.25);
+    satellites.select(".outer").attr("r", 5);
+    const spokes = satellites.select<SVGLineElement>("line");
+    const edges = cross
+      .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
+      .data(
+        leaves.flatMap((l) => l.links.slice(1).map((h) => ({ l, h }))),
+        (d) => key(d.l.point) + d.h.id,
+      )
+      .join("line")
+      .style("color", (d) => d.h.color);
+    render = () => {
+      if (dead) return;
+      groups.attr("transform", move);
+      satellites.attr("transform", (l) =>
+        move({ x: l.home.x + l.x, y: l.home.y + l.y }),
+      );
+      spokes
+        .attr(
+          "x2",
+          (l) => -l.x * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+        )
+        .attr(
+          "y2",
+          (l) => -l.y * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+        );
+      edges
+        .attr("x1", (d) => d.l.home.x + d.l.x)
+        .attr("y1", (d) => d.l.home.y + d.l.y)
+        .attr("x2", (d) => d.h.x)
+        .attr("y2", (d) => d.h.y);
+      requestLabels();
+    };
+    hitSizes();
+    hidden();
+  }
+  function layout(reset: boolean, animate: boolean) {
+    if (!view) {
+      layoutNeeded = true;
+      return;
+    }
+    layoutNeeded = false;
+    cancelGesture();
+    stop();
+    const old = new Map(
+      leaves.map((l) => [
+        key(l.point),
+        { x: l.home.x + l.x, y: l.home.y + l.y },
+      ]),
+    );
+    const prior = new Map((reset ? [] : hubs).map((h) => [h.id, h]));
+    const aspect = clamp(view.w / view.h, 0.6, 2.4);
+    ({ hubs, leaves } = arrange(points, mode, day, aspect, prior));
+    sim = physics(hubs, aspect);
+    sim.tick(hubs.length > 300 ? 26 : 42);
+    for (const h of hubs) h.fx = h.fy = null;
+    bind();
+    render();
+    if (reset || !initialized) fit();
+    initialized = true;
+    search(query, false);
+    if (animate && !reduced()) {
+      const targets = leaves.map((l) => ({
+        l,
+        x: l.x,
+        y: l.y,
+        start: old.get(key(l.point)),
+      }));
+      const start = performance.now();
+      function step(now: number) {
+        if (dead) return;
+        const a = Math.pow(1 - clamp((now - start) / 330, 0, 1), 3);
+        for (const { l, x, y, start } of targets)
+          if (start) {
+            l.x = x + (start.x - l.home.x - x) * a;
+            l.y = y + (start.y - l.home.y - y) * a;
+          }
+        render();
+        if (a > 0) animation = requestAnimationFrame(step);
+      }
+      step(start);
+    }
+  }
+  function search(s: string, frameResults = true) {
+    if (dead) return;
+    query = s.trim();
+    if (query && !saved) saved = camera;
+    matching.clear();
+    let count = 0;
+    for (const l of leaves)
+      if (query && filter(l.point, query)) {
+        count++;
+        matching.add(key(l.point));
+        for (const h of l.links) {
+          matching.add(h.id);
+          folded.delete(h.id);
+        }
+      }
+    dots
+      .selectAll<SVGGElement, Leaf>(".leaf")
+      .classed("dim", (l) => !!query && !matching.has(key(l.point)));
+    islands
+      .selectAll<SVGGElement, Hub>(".hub")
+      .classed("dim", (h) => !!query && !matching.has(h.id));
+    cross
+      .selectAll<SVGLineElement, { l: Leaf }>("line")
+      .classed("dim", (d) => !!query && !matching.has(key(d.l.point)));
+    caption.text(
+      query
+        ? count
+          ? count + " matches"
+          : "No matching bookmarks"
+        : points.length
+          ? ""
+          : "Save a bookmark to start your map",
+    );
+    if (query && count && frameResults)
+      fit(
+        hubs.filter((h) => matching.has(h.id)),
+        6,
+      );
+    if (!query && saved) {
+      set(saved);
+      saved = undefined;
+    }
+    hidden();
+  }
+  function command(cmd: string) {
+    if (!view || dead) return;
     if (cmd === "Fit") fit();
-    else if (cmd === "Reset") {
-      positions.clear();
-      collapsed.clear();
-      render(true);
-    } else if (cmd === "Days / months") {
-      day = !day;
-      positions.clear();
-      render(true);
-    } else zoom(cmd === "+" ? 1.3 : 1 / 1.3);
+    else if (
+      cmd === "Reset" ||
+      cmd === "Days / months" ||
+      ["Tags", "Website", "History"].includes(cmd)
+    ) {
+      if (cmd === "Days / months") day = !day;
+      else if (cmd !== "Reset") mode = cmd;
+      query = selected = focus = "";
+      hint.text("");
+      saved = undefined;
+      folded.clear();
+      layout(true, cmd !== "Reset");
+    } else
+      svg.call(behavior.scaleBy, cmd === "+" ? 1.3 : 1 / 1.3, center(view));
+  }
+  resize();
+  return {
+    resize,
+    search,
+    command,
+    update(data: Point[]) {
+      if (dead) return;
+      points = data;
+      hint.text("");
+      focus = "";
+      layout(!initialized, false);
+    },
+    dispose() {
+      if (dead) return;
+      dead = true;
+      cancelGesture();
+      stop();
+      abort.abort();
+      observer.disconnect();
+      cancelAnimationFrame(measure);
+      cancelAnimationFrame(frame);
+      behavior.on("zoom start end", null);
+      svg.on(".zoom", null).on(".drag", null);
+      svg
+        .selectAll("*")
+        .on(".drag", null)
+        .on("click keydown focus blur pointerenter pointerleave", null)
+        .datum(null);
+      svg.remove();
+      root.replaceChildren();
+      points = [];
+      hubs = [];
+      leaves = [];
+      saved = undefined;
+      active = undefined;
+      sim = undefined;
+      render = () => {};
+      matching.clear();
+      folded.clear();
+    },
   };
 }

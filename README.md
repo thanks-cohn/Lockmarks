@@ -27,3 +27,5 @@ If a transfer stalls, reopen Private and inspect both copies. Resolve the pendin
 ## Development
 
 Use Node 24, npm and Info-ZIP. On branch `phase-1.1-graph`, inspect `git status`, `git log -5` and STATUS.md. Run `npm ci`, `npm run lint`, `npm run check`, `npm test` and `npm run build` to produce dist and the ZIP. Run `npm run release` for the separate release directory without the developer switch. See [testing](docs/TESTING.md) to reproduce the browser harness. No server, sign-in or remote service is needed at runtime.
+
+Phase 1.1 starts in Website. Click Bookmarks to open the alphabetical drawer. Press Enter in its search field to submit. The top pill searches the graph live. Use Manage for native selection and the row menu for individual actions.

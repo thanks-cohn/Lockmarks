@@ -33,3 +33,5 @@ Prefer restoring a verified file into a separate profile when diagnosing corrupt
 Build outputs start clean. esbuild input metadata drives license collection. The inherited archive is retained solely as a baseline.
 
 layout.ts derives immutable layer-qualified keys from the authorized snapshot. Only copied hubs enter the stopped D3 simulation. Member placement uses deterministic radial spacing. Each leaf has one primary hub and links to all matching tags. Alphabetical grouping works on separate arrays.
+
+graph.ts owns a keyed SVG, stopped simulation, transform, resize observer and frame callbacks. The drawer and map consume the same projected data independently. The drawer submits an explicit draft and intersects native selection with rendered groups. wipe disposes the controller before clearing the page. No layout state goes to disk.

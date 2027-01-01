@@ -11,7 +11,8 @@ import {
 } from "./service.ts";
 import { split, rename, remove, type Entry } from "./model.ts";
 import type { Link } from "./native.ts";
-import { draw, filter, type Point } from "./graph.ts";
+import { graph } from "./graph.ts";
+import { alphabet, key, filter, host, title, type Point } from "./layout.ts";
 import { limit } from "./crypto.ts";
 import { bookmarks } from "./import.ts";
 const main = document.querySelector("main")!;
@@ -169,6 +170,9 @@ const btn = (id: string, text: string) =>
 const folders = (v: View) =>
   v.folders.map((f) => option(f.id, f.path)).join("");
 function wipe() {
+  cleanup();
+  controller?.dispose();
+  controller = undefined;
   session.lock();
   generation++;
   paint++;
@@ -364,7 +368,30 @@ function recovery(v: View) {
     )
     .join("");
 }
-let mode = "Tags";
+let mode = "Website",
+  controller: ReturnType<typeof graph> | undefined;
+let cleanup = () => {};
+async function openBookmark(p: Point) {
+  const token = generation,
+    current = await session.view();
+  guard(token);
+  const row = (p.private ? current.secret : current.normal).find(
+    (x) => x.id === p.id,
+  );
+  if (row && row.url === p.url)
+    await chrome.tabs.create({ url: safe(row.url) });
+}
+function preview(p: Point) {
+  const box = $("preview");
+  box.hidden = false;
+  box.innerHTML = `<header><b>${esc(title(p))}</b>${btn("dismiss", "×")}</header><p>${esc(p.url)}</p><small>${esc(p.path + " · " + p.tags.join(", "))}</small><footer>${btn("visit", "Open ↗")}</footer>`;
+  click("visit", () => openBookmark(p));
+  $("dismiss").onclick = () => {
+    box.hidden = true;
+    box.replaceChildren();
+  };
+  $("visit").focus();
+}
 async function home() {
   if (!gate) return;
   const version = ++paint;
@@ -377,111 +404,292 @@ async function home() {
     index,
     private: index >= v.normal.length,
   }));
-  const modes = ["Tags", "History", "Website"];
-  main.innerHTML = `<div id="map"></div>
- <div class="tools">${brand}${modes.map((m) => btn(m, m)).join("")}${btn("unlock", session.open ? "Lock Private" : "Unlock Private")}${btn("settings", "Settings")}${btn("lock", "Lock Page")}</div>
- <input type="search" id="query" aria-label="Search bookmarks" autocomplete="off" placeholder="Search title, URL or #tag">
- <div id="navigation">${["−", "+", "Fit", "Reset", "Days / months"].map((m) => btn(m, m)).join("")}</div>
- <aside><header><b>Bookmarks</b>${btn("manage", "Manage")}</header>
- <output id="status"></output><section id="panel"></section>
- ${recovery(v)}
- <section id="manager">${session.open ? btn("move", "Move selected to Layer 2") + '<label>Return to Chrome folder<select id="return">' + folders(v) + "</select></label>" : ""}
- <div id="list" role="list"></div></section></aside>`;
+  const modes = ["Website", "Tags", "History"];
+  if (!controller) {
+    main.innerHTML = `<div id="map"></div>
+ <nav class="tools"><header>${brand}${btn("settings", "⚙︎")}</header><div class="stack">
+ ${modes.map((m, i) => btn(m, "<span>" + ["◎", "♯", "◷"][i] + "</span>" + m)).join("")}
+ ${btn("Days / months", "Days / months")}<hr>${btn("bookmarks", "<span>☷</span>Bookmarks")}${btn("unlock", "Unlock Private")}${btn("lock", "Lock Page")}</div></nav>
+ ${btn("compact", "☰ Menu")}
+ <div class="searchbar"><span aria-hidden="true">⌕</span><input type="search" id="query" aria-label="Search map" placeholder="Search your map or #tags" autocomplete="off"></div>
+ <div id="navigation">${["−", "+", "Fit", "Reset"].map((m) => btn(m, m)).join("")}</div>
+ <section id="preview" hidden></section><aside id="drawer" hidden></aside>`;
+    $("settings").setAttribute("aria-label", "Settings");
+    controller = graph($("map"), mode, preview);
+  }
+  cleanup();
+  const abort = new AbortController();
+  cleanup = () => abort.abort();
+  const drawer = $("drawer"),
+    nav = document.querySelector(".tools")!;
+  const wasOpen = !drawer.hidden;
+  drawer.innerHTML = `<header><b>Bookmarks</b>${btn("manage", "Manage")}<button id="closeDrawer" aria-label="Close drawer">×</button></header>
+ <form id="find"><input id="draft" placeholder="Search bookmarks or #tags" aria-label="Search bookmarks" autocomplete="off" type="search"><button aria-label="Search drawer">Search</button></form>
+ <div id="results"></div><output id="status"></output><section id="panel"></section>
+ <div id="bulk" hidden><b id="count"></b>${session.open ? btn("move", "Move selected to Layer 2") : ""}</div>
+ <div id="list"></div>`;
+  let opener = "bookmarks",
+    managing = false,
+    composing = false,
+    submitted = "";
+  let expanded = new Set<string>(),
+    before: { groups: Set<string>; scroll: number } | undefined;
+  const selected = new Set<string>(),
+    list = $("list");
+  function show(id: string) {
+    opener = id;
+    drawer.hidden = false;
+    nav.classList.remove("visible");
+    $("preview").hidden = true;
+    $("preview").replaceChildren();
+    controller?.resize();
+    $("closeDrawer").focus();
+  }
+  function dismissMenu() {
+    const menu = document.querySelector<HTMLElement>(".rowmenu");
+    if (!menu) return false;
+    menu.parentElement
+      ?.querySelector("button.more")
+      ?.dispatchEvent(new Event("restorefocus"));
+    menu.remove();
+    return true;
+  }
+  function close() {
+    dismissMenu();
+    drawer.hidden = true;
+    managing = false;
+    selected.clear();
+    $("bulk").hidden = true;
+    $("panel").replaceChildren();
+    $("manage").textContent = "Manage";
+    message("");
+    renderList();
+    controller?.resize();
+    ($(opener).getClientRects().length ? $(opener) : $("compact")).focus();
+  }
+  $("closeDrawer").onclick = close;
+  $("compact").onclick = () => {
+    nav.classList.toggle("visible");
+    controller?.resize();
+  };
+  $("bookmarks").onclick = () => {
+    if (drawer.hidden) {
+      show("bookmarks");
+      $("draft").focus();
+    } else close();
+  };
   $("lock").onclick = () => {
     channel.postMessage("page");
     lockPage();
   };
-  click(
-    "unlock",
-    session.open
-      ? async () => {
-          channel.postMessage("private");
-          await closePrivate();
-        }
-      : auth,
-  );
-  click("manage", async () => manager(v));
-  click("settings", settings);
-  if (session.open) {
-    $("status").insertAdjacentHTML("afterend", btn("backup", "Back up vault"));
-    click("backup", downloadVault);
+  click("unlock", async () => {
+    if (session.open) {
+      channel.postMessage("private");
+      await closePrivate();
+    } else {
+      show("unlock");
+      await auth();
+    }
+  });
+  $("unlock").textContent = session.open ? "Lock Private" : "Unlock Private";
+  click("settings", async () => {
+    show("settings");
+    await settings();
+  });
+  function manage() {
+    managing = !managing;
+    $("manage").textContent = managing ? "Done" : "Manage";
+    $("bulk").hidden = !managing;
+    if (managing) {
+      manager(v);
+      $("done").onclick = manage;
+    } else {
+      selected.clear();
+      $("panel").replaceChildren();
+    }
+    renderList();
   }
-  click("move", () =>
-    inbound(
-      v,
-      Array.from(
-        document.querySelectorAll<HTMLInputElement>("article input:checked"),
-      ).map((c) => c.value),
-    ),
-  );
-  function select(i: number) {
-    document
-      .querySelectorAll(".selected")
-      .forEach((el) => el.classList.remove("selected"));
-    const el = $("item" + i);
-    el.classList.add("selected");
-    el.scrollIntoView({ block: "nearest" });
-    $("open" + i).focus({ preventScroll: true });
+  $("manage").onclick = manage;
+  click("move", () => inbound(v, [...selected]));
+  function count() {
+    $("count").textContent = selected.size + " selected";
+    for (const id of ["move", "changeFolder", "removeMany"])
+      if ($(id)) $(id).disabled = !selected.size;
   }
-  function render() {
-    const shown = points.filter((r) => filter(r, value("query")));
-    if (mode === "History") shown.sort((a, b) => a.date - b.date);
-    for (const m of modes) $(m).className = m === mode ? "active" : "";
-    $("Days / months").hidden = mode !== "History";
-    const command = draw($("map"), shown, mode, select);
-    document
-      .querySelectorAll<HTMLButtonElement>("#navigation button")
-      .forEach((b) => (b.onclick = () => command(b.id)));
-    $("list").innerHTML = shown
-      .map((r) => {
-        const i = r.index;
-        return `<article role="listitem" id="item${i}"><label>${!r.private ? `<input type="checkbox" value="${esc(r.id)}" ${v.rows[i].readonly ? "disabled" : ""}>` : "<em>Private</em> "}${esc(r.title || r.url)}</label>
- <small>${esc(r.path)} · ${new Date(r.date).toISOString().slice(0, 10)}</small><div class="muted">${esc(r.url)}</div><p>${esc(r.tags.map((t) => "#" + t).join(" "))}</p>
- ${btn("open" + i, "Open ↗")}${r.private ? btn("back" + i, "Move back to Chrome") : ""}</article>`;
-      })
-      .join("");
-    for (const r of shown) {
-      const i = r.index;
-      actions(r, v);
-      click("open" + i, async () => {
-        const token = generation,
-          current = await session.view();
-        guard(token);
-        const row = (r.private ? current.secret : current.normal).find(
-          (x) => x.id === r.id,
-        );
-        if (row && row.url === r.url)
-          await chrome.tabs.create({ url: safe(row.url) });
-      });
-      click("back" + i, async () => {
-        if (
-          !confirm(
-            "This bookmark will be visible in Chrome and may sync. Move it?",
-          )
+  function menu(p: Point, b: HTMLButtonElement) {
+    const current = b.parentElement!.querySelector(".rowmenu");
+    dismissMenu();
+    if (current) return;
+    const i = p.index;
+    const box = document.createElement("section");
+    box.className = "rowmenu";
+    box.innerHTML = `<b>${esc(title(p))}</b><p>${esc(p.url)}</p><small>${esc(p.path + " · " + new Date(p.date).toISOString().slice(0, 10) + " · " + p.tags.join(", "))}</small>
+ <div id="actions${i}">${btn("open" + i, "Open ↗")}${p.private ? '<label>Chrome destination<select id="return">' + folders(v) + "</select></label>" + btn("back" + i, "Move back to Chrome") : "<small>Arrows change source folder order.</small>"}</div>`;
+    b.parentElement!.append(box);
+    actions(p, v);
+    click("open" + i, () => openBookmark(p));
+    click("back" + i, async () => {
+      if (
+        !confirm(
+          "This bookmark will be visible in Chrome and may sync. Move it?",
         )
-          return;
-        const token = generation;
-        try {
-          await session.moveOut(r.id, value("return"));
-        } catch {
-          guard(token);
-          await refresh(
-            "Return incomplete. Check both copies. Resolve any pending operation before retrying.",
-          );
-          return;
-        }
+      )
+        return;
+      const token = generation;
+      try {
+        await session.moveOut(p.id, value("return"));
+      } catch {
         guard(token);
-        await refresh("Returned to Chrome.");
-      });
+        await refresh("Return incomplete. Review pending transfers.");
+        return;
+      }
+      guard(token);
+      await refresh("Returned to Chrome.");
+    });
+    $("open" + i).focus();
+  }
+  function renderList() {
+    const rows = submitted
+      ? points.filter((p) => filter(p, submitted))
+      : points;
+    const groups = alphabet(rows);
+    const visible = groups.flatMap(([letter, items]) =>
+      expanded.has(letter) ? items : [],
+    );
+    const allowed = new Set(
+      visible
+        .filter((p) => !p.private && !v.rows[p.index].readonly)
+        .map((p) => p.id),
+    );
+    for (const id of selected) if (!allowed.has(id)) selected.delete(id);
+    count();
+    $("results").innerHTML = submitted
+      ? (rows.length
+          ? rows.length + " results"
+          : "No bookmarks found. Try another search.") + btn("clear", "Clear")
+      : "";
+    if ($("clear"))
+      $("clear").onclick = () => {
+        $("draft").value = "";
+        submit();
+      };
+    list.innerHTML =
+      groups
+        .map(([letter, items]) => {
+          const on = expanded.has(letter);
+          return (
+            `<button class="letter" data-letter="${esc(letter)}" aria-expanded="${on}"><span>${on ? "⌄" : "›"}</span>${esc(letter)}<small>${items.length}</small></button>` +
+            (on
+              ? items
+                  .map(
+                    (
+                      p,
+                    ) => `<article id="item${p.index}" data-record="${esc(key(p))}">
+ ${managing && !p.private && !v.rows[p.index].readonly ? `<input aria-label="Select ${esc(title(p))}" type="checkbox" value="${esc(p.id)}" ${selected.has(p.id) ? "checked" : ""}>` : ""}
+ <button class="summary" title="${esc(title(p))}"><span>${p.private ? "◉" : "◇"}</span><span>${esc(title(p))}<small>${esc(host(p))}</small></span></button><button class="more" aria-label="Actions for ${esc(title(p))}">•••</button></article>`,
+                  )
+                  .join("")
+              : "")
+          );
+        })
+        .join("") || '<p class="empty">No bookmarks to display.</p>';
+    list.querySelectorAll<HTMLButtonElement>(".letter").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          const letter = b.dataset.letter!;
+          if (expanded.has(letter)) expanded.delete(letter);
+          else expanded.add(letter);
+          renderList();
+          list
+            .querySelectorAll<HTMLButtonElement>(".letter")
+            [i].focus({ preventScroll: true });
+        }),
+    );
+    for (const p of visible) {
+      const row = $("item" + p.index),
+        check = row.querySelector("input"),
+        b = row.querySelector<HTMLButtonElement>(".more")!;
+      if (check)
+        check.onchange = () => {
+          if (check.checked) selected.add(p.id);
+          else selected.delete(p.id);
+          count();
+        };
+      b.onclick = () => menu(p, b);
+      b.addEventListener("restorefocus", () => b.focus());
+      row.querySelector<HTMLButtonElement>(".summary")!.onclick = () =>
+        menu(p, b);
     }
   }
-  $("query").oninput = render;
-  for (const m of modes)
-    $(m).onclick = () => {
-      mode = m;
-      render();
+  function submit() {
+    if (composing) return;
+    const q = value("draft").trim();
+    if (q) {
+      before ??= { groups: new Set(expanded), scroll: list.scrollTop };
+      expanded = new Set(
+        alphabet(points.filter((p) => filter(p, q))).map(([l]) => l),
+      );
+    } else if (before) expanded = before.groups;
+    submitted = q;
+    renderList();
+    if (q) list.scrollTop = 0;
+    else if (before) {
+      list.scrollTop = before.scroll;
+      before = undefined;
+    }
+  }
+  $("draft").addEventListener("compositionstart", () => (composing = true));
+  $("draft").addEventListener("compositionend", () => (composing = false));
+  $("draft").onkeydown = (e) => {
+    if (e.key === "Enter" && (e.isComposing || composing)) e.preventDefault();
+  };
+  $("find").onsubmit = (e) => {
+    e.preventDefault();
+    submit();
+  };
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      if (!$("preview").hidden) $("dismiss").click();
+      else if (!dismissMenu()) {
+        if (!drawer.hidden) close();
+        else nav.classList.remove("visible");
+      }
+    },
+    { signal: abort.signal },
+  );
+  function buttons() {
+    for (const m of modes) {
+      $(m).classList.toggle("active", m === mode);
+      $(m).setAttribute("aria-pressed", String(m === mode));
+    }
+    $("Days / months").hidden = mode !== "History";
+  }
+  $("query").oninput = () => controller?.search(value("query"));
+  for (const id of [...modes, "Days / months", "Fit", "Reset", "+", "−"])
+    $(id).onclick = () => {
+      if (modes.includes(id)) mode = id;
+      if (!["Fit", "+", "−"].includes(id)) $("query").value = "";
+      controller?.command(id);
+      buttons();
+      nav.classList.remove("visible");
+      controller?.resize();
     };
-  render();
+  buttons();
+  renderList();
+  if (session.open) {
+    $("status").insertAdjacentHTML(
+      "afterend",
+      '<div class="recovery">' +
+        btn("backup", "Back up vault") +
+        recovery(v) +
+        "</div>",
+    );
+    click("backup", downloadVault);
+  }
+  if (wasOpen) show("bookmarks");
+  controller.update(points);
   v.pending.forEach((j, i) => {
     for (const keep of [true, false])
       click((keep ? "keep" : "retry") + i, async () => {
@@ -793,7 +1001,7 @@ function editor(v: View, priv: boolean, r?: Point) {
 function actions(r: Point, v: View) {
   const i = r.index;
   if (!r.private && v.rows[i].readonly) return;
-  $("item" + i).insertAdjacentHTML(
+  $("actions" + i).insertAdjacentHTML(
     "beforeend",
     btn("edit" + i, "Edit") +
       btn("duplicate" + i, "Duplicate") +

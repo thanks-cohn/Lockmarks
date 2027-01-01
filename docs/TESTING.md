@@ -68,3 +68,5 @@ BLOCKED native installed checks listed above. NOT RUN owner manual checks, indep
 **G01** · Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.
 
 **G02** · node --test tests/layout.test.mjs 3 PASS and type check PASS. Packaged browser and installed checks pending.
+
+**G03** · Type check and lint PASS. First-pass synthetic Website fit reached 0.829. Build b3f3782b includes eleven D3 packages. Full packaged checks pending.

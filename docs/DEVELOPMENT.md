@@ -32,3 +32,7 @@ Baseline e20c4d9 archive 373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20
 ## 2027-01-01 · G02 · Add deterministic hub physics and locale-aware grouping
 
 New layout.ts uses bounded D3 ticks on hubs only and avoids the shared maximum radius. Verified deterministic placement with 500 independent hosts. Next mount the controller and profile actual rendering.
+
+## 2027-01-01 · G03 · Mount keyed D3 map and independent alphabetical drawer
+
+Replaced the grid with viewport-aware forces and drag ownership. Drawer defaults closed. Visual review of first pass showed spokes obscuring hub interiors and too many overview labels. Trimmed spokes and reduced label density. Next migrate browser assertions and measure interaction.
