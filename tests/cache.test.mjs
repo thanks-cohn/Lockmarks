@@ -64,3 +64,35 @@ test("isolated ciphertext, global LRU, generation and concurrency", async () => 
   assert.deepEqual(await clearLayer(0, true), []);
   assert.equal((await clearLayer(1, true)).length, 1);
 });
+test("commit-time limit, oversize skip, quota retry and finite backoff", async () => {
+  const k = undefined;
+  await consent(k, ["https://example.org/*"], guard);
+  const { revision } = await rule(k);
+  const blob = new Blob(["abcdefgh"]);
+  await setLimit(15);
+  assert.equal(await storeImage("big", k, blob, revision, guard), false);
+  await setLimit(32);
+  await storeImage("one", k, blob, revision, guard);
+  const prev = IDBObjectStore.prototype.put;
+  let attempts = 0;
+  try {
+    IDBObjectStore.prototype.put = function (v, key) {
+      if (
+        (key === "two" && ++attempts === 1) ||
+        (key === "three" && ++attempts)
+      )
+        throw new DOMException("pressure", "QuotaExceededError");
+      return prev.call(this, v, key);
+    };
+    assert.equal(await storeImage("two", k, blob, revision, guard), true);
+    assert.equal(attempts, 2);
+    assert.equal(await cached("one", k, guard), undefined);
+    await assert.rejects(storeImage("three", k, blob, revision, guard), {
+      name: "QuotaExceededError",
+    });
+    assert.equal(attempts, 4);
+  } finally {
+    IDBObjectStore.prototype.put = prev;
+  }
+  assert.equal((await usage()).total, 0);
+});

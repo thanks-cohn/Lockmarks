@@ -100,3 +100,9 @@ PASS types, lint, build and packaged management.py menus simulation including to
 Added a 1000-record synthetic paired-domain fixture. Inspected matched dense-auto and dense-all screenshots. The deliberate overlap is severe at overview zoom. Default automatic labels retain density control. Remaining 1.1 regression sweep in progress.
 
 PASS python tests/graph_ui.py dense against extracted package, 500 unique stripped names, fixed camera, collapsed hub, zoom and mode switching. Installed BLOCKED.
+
+## 2027-01-01 · P09 · Exercise storage pressure, key changes and privacy regressions
+
+Added injected quota errors to check reclamation, one retry, oversize refusal and finite failure. Verified image writes leave backup identical, rotation retains readable thumbnails, restore and destroy purge. Full UI simulated core retained zero retired private node or bound hub references after drag and relock. Separate graph stress still running.
+
+PASS 26 Node tests and python tests/ui.py simulated Chromium 156. Installed BLOCKED.

@@ -166,14 +166,12 @@ test("full preflight in both directions, equal URLs and unchanged vault on rejec
   assert.equal(await s.moveIn(rows.slice(0, 4)), 4);
   const full = await s.view();
   assert.equal(full.secret.length, 10);
-  const plan = full.secret
-    .slice(-4)
-    .map((expected) => ({
-      id: expected.id,
-      folder: "1",
-      path: "Bar",
-      expected,
-    }));
+  const plan = full.secret.slice(-4).map((expected) => ({
+    id: expected.id,
+    folder: "1",
+    path: "Bar",
+    expected,
+  }));
   await assert.rejects(s.moveOutBatch([...plan, plan[0]]), /unique/);
   await assert.rejects(
     s.moveOutBatch([...plan.slice(0, 3), { ...plan[3], folder: "missing" }]),
@@ -196,4 +194,40 @@ test("full preflight in both directions, equal URLs and unchanged vault on rejec
     (await s.view()).normal.filter((r) => r.tags.includes("overlap")).length,
     4,
   );
+});
+test("private image lifecycle across password rotation, backup, replacement and deletion", async () => {
+  const c = await import("../src/cache.ts");
+  const s = new Session();
+  await s.authenticate("two", false);
+  const before = await s.backup();
+  async function seed() {
+    const k = await s.imageKeys();
+    await c.consent(k, ["https://example.org/*"], s.check());
+    const id = await c.imageID((await s.view()).secret[0], k);
+    assert(
+      await c.storeImage(
+        id,
+        k,
+        new Blob(["private synthetic"]),
+        (await c.rule(k)).revision,
+        s.check(),
+      ),
+    );
+    return id;
+  }
+  const id = await seed();
+  assert.equal(await s.backup(), before);
+  await s.rotate("two", "after");
+  s.lock();
+  await assert.rejects(s.imageKeys());
+  await s.authenticate("after", false);
+  assert.equal(
+    await (await c.cached(id, await s.imageKeys(), s.check())).blob.text(),
+    "private synthetic",
+  );
+  await s.restore(JSON.parse(before), "two", "after", "", true);
+  assert.equal((await c.usage()).total, 0);
+  await seed();
+  await s.destroy("after");
+  assert.equal((await c.usage()).total, 0);
 });

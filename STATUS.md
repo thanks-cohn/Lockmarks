@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P08 · Qualify persistent labels on 500 paired domains. PASS python tests/graph_ui.py dense against extracted package, 500 unique stripped names, fixed camera, collapsed hub, zoom and mode switching. Installed BLOCKED.
+P09 · Exercise storage pressure, key changes and privacy regressions. PASS 26 Node tests and python tests/ui.py simulated Chromium 156. Installed BLOCKED.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
@@ -9,7 +9,7 @@ P08 · Qualify persistent labels on 500 paired domains. PASS python tests/graph_
 |Batch transfers and tags|service.ts, model.ts, native.ts, store.ts, Web Locks|implemented|PASS tests/service.test.mjs and simulated management.py menus|
 |Image controls and card|src/images.ts, preview.ts, ui.ts, cache.ts, publisher.ts, Web Locks and optional permissions|implemented|PASS simulated management.py images|
 |Publisher download safety|publisher.ts, parse5 and Web APIs|implemented|PASS tests/publisher.test.mjs mocks. Installed BLOCKED|
-|Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs fake IndexedDB. opt-in simulations PASS|
+|Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs, service.test.mjs, simulated quota and lifecycle|
 |Hint, pinning, parent labels and drawer|src/preview.ts, graph.ts, ui.ts, style.css, browser DOM|implemented|PASS tests/management.py simulated|
 |Website default, hub forces and cursor zoom|graph.ts, layout.ts|implemented|PASS packaged pointer and stress|
 |Responsive overlay and alphabetical drawer|ui.ts, style.css|implemented|PASS 390×844 and desktop|
