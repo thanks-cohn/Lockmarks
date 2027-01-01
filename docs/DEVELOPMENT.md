@@ -8,3 +8,5 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M05 · model.ts retains initialized empty slots to avoid promoting overflow. Eight tests passed including 500 tied records. Fixed tsc rejection of journal IDs by narrowing helper requirements to id. UI integration remains. Next core transfers.
 
 - 2027-01-01 M06 · service.ts stores the journal before source removal. Simulated removal failure retained both records and restart retry succeeded. Chrome atomicity remains a risk. Next connect the core UI.
+
+- 2027-01-01 M07 · ui.ts connects separate sessions and explicit reverse destination matching to avoid ambiguous retries. Developer ZIP built with six expected files. Installed behavior remains blocked. Next verify bundled UI with simulated APIs and add backup.

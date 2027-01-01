@@ -6,3 +6,5 @@ M01 build PASS. M02 tests/native.test.mjs 2 PASS. M03 tests/auth.test.mjs and na
 Installed extension BLOCKED. Chromium reported loading unpacked extensions disabled by administrator for a disposable probe. Use an authorized clean Chrome profile with Developer mode and Load unpacked where permitted. Never change managed policy. See README for manual flow. On failure keep encrypted backups and reproduce with synthetic data only.
 
 2027-01-01 M06 · node --test tests/service.test.mjs PASS with simulated Chrome and fake IndexedDB. Failed removal kept source, restart and retry removed it, reverse restored tags.
+
+2027-01-01 M07 · npm run build and unzip -l LockMarks-dev.zip PASS. README core flow BLOCKED installed. Use git show M07_SHA:LockMarks-dev.zip to retrieve the early checkpoint.
