@@ -1,3 +1,7 @@
+import { revoke } from "./cache.ts";
+chrome.permissions.onRemoved.addListener(({ origins }) => {
+  if (origins?.length) void revoke(origins).catch(() => {});
+});
 chrome.runtime.onInstalled.addListener(() =>
   chrome.contextMenus.create({
     id: "save",

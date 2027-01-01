@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P10 · Record packaged graph regression evidence. PASS python tests/graph_ui.py in Chromium 156 with simulated APIs including 0, 1, 206, 500 and 1000 records. 1.2 timing NOT RUN.
+P11 · Prevent cross-layer grant revival and stale cache actions. PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

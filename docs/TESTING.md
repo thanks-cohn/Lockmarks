@@ -177,3 +177,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **P09** · PASS 26 Node tests and python tests/ui.py simulated Chromium 156. Installed BLOCKED.
 
 **P10** · PASS python tests/graph_ui.py in Chromium 156 with simulated APIs including 0, 1, 206, 500 and 1000 records. 1.2 timing NOT RUN.
+
+**P11** · PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.

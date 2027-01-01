@@ -112,3 +112,9 @@ PASS 26 Node tests and python tests/ui.py simulated Chromium 156. Installed BLOC
 Checked ordinary pan, drag, hub toggle, anchored zoom, keyboard preview, fit, drawer search and resize. Inspected synthetic views. No regression failures. Separate timing qualification pending.
 
 PASS python tests/graph_ui.py in Chromium 156 with simulated APIs including 0, 1, 206, 500 and 1000 records. 1.2 timing NOT RUN.
+
+## 2027-01-01 · P11 · Prevent cross-layer grant revival and stale cache actions
+
+A Chrome grant can be shared but the two application approvals must remain independent. Worker and document removal listeners invalidate matching fingerprints and rotate revisions. Guard clear at transaction time, recheck before decryption and attachment, and bound automatic attempts per unlocked session. Next run packaged race scenarios.
+
+PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.

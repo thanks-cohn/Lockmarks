@@ -96,3 +96,31 @@ test("commit-time limit, oversize skip, quota retry and finite backoff", async (
   }
   assert.equal((await usage()).total, 0);
 });
+test("revocation invalidates both layers, independent reapproval and guarded clear", async () => {
+  const { revoke } = await import("../src/cache.ts");
+  const k = await cacheKeys(
+    await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+      "encrypt",
+      "decrypt",
+    ]),
+  );
+  const origins = ["https://one.example.org/*", "https://two.example.org/*"];
+  for (const layer of [undefined, k]) await consent(layer, origins, guard);
+  const old = await rule(k);
+  await revoke([origins[0]]);
+  assert.deepEqual((await rule(k)).origins, origins.slice(1));
+  assert.deepEqual((await rule()).origins, origins.slice(1));
+  assert.equal(
+    await storeImage("late", k, new Blob(["late"]), old.revision, guard),
+    false,
+  );
+  await consent(undefined, origins, guard);
+  assert.deepEqual((await rule(k)).origins, origins.slice(1));
+  await assert.rejects(
+    clearLayer(1, true, () => {
+      throw Error("locked");
+    }),
+    /locked/,
+  );
+  assert.deepEqual((await rule(k)).origins, origins.slice(1));
+});

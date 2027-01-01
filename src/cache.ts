@@ -171,8 +171,27 @@ export async function rule(k: Protection) {
   const origins: string[] = r.scope
     ? JSON.parse(new TextDecoder().decode(await reveal(r.scope, "scope", k)))
     : [];
-  return { revision: r.revision, origins };
+  // Removed Chrome permissions must not revive when another layer regains access.
+  const grants = await Promise.all(origins.map((o) => digest("grant " + o)));
+  return {
+    revision: r.revision,
+    origins: origins.filter((_, i) => r.grants.includes(grants[i])),
+  };
 }
+export async function revoke(origins: string[]) {
+  const removed = await Promise.all(origins.map((o) => digest("grant " + o)));
+  return transaction((s) => {
+    for (const rule of s.rules) {
+      const kept = rule.grants.filter((g) => !removed.includes(g));
+      if (kept.length !== rule.grants.length) {
+        rule.grants = kept;
+        rule.revision = crypto.randomUUID();
+      }
+    }
+  });
+}
+export const grantTokens = (origins: string[]) =>
+  Promise.all(origins.map((o) => digest("grant " + o)));
 export async function consent(
   k: Protection,
   origins: string[],
@@ -182,7 +201,7 @@ export async function consent(
   const scope = origins.length
     ? await protect(utf.encode(JSON.stringify(origins)), "scope", k)
     : undefined;
-  const grants = await Promise.all(origins.map((o) => digest("grant " + o)));
+  const grants = await grantTokens(origins);
   return transaction((s, db) => {
     guard();
     const prior = s.rules[l];
@@ -194,8 +213,9 @@ export async function consent(
     );
   });
 }
-export const clearLayer = (l: LayerIndex, disable = false) =>
+export const clearLayer = (l: LayerIndex, disable = false, guard = () => {}) =>
   transaction((s, db) => {
+    guard();
     discard(s, db, (r) => r.l === l);
     const r = s.rules[l];
     s.rules[l] = disable

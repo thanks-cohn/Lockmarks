@@ -27,8 +27,10 @@ class Queue {
   session?: Session;
   rows: Entry[] = [];
   stop = new AbortController();
+  activeOrigins: string[] = [];
   status = "";
   signature = "";
+  attempted = new Set<string>();
   l: cache.LayerIndex;
   constructor(l: cache.LayerIndex) {
     this.l = l;
@@ -41,6 +43,8 @@ class Queue {
   }
   lock() {
     this.cancel();
+    this.activeOrigins = [];
+    this.attempted.clear();
     this.session = undefined;
     this.rows = [];
     this.signature = this.status = "";
@@ -87,6 +91,7 @@ class Queue {
       k = await this.keys(),
       scope = await cache.rule(k);
     guard();
+    this.activeOrigins = scope.origins;
     if (!scope.origins.length) return;
     await navigator.locks.request("images-" + this.l, { signal }, async () => {
       guard();
@@ -94,6 +99,7 @@ class Queue {
         ids = await Promise.all(rows.map((r) => cache.imageID(r, k)));
       await cache.reconcile(this.l, new Set(ids), guard);
       if (!manual && !this.l) return;
+      if (manual) this.attempted.clear();
       let done = 0,
         failed = 0,
         skip = 0;
@@ -113,6 +119,11 @@ class Queue {
         };
         try {
           if (!manual) {
+            if (this.attempted.has(id)) {
+              skip++;
+              continue;
+            }
+            await validate();
             const hit = await cache.cached(id, k, guard, false);
             if (hit && Date.now() - hit.date < 30 * 86400000) {
               skip++;
@@ -125,6 +136,7 @@ class Queue {
             return this.report("Storage low. Paused.");
           guard();
           this.report("Checking " + (i + 1) + " of " + rows.length);
+          this.attempted.add(id);
           const blob = await download(r.url, signal, validate);
           await validate();
           if (
@@ -188,7 +200,9 @@ export function thumbnail(p: Point, box: HTMLElement) {
     caption.textContent = "Cached " + new Date(hit.date).toLocaleDateString();
     await img.decode();
     guard();
-    if (active) {
+    if (active && (await cache.rule(k)).revision === scope.revision) {
+      guard();
+      if (!active) return;
       frame.append(img, caption);
       box.prepend(frame);
     }
@@ -204,18 +218,16 @@ bus.onmessage = (e) => {
 };
 chrome.permissions?.onRemoved?.addListener(({ origins }) => {
   if (!origins?.length) return;
+  void cache
+    .revoke(origins)
+    .then(() => meter())
+    .catch(() => {});
   for (const q of queues)
     if (q.session) {
-      const guard = q.guard();
-      void (async () => {
-        const k = await q.keys(),
-          s = await cache.rule(k);
-        guard();
-        if (s.origins.some((o) => origins.includes(o))) {
-          q.cancel();
-          q.report("Access changed. Review permissions to refresh.");
-        }
-      })().catch(() => {});
+      if (q.activeOrigins.some((o) => origins.includes(o))) {
+        q.cancel();
+        q.report("Access changed. Review permissions to refresh.");
+      }
     }
 });
 async function meter() {
@@ -327,7 +339,8 @@ async function configure(q: Queue) {
     const approved = inputs.filter((i) => i.checked).map((i) => i.value);
     guard();
     dialog.close();
-    let job = q.stop;
+    let job = q.stop,
+      granted = false;
     try {
       if (
         !approved.length ||
@@ -337,6 +350,7 @@ async function configure(q: Queue) {
         q.report("Permission declined.");
         return;
       }
+      granted = true;
       guard();
       const unused = await cache.consent(k, approved, guard);
       guard();
@@ -346,6 +360,11 @@ async function configure(q: Queue) {
       void cache.releaseGrants(unused).catch(() => {});
       await q.start(true);
     } catch {
+      if (granted)
+        void cache
+          .grantTokens(approved)
+          .then(cache.releaseGrants)
+          .catch(() => {});
       if (q.session && q.stop === job)
         q.report("Download stopped. Refresh to retry.");
     }
@@ -402,7 +421,11 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
         q.cancel();
         notify(l);
         try {
-          const unused = await cache.clearLayer(l, disable);
+          const unused = await cache.clearLayer(l, disable, q.guard());
+          if (disable) {
+            q.activeOrigins = [];
+            q.attempted.clear();
+          }
           notify(l);
           await cache.releaseGrants(unused);
           if (q.session)
