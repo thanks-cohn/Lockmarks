@@ -20,3 +20,11 @@ Test fixtures are generated outside the bundle. The browser harness uses real We
 The page checks elapsed inactivity on focus and visibility changes as well as a five-minute timer. A generation counter invalidates stale results. The release and dev directories include license notices for bundled dependencies.
 
 A native write rechecks the captured session immediately before dispatch. Once dispatched Chrome may still finish it. Missing native timestamps use the same last-place fallback as legacy data. Context targets are discarded on pickup.
+
+## Operational limits and recovery
+
+Only extension pages call the storage and mutation services. There is no message handler accepting commands from web pages. The worker only launches the context-menu flow. A session uses in-memory CryptoKeys. The application never saves plaintext passwords or keys. Extension-origin IndexedDB contains the gate verifier, ordinary tag metadata, the encrypted vault and a separate developer tier flag. The raw backup consists of format, id, revision, kdf, salt, wrapIV, dataIV, wrapped and data. Payload fields and operation identities are inside the ciphertext. Unknown versions and invalid KDF parameters fail closed.
+
+New private saves never call the Chrome bookmark creation API. Native saves validate the destination before a Chrome write and commit tags afterward. A native write can succeed even when its tag write fails. Inspect the existing Chrome ID before editing tags. A private transfer with hidden tags is blocked until all its associations can be carried over. Native metadata is reconciled on page rebuild. Reopen the manager after external edits. Previously synced copies, history and exported files can persist.
+
+Prefer restoring a verified file into a separate profile when diagnosing corruption. Replacement requires authentication of the existing destination and the backup. If the destination cannot authenticate, keep its data intact and use a new profile. Reinstall can change extension identity and discard local state. Switching the extension folder is not a migration strategy. A full snapshot rollback restores old membership and excludes later edits. No cloud recovery is available.

@@ -1,5 +1,7 @@
 # LockMarks! · Phase 1 · work
-M13 · Verify downloaded restore across contexts and guard native writes. Next run clean archive checks and publish the handoff records. Build with npm run build. Installed checks BLOCKED by managed browser policy. No owner input needed during development.
+M14 · [Developer ZIP](LockMarks-dev.zip) built from a3b3ac5 and reproduced byte for byte. The implementation is ready for disposable-profile evaluation. The clean build, 15 Node tests and simulated Chromium suite passed. Administrator policy blocked installed extension testing. The next step is the [owner smoke check](README.md) on a computer where unpacked extensions are permitted.
+
+[Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
 |Acceptance|Path|Implementation|Verification|
 |---|---|---|---|
@@ -14,3 +16,5 @@ M13 · Verify downloaded restore across contexts and guard native writes. Next r
 |Backup and manual restore|service.ts, ui.ts|implemented|PASS downloaded file in fresh context, BLOCKED installed|
 
 Deferred outside Phase 1: cloud, licensing, Edge and large stress runs.
+
+Known limits include Chrome’s concurrent-edit race at removal, partial native writes, the 32 MiB envelope limit, possible label crowding in dense maps and no vendor recovery. Owner manual checks are NOT RUN. Do not use real sensitive bookmarks until installed behavior and backup recovery have been verified.

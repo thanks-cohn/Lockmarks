@@ -20,3 +20,44 @@ Installed extension BLOCKED. Chromium reported loading unpacked extensions disab
 2027-01-01 M12 · npm run lint and npm run check PASS. node --test tests/service.test.mjs 5 PASS including forced tag failure on reverse, delayed read and changed source. Two npm run build and sha256sum LockMarks-dev.zip runs matched.
 
 2027-01-01 M13 · npm run lint, npm run check, npm run release and python tests/ui.py PASS. Simulated popup isolation, wrong Password 1, actual encrypted file download and fresh-context restore showed ten Free entries. Browser install and uninstall BLOCKED.
+
+## Reproduce the handoff
+
+Use a Linux shell with the versions above, Info-ZIP, Python Playwright and an authorized Chromium at /usr/bin/chromium. From the repository root run the following commands. The fresh export keeps synthetic screenshots away from the working checkout.
+
+```bash
+set -eo pipefail
+scratch=$(mktemp -d)
+git archive a3b3ac5 | tar -x -C "$scratch"
+cd "$scratch"
+cp LockMarks-dev.zip expected.zip
+npm ci
+npm run lint
+npm run check
+npm test
+npm audit
+npm run build
+cmp expected.zip LockMarks-dev.zip
+sha256sum LockMarks-dev.zip
+unzip -t LockMarks-dev.zip
+npm run release
+grep -q 'Developer only' dist/ui.js
+if grep -q 'Developer only' release/ui.js; then exit 1; fi
+python -u tests/ui.py
+```
+
+The UI harness serves only the extracted package on loopback. It uses a disposable context, matching script and connection restrictions, and synthetic Chrome bookmark and tab functions. It tests the actual bundled password derivation and IndexedDB. Synthetic bookmarks live in the harness origin only. No mock adapter is shipped. UI evidence is in [screens](screens), including [popup](screens/popup.png), [locked](screens/locked.png), [ordinary](screens/ordinary-Tags.png), [combined](screens/combined-Tags.png) and [relocked](screens/relocked-Tags.png). SVG is the rendered map, so there is no separate canvas buffer to inspect.
+
+### Installed Chrome acceptance still needed
+
+Use the README profile instructions. Compare the two copies by folder and ID for equal URLs, including a managed folder if available. Exercise popup dismissal mid-save, browser shutdown after verification, native external edits, context menu links, failed native writes and worker suspension. Confirm no source removal occurs on restart without confirmation. Do not retry a destructive transfer until the copies have been reviewed. Test another window, five minutes idle, manual lock, keyboard navigation and direct URL reload. Compare all modes and #tag search before and after locking.
+
+Use synthetic data to test Free entries 10 and 11, rename, delete, refill, HTML import and Plus downgrade. Back up before removal, restore into a second disposable profile, then remove and reinstall only in the disposable profile. Verify all overflow survives in Plus. For any failure record the Chrome version, checkpoint, action and sanitized error only. Preserve the original vault and old backup. Never attach passwords, real browsing data or vaults to issues.
+
+## M14 clean export · 2027-01-01 UTC
+
+Source a3b3ac5. PASS npm ci, lint, type checking, 15 Node tests in 9.895 s with zero failed, skipped or cancelled, npm audit with zero reported vulnerabilities, both builds, selector inclusion and exclusion, ZIP integrity and byte comparison. npm warned about the esbuild postinstall allowlist. The pinned platform binary built successfully without relaxing script policy.
+
+PASS Python Playwright simulated API suite on Chromium 156.0.8078.79. Private 500 plus ordinary 14 unlock and render took 1.487 s. Mode switches including automation took 0.402 s for Tags, 0.489 s for Website and 0.377 s for History on the M11 machine. The encrypted 500-item Node regression took 7.916 s. See [clean run](clean-run.txt) and the fixtures above. No claim of an installed Chrome pass.
+
+BLOCKED native installed checks listed above. NOT RUN owner manual checks, independent security review, Edge or extended stress testing.
