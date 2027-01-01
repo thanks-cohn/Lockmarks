@@ -106,3 +106,9 @@ PASS python tests/graph_ui.py dense against extracted package, 500 unique stripp
 Added injected quota errors to check reclamation, one retry, oversize refusal and finite failure. Verified image writes leave backup identical, rotation retains readable thumbnails, restore and destroy purge. Full UI simulated core retained zero retired private node or bound hub references after drag and relock. Separate graph stress still running.
 
 PASS 26 Node tests and python tests/ui.py simulated Chromium 156. Installed BLOCKED.
+
+## 2027-01-01 · P10 · Record packaged graph regression evidence
+
+Checked ordinary pan, drag, hub toggle, anchored zoom, keyboard preview, fit, drawer search and resize. Inspected synthetic views. No regression failures. Separate timing qualification pending.
+
+PASS python tests/graph_ui.py in Chromium 156 with simulated APIs including 0, 1, 206, 500 and 1000 records. 1.2 timing NOT RUN.
