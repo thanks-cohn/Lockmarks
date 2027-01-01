@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.1 · phase-1.1-graph
-G01 · Reproduce Website strip and separate 1.1 packaging. Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.
+G02 · Add deterministic hub physics and locale-aware grouping. node --test tests/layout.test.mjs 3 PASS and type check PASS. Packaged browser and installed checks pending.
 
 [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

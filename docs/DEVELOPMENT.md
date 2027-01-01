@@ -28,3 +28,7 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 ## 2027-01-01 · G01 · Reproduce Website strip and separate 1.1 packaging
 
 Baseline e20c4d9 archive 373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b. Synthetic tests/collection.py at 1366×768 produced a 0.0583 Website fit. See docs/graph/e20c4d9-*.png. Modulo-three coordinates, shared maximum radius and persistent sidebar caused the strip. Next replace layout and event ownership.
+
+## 2027-01-01 · G02 · Add deterministic hub physics and locale-aware grouping
+
+New layout.ts uses bounded D3 ticks on hubs only and avoids the shared maximum radius. Verified deterministic placement with 500 independent hosts. Next mount the controller and profile actual rendering.

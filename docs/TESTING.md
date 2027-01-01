@@ -66,3 +66,5 @@ PASS Python Playwright simulated API suite on Chromium 156.0.8078.79. Private 50
 BLOCKED native installed checks listed above. NOT RUN owner manual checks, independent security review, Edge or extended stress testing.
 
 **G01** · Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.
+
+**G02** · node --test tests/layout.test.mjs 3 PASS and type check PASS. Packaged browser and installed checks pending.
