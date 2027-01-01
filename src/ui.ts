@@ -33,3 +33,52 @@ async function popup(){
 }
 main.innerHTML=brand+'<output id="status"></output>'
 if(document.body.className==='popup')run(popup)()
+import {read,commit,serial} from './store.ts'
+import {verifier,matches,type Gate} from './password.ts'
+let generation=0,gate:Gate|undefined
+const channel=new BroadcastChannel('locks')
+function lockPage(){
+ generation++;gate=undefined
+ main.replaceChildren()
+ location.reload()
+}
+let timer:number
+function activity(){clearTimeout(timer);timer=window.setTimeout(lockPage,300000)}
+for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,activity)
+addEventListener('pagehide',()=>{generation++;main.replaceChildren()})
+addEventListener('pageshow',e=>{if(e.persisted)lockPage()})
+channel.onmessage=e=>{if(e.data==='page'&&gate)lockPage()}
+const password=(id:string,text:string)=>`<label>${text}<input type="password" autocomplete="off" id="${id}" maxlength="1024" required></label>`
+async function start(){
+ const stored=await read<Gate>('gate')
+ main.innerHTML=`<form class="card">${brand}<h2>${stored?'Open your map':'Set up your map'}</h2>
+ <p>This page lock is for casual privacy. Chrome bookmarks, sync and local tags stay visible. Password 2 protects the private vault.</p>
+ ${password('p','Password 1')}${stored?'':password('again','Confirm Password 1')}
+ <p>Forgot it? Back up private data from the toolbar before reinstalling. Reinstall can erase the vault and tags.</p>
+ <footer><output id="status"></output><button class="primary">${stored?'Unlock':'Create'}</button></footer></form>`
+ $('p').focus()
+ document.forms[0].onsubmit=e=>{e.preventDefault();const token=generation,p=value('p'),again=stored?'':value('again');document.forms[0].reset()
+ run(async()=>{
+ message('Checking…')
+ const result=await serial(async()=>{
+ if(stored){
+ if(!await matches(p,stored))throw Error('Incorrect Password 1.')
+ if(JSON.stringify(stored)!==JSON.stringify(await read('gate')))throw Error('Reload this page.')
+ return stored
+ }
+ if(p!==again)throw Error('Passwords differ.')
+ const g=await verifier(p)
+ await commit('gate',undefined,g,()=>guard(token))
+ return g
+ })
+ guard(token);gate=result;activity();await home()
+ })()}
+}
+function guard(token:number){if(token!==generation)throw Error('Locked.')}
+async function home(){
+ const token=generation,{rows}=await native()
+ guard(token)
+ main.innerHTML=`<header>${brand}<button id="lock">Lock Page</button></header><output id="status"></output>`+rows.map(r=>'<p>'+esc(r.title)+'</p>').join('')
+ $('lock').onclick=lockPage
+}
+if(document.body.className==='page')run(start)()
