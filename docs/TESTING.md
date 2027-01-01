@@ -14,3 +14,5 @@ Installed extension BLOCKED. Chromium reported loading unpacked extensions disab
 2027-01-01 M09 · npm run build and python tests/ui.py PASS. docs/screens contains synthetic ordinary, combined and relocked captures for three modes plus locked.png. Accessibility tree and body checked after relock. Initial one-record fixture leaves only a private record in combined mode.
 
 2027-01-01 M10 · npm test 12 PASS, python tests/ui.py PASS. npm run release followed by checking Developer only absent in release/ui.js PASS. Tests include two competing last-slot saves, tier change and invalid import.
+
+2027-01-01 M11 · node --test tests/regression.test.mjs PASS 7.22 s. python tests/ui.py PASS with encrypted replacement, download, 500 private and 14 ordinary records, cross-tab downgrade and relock. Simulated Chromium unlock and render 1.805 s, Tags 0.489 s, Website 0.330 s, History 0.287 s including automation. AMD EPYC 9V74 host, four CPU quota and 32 GiB memory limit. npm audit zero findings. Updated docs/screens.

@@ -16,3 +16,5 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M09 · graph.ts uses one satellite per bookmark and independent layer hubs. Three projections and relock ran in the browser harness. M08 archive staging omitted the rebuilt binary, corrected here. Manage controls still pending. Next complete manager and developer tier controls.
 
 - 2027-01-01 M10 · Added manager actions and parse5 to avoid live resource loads. Concurrency test accepted one final slot and rejected stale tier writes. Installed folder reorder still needs manual verification. Next stress 500-record backups and browser privacy transitions.
+
+- 2027-01-01 M11 · tests/fixture.mjs generates unassigned encrypted records in a temporary directory. tests/regression.test.mjs verified assigned backups after edit, deletion, refill and fresh restore. Simulated quota abort preserved the prior snapshot. Browser automation showed ten again after downgrade. True uninstall remains blocked. Next harden interrupted transfers and stale callbacks, then clean-build.

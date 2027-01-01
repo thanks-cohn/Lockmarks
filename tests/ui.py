@@ -1,5 +1,6 @@
 """Serve extracted static UI on loopback with synthetic Chrome APIs only."""
 from pathlib import Path
+import subprocess,time
 import tempfile,zipfile,http.server,threading,functools
 from playwright.sync_api import sync_playwright,expect
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -27,7 +28,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('request',lambda r:requests.append(r.url))
  p.on('dialog',lambda dialog:dialog.accept())
- p.set_default_timeout(4500)
+ p.set_default_timeout(15000)
  def click(id):p.locator('#'+id).click()
  def fill(id,s):p.locator('#'+id).fill(s)
  def shot(name):
@@ -39,6 +40,11 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   p.locator('main').screenshot(path='docs/screens/popup.png')
   p.locator('button.primary').click()
   expect(p.locator('#status')).to_contain_text('Saved')
+  p.evaluate("""() => {
+    const n=JSON.parse(localStorage.tree)
+    for(let i=0;i<14;i++)n.push({title:['Salt marsh','Tide tables','Coastal trail','Field notes'][i%4]+' '+(i+1),dateAdded:Date.UTC(2024,i%3,i+1),parentId:'1',id:String(i+10),url:'https://'+['example.org','example.net','example.com'][i%3]+'/'+i})
+    localStorage.tree=JSON.stringify(n)
+  }""")
   p.goto(base+'page.html')
   fill('p','SyntheticOne');fill('again','SyntheticOne');p.locator('button.primary').click()
   def views(state):
@@ -62,6 +68,45 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   fill('p','SyntheticOne');p.locator('button.primary').click()
   click('unlock');fill('second','SyntheticTwo');p.locator('button.primary').click()
   expect(p.locator('body')).to_contain_text('Synthetic coast')
+  click('settings');click('restore')
+  fixture=Path(d)/'synthetic.lockmarks'
+  subprocess.run(['node','tests/fixture.mjs',str(fixture)],check=True)
+  p.locator('#file').set_input_files(fixture)
+  fill('backupPassword','Fixture-2');fill('current','SyntheticTwo')
+  p.locator('#restoreFile button.primary').click()
+  expect(p.locator('#status')).to_contain_text('restored',timeout=15000)
+  expect(p.locator('#list em')).to_have_count(10)
+  assert 'PRIVATE-010' not in p.content()
+  fill('query','PRIVATE-010')
+  expect(p.locator('#list article')).to_have_count(0)
+  fill('query','')
+  with p.expect_download() as info: click('backup')
+  downloaded=info.value.path()
+  assert b'PRIVATE-' not in downloaded.read_bytes()
+  click('settings')
+  p.locator('#tier').select_option('plus')
+  expect(p.locator('#unlock')).to_have_text('Unlock Private')
+  t=time.monotonic()
+  click('unlock');fill('second','SyntheticTwo');p.locator('button.primary').click()
+  expect(p.locator('#list em')).to_have_count(500,timeout=18000)
+  print('500 unlock + render seconds',round(time.monotonic()-t,3))
+  for m in ['Tags','Website','History']:
+   t=time.monotonic();click(m)
+   expect(p.locator('svg [data-index]')).to_have_count(514)
+   print(m,'seconds',round(time.monotonic()-t,3))
+  other=ctx.new_page()
+  other.goto(base+'page.html')
+  other.locator('#p').fill('SyntheticOne');other.locator('button.primary').click()
+  other.locator('#settings').click();other.locator('#tier').select_option('free')
+  expect(p.locator('#unlock')).to_have_text('Unlock Private')
+  assert 'PRIVATE-' not in p.content()
+  other.close()
+  click('unlock');fill('second','SyntheticTwo');p.locator('button.primary').click()
+  expect(p.locator('#list em')).to_have_count(10)
+  click('unlock')
+  expect(p.locator('#unlock')).to_have_text('Unlock Private')
+  click('lock')
+  expect(p.locator('#p')).to_be_visible()
   assert not errors and all(x.startswith(base) for x in requests)
   print('PASS bundled simulated core',browser.version)
  finally:
