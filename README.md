@@ -2,6 +2,7 @@
 
 Phase 1.2 is in progress on phase-1.2-graph-management. Build with npm ci and npm run build. Use LockMarks-dev-1.2.zip exclusively. Settings controls hover or click previews and optional parent hostnames. Back up the encrypted vault before changing installation paths.
 
+Right-click a graph target or use Shift+F10. Ctrl or Cmd with click or Space toggles bookmarks. Shift-drag selects visible dots. Review each direction separately. Fit returns to overview. Settings offers independent optional image downloads. Clear stored images under Layer 2 also turns off automatic retrieval.
 ## Historical Phase 1.1 handoff
 
 [Download LockMarks-dev-1.1.zip](./LockMarks-dev-1.1.zip) · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Test report and screenshots](docs/TESTING.md)

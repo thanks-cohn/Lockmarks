@@ -5,6 +5,7 @@ import { read, commit, serial } from "./store.ts";
 import { verifier, matches, type Gate } from "./password.ts";
 import {
   Session,
+  same,
   different,
   tier,
   vault,
@@ -193,7 +194,7 @@ async function refresh(note = "") {
   else if (gate) await home();
   if (note && token === generation) message(note);
 }
-async function auth() {
+async function auth(after?: () => Promise<void>) {
   const token = generation,
     exists = !!(await vault());
   guard(token);
@@ -219,6 +220,8 @@ async function auth() {
     guard(token);
     activity();
     await refresh(mini ? "Private vault open." : "");
+    guard(token);
+    await after?.();
   });
 }
 function tagField(rows: Entry[]) {
@@ -384,6 +387,124 @@ async function openBookmark(p: Point) {
   if (row && row.url === p.url)
     await chrome.tabs.create({ url: safe(row.url) });
 }
+async function review(
+  name: string,
+  rows: Point[],
+  matching = false,
+): Promise<void> {
+  const token = generation;
+  if (!rows.length) throw Error("Select bookmarks.");
+  if (name === "move" && !session.open)
+    return auth(() => review(name, rows, matching));
+  const v = await session.view();
+  guard(token);
+  for (const r of rows) {
+    const current = (r.private ? v.secret : v.normal).find(
+      (x) => x.id === r.id,
+    );
+    if (!current || !same(r, current))
+      throw Error("Selection changed. Review again.");
+  }
+  const out = rows[0].private,
+    move = name === "move",
+    tags = name === "tags",
+    view = name === "view";
+  const dialog = document.createElement("dialog");
+  dialog.id = "review";
+  dialog.innerHTML = `<h3>${move ? (out ? "Layer 2 → Layer 1" : "Layer 1 → Layer 2") : tags ? "Assign tags" : "Group members"} · <span id="reviewCount"></span>${matching ? " matching" : ""}</h3>
+ ${move ? (out ? "Chrome bookmarks are visible and may sync. Chrome sets a new creation date. Verify each destination." : "Removing Chrome copies may sync. Private storage is local. Back up immediately. Equal URLs remain separate.") : ""}
+ <div id="members"></div>
+ ${tags ? '<label>Add tags<input id="batchTags" placeholder="Comma separated"></label>' : ""}
+ <p role="alert" id="problem"></p><footer>${btn("abortReview", view ? "Close" : "Cancel")}${view ? "" : btn("confirmReview", tags ? "Apply tags" : "Confirm move")}</footer>`;
+  main.append(dialog);
+  const checks = rows.map((r) => {
+    const label = document.createElement("label"),
+      check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = true;
+    if (!view) label.append(check);
+    const info = document.createElement("span");
+    info.textContent =
+      (r.private ? "Private" : "Chrome") +
+      " · " +
+      title(r) +
+      " · " +
+      r.path +
+      " · " +
+      r.url +
+      " " +
+      r.tags.map((t) => "#" + t).join(" ");
+    label.append(info);
+    $("members").append(label);
+    const picker = document.createElement("select");
+    if (move && out) {
+      picker.setAttribute("aria-label", "Destination for " + title(r));
+      picker.innerHTML =
+        '<option value="">Choose a writable Chrome folder</option>' +
+        folders(v);
+      const found = v.folders.filter((f) => f.path === r.path);
+      if (found.length === 1) picker.value = found[0].id;
+      $("members").append(picker);
+    }
+    check.onchange = count;
+    return { check, r, picker };
+  });
+  function count() {
+    const n = checks.filter((x) => x.check.checked).length;
+    $("reviewCount").textContent = String(n);
+    if (!view) $("confirmReview").disabled = !n;
+  }
+  count();
+  dialog.onclose = () => dialog.remove();
+  $("abortReview").onclick = () => dialog.close();
+  dialog.showModal();
+  click("confirmReview", async () => {
+    const items = checks.filter((x) => x.check.checked),
+      selected = items.map((x) => x.r);
+    $("abortReview").disabled = true;
+    dialog.oncancel = (e) => e.preventDefault();
+    let note = "";
+    try {
+      if (tags) {
+        await session.assign(selected, split(value("batchTags")));
+        note = "Tags assigned to " + items.length + ".";
+      } else if (out) {
+        const result = await session.moveOutBatch(
+          items.map(({ r, picker }) => {
+            const f = v.folders.find((x) => x.id === picker.value);
+            if (!f) throw Error("Choose each destination.");
+            return { id: r.id, folder: f.id, path: f.path, expected: r };
+          }),
+        );
+        note =
+          result.completed +
+          " completed · " +
+          result.unchanged +
+          " unchanged · " +
+          result.unresolved +
+          " unresolved.";
+      } else {
+        const sources = selected.map((r) => v.rows.find((x) => x.id === r.id)!);
+        const n = await session.moveIn(sources, selected);
+        note =
+          n +
+          " Chrome removals confirmed · 0 unchanged · " +
+          (items.length - n) +
+          " unresolved. Back up now.";
+      }
+    } catch (e) {
+      guard(token);
+      dialog.oncancel = null;
+      $("abortReview").disabled = false;
+      $("problem").textContent = (e as Error).message;
+      return;
+    }
+    guard(token);
+    dialog.close();
+    await refresh(note);
+  });
+}
+
 async function home() {
   if (!gate) return;
   const version = ++paint;
@@ -419,7 +540,7 @@ async function home() {
   drawer.innerHTML = `<header><b>Bookmarks</b>${btn("manage", "Manage")}<button id="closeDrawer" aria-label="Close drawer">×</button></header>
  <form id="find"><input id="draft" placeholder="Search bookmarks or #tags" aria-label="Search bookmarks" autocomplete="off" type="search"><button aria-label="Search drawer">Search</button></form>
  <div id="results"></div><output id="status"></output><section id="panel"></section>
- <div id="bulk" hidden><b id="count"></b>${session.open ? btn("move", "Move selected to Layer 2") : ""}</div>
+ <div id="bulk" hidden><b id="count"></b>${btn("move", "Move selected to Layer 2")}</div>
  <div id="list"></div>`;
   let opener = "bookmarks",
     managing = false,
@@ -502,7 +623,12 @@ async function home() {
     renderList();
   }
   $("manage").onclick = manage;
-  click("move", () => inbound(v, [...selected]));
+  click("move", () =>
+    review(
+      "move",
+      points.filter((p) => !p.private && selected.has(p.id)),
+    ),
+  );
   function count() {
     $("count").textContent = selected.size + " selected";
     for (const id of ["move", "changeFolder", "removeMany"])
@@ -517,28 +643,11 @@ async function home() {
     const box = document.createElement("section");
     box.className = "rowmenu";
     box.innerHTML = `<b>${esc(title(p))}</b><p>${esc(p.url)}</p><small>${esc(p.path + " · " + new Date(p.date).toISOString().slice(0, 10) + " · " + p.tags.join(", "))}</small>
- <div id="actions${i}">${btn("open" + i, "Open ↗")}${p.private ? '<label>Chrome destination<select id="return">' + folders(v) + "</select></label>" + btn("back" + i, "Move back to Chrome") : "<small>Arrows change source folder order.</small>"}</div>`;
+ <div id="actions${i}">${btn("open" + i, "Open ↗")}${p.private ? btn("back" + i, "Move back to Chrome") : btn("back" + i, "Move to Private") + "<small>Arrows change source folder order.</small>"}</div>`;
     b.parentElement!.append(box);
     actions(p, v);
     click("open" + i, () => openBookmark(p));
-    click("back" + i, async () => {
-      if (
-        !confirm(
-          "This bookmark will be visible in Chrome and may sync. Move it?",
-        )
-      )
-        return;
-      const token = generation;
-      try {
-        await session.moveOut(p.id, value("return"));
-      } catch {
-        guard(token);
-        await refresh("Return incomplete. Review pending transfers.");
-        return;
-      }
-      guard(token);
-      await refresh("Returned to Chrome.");
-    });
+    click("back" + i, () => review("move", [p]));
     $("open" + i).focus();
   }
   function renderList() {
@@ -643,7 +752,12 @@ async function home() {
   document.addEventListener(
     "keydown",
     (e) => {
-      if (e.key !== "Escape" || e.isComposing) return;
+      if (
+        document.querySelector("dialog[open]") ||
+        e.key !== "Escape" ||
+        e.isComposing
+      )
+        return;
       if (!$("preview").hidden) $("dismiss").click();
       else if (!dismissMenu()) {
         controller?.dismiss();
@@ -685,7 +799,28 @@ async function home() {
     click("backup", downloadVault);
   }
   if (wasOpen) show("bookmarks");
-  controller.update(points);
+  controller.update(
+    points,
+    (name, rows, matching) =>
+      void run(async () => {
+        if (name === "Open") return openBookmark(rows[0]);
+        show("bookmarks");
+        if (["move", "view", "tags"].includes(name))
+          return review(name, rows, matching);
+        const r = rows[0],
+          token = generation,
+          current = await session.view();
+        guard(token);
+        const row = (r.private ? current.secret : current.normal).find(
+          (x) => x.id === r.id,
+        );
+        if (!row || !same(r, row) || (!r.private && v.rows[r.index].readonly))
+          throw Error("Unavailable or read-only.");
+        if (name === "Edit") return editor(v, r.private, r);
+        return changeRecord(name, r, v);
+      })(),
+  );
+
   v.pending.forEach((j, i) => {
     for (const keep of [true, false])
       click((keep ? "keep" : "retry") + i, async () => {
@@ -1007,15 +1142,38 @@ function actions(r: Point, v: View) {
       (r.private ? "" : btn("up" + i, "↑") + btn("down" + i, "↓")),
   );
   click("edit" + i, async () => editor(v, r.private, r));
-  click("duplicate" + i, async () => {
+  click("duplicate" + i, () => changeRecord("Duplicate", r, v));
+  click("delete" + i, () => changeRecord("Delete", r, v));
+
+  for (const delta of [-1, 1])
+    click((delta < 0 ? "up" : "down") + i, async () => {
+      await session.write(async (guard) => {
+        const n = await verify(v.rows[i]);
+        const index = n.index + delta;
+        if (
+          index < 0 ||
+          index >= (await chrome.bookmarks.getChildren(n.parent)).length
+        )
+          return;
+        guard();
+        await chrome.bookmarks.move(n.id, { index });
+      });
+      await refresh("Order updated.");
+    });
+}
+
+async function changeRecord(name: string, r: Point, v: View) {
+  const i = r.index;
+  if (name === "Duplicate") {
     await session.save(
       r.private,
       [{ ...r, date: Date.now() }],
       r.private ? "" : v.rows[i].parent,
     );
     await refresh("Duplicate saved.");
-  });
-  click("delete" + i, async () => {
+    return;
+  }
+  if (name === "Delete") {
     if (
       !confirm(
         "Delete " +
@@ -1035,20 +1193,5 @@ function actions(r: Point, v: View) {
         await chrome.bookmarks.remove(r.id);
       });
     await refresh("Deleted.");
-  });
-  for (const delta of [-1, 1])
-    click((delta < 0 ? "up" : "down") + i, async () => {
-      await session.write(async (guard) => {
-        const n = await verify(v.rows[i]);
-        const index = n.index + delta;
-        if (
-          index < 0 ||
-          index >= (await chrome.bookmarks.getChildren(n.parent)).length
-        )
-          return;
-        guard();
-        await chrome.bookmarks.move(n.id, { index });
-      });
-      await refresh("Order updated.");
-    });
+  }
 }

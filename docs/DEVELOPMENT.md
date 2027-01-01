@@ -88,3 +88,9 @@ PASS types, lint, build, python tests/management.py images under extracted CSP w
 Compare snapshots including projected tags, check all destinations and apply complete batches to disposable state before persisting. Reverse transfers stop on the first uncertain journal. Keep single-call recovery compatible. Next connect graph commands and drawer reviews.
 
 PASS types, lint and six service tests with synthetic APIs including 6 plus 5 rejection, explicit 4, read-only, duplicate ID, missing folder, stale tags and pending retry. UI NOT RUN.
+
+## 2027-01-01 · P07 · Add graph menus, selection and reviewed transfers
+
+Scoped controls to the graph. Capture source records before unlock and require explicit review after revalidation. Inspected menu, matching transfer, completion and relock screenshots. The camera stays fixed, so newly regrouped nodes can leave the viewport. Fit restores overview. Harness now waits for remount after relock and creates a vault before testing rejection.
+
+PASS types, lint, build and packaged management.py menus simulation including touch, four edges, keyboard, filtered and collapsed hubs, wrong password, rectangle, mixed directions, Website, Untagged, month, day and overlapping tags. Installed BLOCKED.

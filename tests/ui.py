@@ -74,6 +74,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   p.locator('#list article').filter(has_text='Synthetic coast').locator('input').check()
   expect(p.locator('#count')).to_have_text('1 selected')
   click('move')
+  click('confirmReview')
   expect(p.locator('#status')).to_contain_text('1 Chrome removals')
   views('combined')
   click('unlock')

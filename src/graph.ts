@@ -1,3 +1,4 @@
+import { controls, type Action } from "./menu.ts";
 import { prefs, previews } from "./preview.ts";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomTransform } from "d3-zoom";
@@ -76,6 +77,16 @@ export function graph(
   let completeRegroup: (() => void) | undefined,
     moved = false;
   let sizeBucket = 0;
+  const menu = controls(
+    root,
+    abort.signal,
+    () => {
+      preview.clear();
+      highlight();
+    },
+    () => ({ points, hubs, query }),
+    (h) => fit([h], 7),
+  );
   const behavior = zoom<HTMLElement, unknown>()
     .scaleExtent([0.025, 16])
     .clickDistance(4)
@@ -83,6 +94,8 @@ export function graph(
       (e) =>
         !dead &&
         !blocked &&
+        !menu.busy() &&
+        !e.shiftKey &&
         !active &&
         (!e.button || e.type === "wheel") &&
         (e.type === "wheel" || !e.target.closest(".hub,.leaf")),
@@ -366,6 +379,7 @@ export function graph(
     signal: abort.signal,
   });
   const dragging = drag<SVGGElement, Hub>()
+    .filter((e) => !e.button && !e.shiftKey && !menu.busy())
     .container(() => world.node()!)
     .clickDistance(4)
     .on("start", (_, h) => {
@@ -460,7 +474,14 @@ export function graph(
     satellites
       .attr("aria-label", describe)
       .on("pointerenter focus", (e, l) => {
-        if (dead || gesture || active || ("pointerType" in e && e.pointerType === "touch")) return;
+        if (
+          dead ||
+          menu.busy() ||
+          gesture ||
+          active ||
+          ("pointerType" in e && e.pointerType === "touch")
+        )
+          return;
         highlight(key(l.point));
         preview.enter(l.point, e.currentTarget as SVGElement);
       })
@@ -565,6 +586,7 @@ export function graph(
   function search(s: string, frameResults = true) {
     if (dead) return;
     preview.clear();
+    menu.reset();
     query = s.trim();
     if (query && !saved) saved = camera;
     matching.clear();
@@ -647,7 +669,9 @@ export function graph(
     resize,
     search,
     command,
-    update(data: Point[]) {
+    update(data: Point[], fn: Action) {
+      menu.set(fn);
+      menu.reset();
       if (dead) return;
       points = data;
       hint.text("");
@@ -657,6 +681,8 @@ export function graph(
     dispose() {
       if (dead) return;
       dead = true;
+      menu.reset();
+      menu.set(() => {});
       preview.dispose();
       cancelGesture();
       stop();
