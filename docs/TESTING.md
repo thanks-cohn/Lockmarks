@@ -8,3 +8,5 @@ Installed extension BLOCKED. Chromium reported loading unpacked extensions disab
 2027-01-01 M06 · node --test tests/service.test.mjs PASS with simulated Chrome and fake IndexedDB. Failed removal kept source, restart and retry removed it, reverse restored tags.
 
 2027-01-01 M07 · npm run build and unzip -l LockMarks-dev.zip PASS. README core flow BLOCKED installed. Use git show M07_SHA:LockMarks-dev.zip to retrieve the early checkpoint.
+
+2027-01-01 M08 · node --test tests/service.test.mjs 2 PASS. After build run python tests/ui.py with Playwright and system Chromium. Loopback serves the extracted ZIP under matching script CSP. Simulated bookmarks, page unlock, private move, relock and reload PASS. See docs/screens/popup.png. No installed API claims.

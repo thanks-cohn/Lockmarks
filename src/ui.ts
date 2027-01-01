@@ -30,7 +30,7 @@ function activity(){clearTimeout(timer);timer=window.setTimeout(lockPage,300000)
 for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,activity)
 addEventListener('pagehide',()=>{session.lock();generation++;main.replaceChildren()})
 addEventListener('pageshow',e=>{if(e.persisted)lockPage()})
-channel.onmessage=e=>{if(e.data==='page'&&gate)lockPage()}
+channel.onmessage=e=>{if(e.data==='page'&&gate)lockPage();else if(e.data==='private'&&(session.open||$('second')))run(closePrivate)()}
 const password=(id:string,text:string)=>`<label>${text}<input type="password" autocomplete="off" id="${id}" maxlength="1024" required></label>`
 async function start(){
  const stored=await read<Gate>('gate')
@@ -98,6 +98,10 @@ async function auth(){
  ${password('second','Password 2')}${exists?'':password('repeat','Confirm Password 2')}
  <p>Use a different password. There is no reset. Back up before uninstalling or changing profiles.</p>
  <footer>${btn('cancel','Cancel')}<button class="primary">${exists?'Unlock':'Create'}</button></footer></form>`
+ if(!exists){
+ $('panel').insertAdjacentHTML('beforeend',btn('restore','Restore encrypted backup'))
+ click('restore',()=>restoreForm(false))
+ }
  $('second').focus()
  click('cancel',closePrivate)
  form('privateForm',async()=>{
@@ -133,7 +137,7 @@ async function popup(){
  const matches=rows.filter(r=>r.url===url&&(layer||!v.rows.find(x=>x.id===r.id)?.readonly))
  const originals=v.rows.filter(r=>r.url===url)
  const choices=(r:Entry|Link)=>option(r.id,r.path+' / '+r.title+' · '+r.id)
- $('panel').innerHTML=`${layer?btn('close','Lock Private'):''}
+ $('panel').innerHTML=`${layer?btn('close','Lock Private')+btn('backup','Back up vault'):''}
  <form id="quick"><label>Title<input id="title" autocomplete="off" required value="${esc(tab?.title||url)}"></label>
  <div class="muted" title="${esc(url)}">${esc(url||'Open an HTTP(S) page to save.')}</div>
  <label ${matches.length?'':'hidden'}>Save as<select id="match">${option('','New bookmark')+matches.map(choices).join('')}</select></label>
@@ -142,6 +146,7 @@ async function popup(){
  <footer><small>${layer?'Encrypted on this device':'Native Chrome bookmark'}</small><button class="primary" ${url?'':'disabled'}>${layer&&originals.length?'Save private copy':'Save'}</button></footer></form>
  ${layer&&originals.length?`<hr><p>Saving a copy leaves ordinary copies visible.</p><select id="source" aria-label="Chrome source">${option('','Choose Chrome source')+originals.filter(r=>!r.readonly).map(choices).join('')}</select>${btn('move','Move selected Chrome bookmark')}`:''}`
  click('close',closePrivate)
+ click('backup',downloadVault)
  chips()
  const selected=()=>matches.find(r=>r.id===value('match'))
  $('match').onchange=()=>{
@@ -176,12 +181,17 @@ async function home(){
  if(!gate)return
  const version=++paint,v=await session.view()
  if(version!==paint||!gate)return
- main.innerHTML=`<header>${brand}${btn('unlock',session.open?'Lock Private':'Unlock Private')}${btn('lock','Lock Page')}</header><output id="status"></output><section id="panel"></section>
+ main.innerHTML=`<header>${brand}${btn('unlock',session.open?'Lock Private':'Unlock Private')}${btn('settings','Settings')}${btn('lock','Lock Page')}</header><output id="status"></output><section id="panel"></section>
  ${recovery(v)}
  <section id="manager">${session.open?btn('move','Move selected to Layer 2')+'<label>Return to Chrome folder<select id="return">'+folders(v)+'</select></label>':''}
  ${[...v.normal,...v.secret].map((r,i)=>`<article><label>${i<v.normal.length?`<input type="checkbox" value="${esc(r.id)}" ${v.rows[i].readonly?'disabled':''}>`:'🔒 '}${esc(r.title)} · ${esc(r.path)}</label><small>${esc(r.url+' '+r.tags.join(', '))}</small> ${i>=v.normal.length?btn('back'+i,'Move back to Chrome'):''}</article>`).join('')}</section>`
  $('lock').onclick=()=>{channel.postMessage('page');lockPage()}
  click('unlock',session.open?closePrivate:auth)
+ click('settings',settings)
+ if(session.open){
+ $('status').insertAdjacentHTML('afterend',btn('backup','Back up vault'))
+ click('backup',downloadVault)
+ }
  click('move',()=>inbound(v,Array.from(document.querySelectorAll<HTMLInputElement>('article input:checked')).map(c=>c.value)))
  v.secret.forEach((r,i)=>click('back'+(i+v.normal.length),async()=>{
  if(!confirm('This bookmark will be visible in Chrome and may sync. Move it?'))return
@@ -201,3 +211,72 @@ async function boot(){
 }
 main.innerHTML=brand+'<output id="status"></output>'
 run(boot)()
+import {limit} from './crypto.ts'
+async function downloadVault(){
+ const text=await session.backup()
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
+ a.download='LockMarks-'+new Date().toISOString().slice(0,10)+'.lockmarks'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ message('Download requested. Verify the file before uninstalling. Only private data is included.')
+}
+async function settings(){
+ const token=generation,exists=!!await vault()
+ guard(token)
+ $('panel').innerHTML=`<h3>Settings · Backup &amp; Restore</h3>
+ <p>Encrypted backups include all private records, even hidden ones. Chrome bookmarks, ordinary tags and Password 1 stay outside. Uninstall may erase local data. Old files need their original password.</p>
+ ${btn('restore','Restore backup')} ${btn('change1','Change Password 1')}
+ ${session.open?btn('change2','Change Password 2')+btn('deleteVault','Delete private vault'):'<p>Unlock Private to download, change Password 2 or delete.</p>'}
+ <section id="credentials"></section>`
+ click('restore',()=>restoreForm(exists))
+ for(const n of [1,2])click('change'+n,async()=>{
+ $('credentials').innerHTML=`<form id="change">${password('old','Current Password '+n)}${password('new','New Password '+n)}${password('repeat','Confirm new password')}<button class="primary">Change password</button></form>`
+ form('change',async()=>{
+ const old=value('old'),next=value('new')
+ if(next!==value('repeat'))throw Error('Passwords differ.')
+ if(n===2){
+ await session.rotate(old,next);channel.postMessage('private')
+ }else{
+ const prev=gate!
+ await session.write(async check=>{
+ if(!await matches(old,prev))throw Error('Incorrect Password 1.')
+ await different(next)
+ const updated=await verifier(next)
+ await commit('gate',prev,updated,check)
+ check();gate=updated
+ })
+ channel.postMessage('page')
+ }
+ await refresh('Password updated. Old backups require their original password.')
+ })
+ })
+ click('deleteVault',async()=>{
+ $('credentials').innerHTML=`<form id="destroy">${password('old','Password 2')}<button class="primary">Erase private data</button></form>`
+ form('destroy',async()=>{
+ if(!confirm('Permanently delete ALL private data, including hidden overflow and pending operations? This cannot be undone.'))return
+ await session.destroy(value('old'));channel.postMessage('private');await closePrivate()
+ })
+ })
+}
+async function restoreForm(exists:boolean){
+ $('panel').innerHTML=`<form id="restoreFile"><h3>Restore encrypted vault</h3>
+ ${exists?'<p>Back up before replacing all private records, including hidden records. The current Password 2 stays in use.</p>':''}
+ <label>Backup file<input type="file" id="file" accept=".lockmarks" required></label>
+ ${password('backupPassword','Backup password')}
+ ${exists?password('current','Current Password 2'):'<label>New Password 2 if needed to avoid reuse<input type="password" id="replacement" autocomplete="off"></label><label>Confirm new password<input type="password" id="confirmNew" autocomplete="off"></label>'}
+ <footer>${btn('cancel','Cancel')}<button class="primary">Restore</button></footer></form>`
+ click('cancel',()=>refresh())
+ form('restoreFile',async()=>{
+ const file=$('file').files![0],token=generation
+ if(!file||file.size>limit)throw Error('Choose a backup up to 32 MiB.')
+ const next=exists?'':value('replacement')
+ if(!exists&&next!==value('confirmNew'))throw Error('Passwords differ.')
+ if(exists&&!confirm('Replace the entire vault including hidden items? Back up first. No Chrome removals will be replayed.'))return
+ let snapshot
+ try{snapshot=JSON.parse(await file.text())}catch{throw Error('Invalid backup file.')}
+ guard(token)
+ await session.restore(snapshot,value('backupPassword'),exists?value('current'):'',next,exists)
+ channel.postMessage('private')
+ await refresh('Backup verified and restored. Review any remaining Chrome copies.')
+ })
+}

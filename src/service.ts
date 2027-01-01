@@ -190,4 +190,48 @@ export class Session{
  }
  await this.persist(l,guard)
  }
+ async backup(){
+ return this.write(async guard=>{
+ await this.load();guard()
+ return JSON.stringify(this.#e)
+ })
+ }
+ async rotate(current:string,next:string){
+ return this.write(async guard=>{
+ const l=await this.load()
+ const old=await unlock(this.#e!,current)
+ await distinct(next)
+ const k=await keys(next,old.key)
+ const e=await savePrivate(l,k,this.#e,guard)
+ guard();this.#e=e;this.#k=k
+ })
+ }
+ async destroy(p:string){
+ return this.write(async guard=>{
+ await this.load();await unlock(this.#e!,p)
+ await commit('vault',this.#e,undefined,guard)
+ this.lock()
+ })
+ }
+ async restore(snapshot:Envelope,password:string,current:string,newPassword:string,replacing:boolean){
+ return this.write(async guard=>{
+ const prev=await vault()
+ if(!!prev!==replacing)throw Error('Vault changed. Review replacement.')
+ const backupKey=await unlock(snapshot,password)
+ const l=parse(await decrypt(snapshot,backupKey))
+ // Never replay an imported journal against this profile.
+ l.pending=[]
+ let k=backupKey
+ if(prev){
+ const old=await unlock(prev,current)
+ parse(await decrypt(prev,old))
+ k=await keys(current)
+ }else{
+ await distinct(newPassword||password)
+ if(newPassword)k=await keys(newPassword)
+ }
+ const e=await savePrivate(l,k,prev,guard)
+ guard();this.#k=k;this.#e=e
+ })
+ }
 }
