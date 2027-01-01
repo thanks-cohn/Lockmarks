@@ -4,3 +4,5 @@
 M01 build PASS. M02 tests/native.test.mjs 2 PASS. M03 tests/auth.test.mjs and native 3 PASS using fake-indexeddb. M04 5 PASS including Node-derived known answer. M05 8 PASS including tests/model.test.mjs with 500 synthetic records, paired dates, reversed order and hidden tags. These are unit checks.
 
 Installed extension BLOCKED. Chromium reported loading unpacked extensions disabled by administrator for a disposable probe. Use an authorized clean Chrome profile with Developer mode and Load unpacked where permitted. Never change managed policy. See README for manual flow. On failure keep encrypted backups and reproduce with synthetic data only.
+
+2027-01-01 M06 · node --test tests/service.test.mjs PASS with simulated Chrome and fake IndexedDB. Failed removal kept source, restart and retry removed it, reverse restored tags.

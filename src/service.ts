@@ -1,0 +1,193 @@
+import {read,commit,serial} from './store.ts'
+import {type Gate,matches} from './password.ts'
+import {keys,seal,unlock,decrypt,type Keys,type Envelope} from './crypto.ts'
+import {blank,parse,project,apply,remove,prune,eligible,type Draft,type Entry,type Layer,type Journal} from './model.ts'
+import {native,verify,put,type Link} from './native.ts'
+type Meta=Pick<Layer,'tags'|'tagSlots'>&{links:Record<string,string[]>}
+export const vault=()=>read<Envelope>('vault')
+export const tier=async()=>DEV&&await read<boolean>('plus')===true
+export async function ordinary(){
+ const {rows,folders}=await native(),before=await read<Meta>('ordinary')
+ const l=blank()
+ l.tags=before?.tags??[];l.tagSlots=before?.tagSlots??[]
+ l.items=rows.map(r=>({...r,tags:before?.links[r.id]??[]}))
+ prune(l)
+ return {l,before,folders,rows}
+}
+async function metadata(o:Awaited<ReturnType<typeof ordinary>>,guard:()=>void){
+ const {tags,tagSlots,items}=o.l
+ const links=Object.fromEntries(items.filter(r=>r.tags.length).map(r=>[r.id,r.tags]))
+ const next={tags,tagSlots,links}
+ if(JSON.stringify(next)!==JSON.stringify(o.before))await commit('ordinary',o.before,next,guard)
+}
+export async function different(p:string){
+ const e=await vault()
+ if(e){
+ try{await unlock(e,p)}catch(err){if((err as Error).message.startsWith('Incorrect'))return;throw err}
+ throw Error('Choose different passwords.')
+ }
+}
+export async function distinct(p:string){
+ const g=await read<Gate>('gate')
+ if(g&&await matches(p,g))throw Error('Choose different passwords.')
+}
+export async function savePrivate(l:Layer,k:Keys,prev:Envelope|undefined,guard:()=>void){
+ parse(l)
+ const e=await seal(l,k,prev)
+ await commit('vault',prev,e,guard)
+ const saved=await vault()
+ if(!saved||JSON.stringify(saved)!==JSON.stringify(e)||JSON.stringify(await decrypt(saved,k))!==JSON.stringify(l))throw Error('Could not verify destination. Review both copies.')
+ return e
+}
+export class Session{
+ #k?:Keys
+ #e?:Envelope
+ plus=false
+ epoch=0
+ get open(){return !!this.#k}
+ lock(){this.epoch++;this.#k=undefined;this.#e=undefined}
+ check(token=this.epoch){return ()=>{if(this.epoch!==token)throw Error('Session expired.')}}
+ write<T>(fn:(guard:()=>void)=>Promise<T>){
+ const guard=this.check()
+ return serial(async()=>{
+ if(this.plus!==await tier())throw Error('Tier changed. Refresh.')
+ guard()
+ return fn(guard)
+ })
+ }
+ async authenticate(p:string,create:boolean){
+ return this.write(async guard=>{
+ const e=await vault()
+ if(create===!!e)throw Error('Vault changed. Reopen.')
+ await distinct(p)
+ const k=e?await unlock(e,p):await keys(p)
+ if(e)parse(await decrypt(e,k))
+ const saved=e??await savePrivate(blank(),k,undefined,guard)
+ guard();this.#k=k;this.#e=saved
+ })
+ }
+ async load(){
+ const e=await vault()
+ if(!e||!this.#k||!this.#e||e.id!==this.#e.id||e.revision!==this.#e.revision||e.salt!==this.#e.salt)throw Error('Vault changed. Lock Private and unlock again.')
+ return parse(await decrypt(e,this.#k))
+ }
+ async persist(l:Layer,guard:()=>void){
+ guard()
+ const e=await savePrivate(l,this.#k!,this.#e,guard)
+ guard();this.#e=e
+ }
+ async view(){
+ const guard=this.check(),o=await ordinary()
+ const normal=project(o.l,false,this.plus)
+ const l=this.open?await this.load():blank()
+ const secret=project(l,true,this.plus)
+ const pending=l.pending.filter(j=>secret.some(r=>r.id===j.target))
+ guard()
+ return {normal,secret,pending,rows:o.rows,folders:o.folders}
+ }
+ async mutate(priv:boolean,fn:(l:Layer)=>void){
+ return this.write(async guard=>{
+ if(priv){const l=await this.load();fn(l);await this.persist(l,guard)}
+ else {const o=await ordinary();fn(o.l);await metadata(o,guard)}
+ })
+ }
+ async save(priv:boolean,ds:Draft[],folder:string,edit?:string,source?:Link){
+ if(priv)return this.mutate(true,l=>{apply(l,ds,true,this.plus,edit)})
+ return this.write(async guard=>{
+ const o=await ordinary()
+ if(edit&&(!source||edit!==source.id))throw Error('Select a bookmark.')
+ const added=apply(o.l,ds,false,this.plus,edit)
+ let n=0
+ try{
+ for(const r of added){
+ guard()
+ const id=await put(r.title,r.url,folder,source)
+ n++;r.id=id
+ }
+ await metadata(o,guard)
+ }catch(err){throw Error(n?String(n)+' Chrome writes succeeded. Check tags before retrying.':(err as Error).message)}
+ })
+ }
+ async moveIn(selected:Link[]){
+ return this.write(async guard=>{
+ const o=await ordinary(),l=await this.load()
+ const shown=project(o.l,false,this.plus)
+ const ds:Draft[]=[]
+ if(!selected.length||new Set(selected.map(s=>s.id)).size!==selected.length)throw Error('Select unique bookmarks.')
+ for(const s of selected){
+ await verify(s)
+ if(l.pending.some(j=>!j.reverse&&j.source.id===s.id))throw Error('Resolve the existing transfer first.')
+ const r=shown.find(r=>r.id===s.id)!
+ if(r.tags.length!==o.l.items.find(i=>i.id===s.id)!.tags.length)throw Error('Hidden tags present. Switch to Plus to move without tag loss.')
+ ds.push(r)
+ }
+ const entries=apply(l,ds,true,this.plus)
+ const batch=entries.map((r,i)=>({id:crypto.randomUUID(),source:selected[i],target:r.id,reverse:false,stage:'prepared' as const}))
+ l.pending.push(...batch)
+ await this.persist(l,guard)
+ let removed=0
+ for(const j of batch){
+ try{await this.finish(l,j,guard);removed++}catch{break}
+ }
+ return removed
+ })
+ }
+ async moveOut(id:string,folder:string){
+ return this.write(async guard=>{
+ const l=await this.load(),r=eligible(l,id,true,this.plus)
+ const shown=project(l,true,this.plus).find(x=>x.id===id)!
+ if(shown.tags.length!==r.tags.length)throw Error('Switch to Plus to preserve hidden tags.')
+ const o=await ordinary()
+ apply(o.l,[shown],false,this.plus)
+ const source={id:'',title:r.title,url:r.url,index:0,date:0,parent:folder,path:o.folders.find(f=>f.id===folder)!.path,readonly:false}
+ const j:Journal={id:crypto.randomUUID(),source,target:id,stage:'prepared',reverse:true}
+ l.pending.push(j)
+ await this.persist(l,guard)
+ guard()
+ const newId=await put(r.title,r.url,folder)
+ const created=(await native()).rows.find(x=>x.id===newId)
+ if(!created||created.title!==r.title||created.url!==r.url||created.parent!==folder)throw Error('Check Chrome destination. Private source retained.')
+ j.source=created;j.stage='created'
+ await this.persist(l,guard)
+ await this.finish(l,j,guard)
+ })
+ }
+ async recover(id:string,keep:boolean,chosen?:Link){
+ return this.write(async guard=>{
+ const l=await this.load(),j=l.pending.find(j=>j.id===id)
+ if(!j||!project(l,true,this.plus).some(r=>r.id===j.target))throw Error('Transfer unavailable.')
+ if(keep){l.pending=l.pending.filter(x=>x!==j);await this.persist(l,guard);return}
+ if(j.reverse&&!j.source.id){
+ if(!chosen||chosen.parent!==j.source.parent||chosen.url!==j.source.url||chosen.title!==j.source.title)throw Error('Select a matching Chrome copy.')
+ j.source=chosen;j.stage='created';await this.persist(l,guard)
+ }
+ await this.finish(l,j,guard)
+ })
+ }
+ private async finish(l:Layer,j:Journal,guard:()=>void){
+ const o=await ordinary(),s=j.source
+ if(j.reverse){
+ const shown=project(l,true,this.plus).find(x=>x.id===j.target)!
+ if(shown.tags.length!==l.items.find(x=>x.id===j.target)!.tags.length||s.url!==shown.url||s.title!==shown.title)throw Error('Review transfer in Plus.')
+ await verify(s)
+ const existing=project(o.l,false,this.plus).find(r=>r.id===s.id)!
+ apply(o.l,[{...existing,tags:[...existing.tags,...shown.tags]}],false,this.plus,s.id)
+ await metadata(o,guard)
+ const saved=project((await ordinary()).l,false,this.plus).find(r=>r.id===s.id)
+ if(!saved||!shown.tags.every(t=>saved.tags.includes(t)))throw Error('Tags unverified. Private source retained.')
+ await verify(s);guard()
+ l.pending=l.pending.filter(x=>x!==j)
+ remove(l,j.target,true,this.plus)
+ }else{
+ if(o.rows.some(r=>r.id===s.id)){
+ await verify(s);guard()
+ await chrome.bookmarks.remove(s.id)
+ }
+ const fresh=await ordinary()
+ if(fresh.rows.some(r=>r.id===s.id))throw Error('Chrome copy remains.')
+ await metadata(fresh,guard)
+ l.pending=l.pending.filter(x=>x!==j)
+ }
+ await this.persist(l,guard)
+ }
+}

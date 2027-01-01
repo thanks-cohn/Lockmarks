@@ -1,0 +1,36 @@
+import 'fake-indexeddb/auto'
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+globalThis.DEV=true
+const {Session,vault}=await import('../src/service.ts')
+const {native}=await import('../src/native.ts')
+const children=[]
+let fail=true,seq=1
+globalThis.chrome={bookmarks:{
+ getTree:async()=>structuredClone([{id:'0',title:'',children:[{id:'1',parentId:'0',title:'Bar',children}]}]),
+ create:async obj=>{const n={...obj,id:String(++seq),dateAdded:Date.now()};children.push(n);return n},
+ remove:async id=>{if(fail)throw Error('simulated failure');children.splice(children.findIndex(n=>n.id===id),1)}
+}}
+test('failed removal, restart, retry and verified reverse transfer',async()=>{
+ const s=new Session()
+ await s.save(false,[{title:'demo',url:'https://example.org/',tags:['example'],date:1,path:'Bar'}],'1')
+ await s.authenticate('two',true)
+ assert.equal(await s.moveIn((await native()).rows),0)
+ assert.equal(children.length,1)
+ assert(!JSON.stringify(await vault()).includes('demo'))
+ s.lock()
+ assert.deepEqual((await s.view()).secret,[])
+ const other=new Session()
+ await other.authenticate('two',false)
+ const v=await other.view()
+ assert.equal(v.pending.length,1)
+ assert.deepEqual(v.secret[0].tags,['example'])
+ fail=false
+ await other.recover(v.pending[0].id,false)
+ assert.equal(children.length,0)
+ await other.moveOut(v.secret[0].id,'1')
+ assert.equal(children.length,1)
+ const result=await other.view()
+ assert.deepEqual(result.normal[0].tags,['example'])
+ assert.equal(result.secret.length,0)
+})

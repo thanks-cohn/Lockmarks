@@ -6,3 +6,5 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M03 9e5b821 · store.ts and password.ts use short guarded transactions so delayed authentication cannot overwrite state. Stale and wrong-password checks passed. Next vault.
 - 2027-01-01 M04 043cf2c · crypto.ts wraps a random key to support independent password rotation. Tampered revisions rejected as expected. Browser WASM pending. Next slots.
 - 2027-01-01 M05 · model.ts retains initialized empty slots to avoid promoting overflow. Eight tests passed including 500 tied records. Fixed tsc rejection of journal IDs by narrowing helper requirements to id. UI integration remains. Next core transfers.
+
+- 2027-01-01 M06 · service.ts stores the journal before source removal. Simulated removal failure retained both records and restart retry succeeded. Chrome atomicity remains a risk. Next connect the core UI.
