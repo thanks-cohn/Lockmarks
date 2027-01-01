@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1 · work
-M08 · Add encrypted backup, restore, credential rotation and simulated browser smoke test. Next build three map layouts and accessible manager. Build with npm run build. Installed checks BLOCKED by managed browser policy. No owner input needed during development.
+M09 · Render interactive SVG maps with synchronized search and list. Next complete manager and developer tier controls. Build with npm run build. Installed checks BLOCKED by managed browser policy. No owner input needed during development.
 
 |Acceptance|Path|Implementation|Verification|
 |---|---|---|---|
@@ -9,7 +9,7 @@ M08 · Add encrypted backup, restore, credential rotation and simulated browser 
 |Private encryption and password rotation|crypto.ts|implemented|PASS crypto|
 |Stable ten, tags and overflow|model.ts|implemented|PASS model|
 |Transfers and recovery|service.ts|implemented|PASS simulated round trip, BLOCKED installed|
-|Graph, search and accessible list|planned|planned|NOT RUN|
+|Graph, search and accessible list|graph.ts, ui.ts|implemented|PASS simulated views, BLOCKED installed|
 |Manager, import and tier selector|planned|planned|NOT RUN|
 |Backup and manual restore|service.ts, ui.ts|implemented|PASS simulated, BLOCKED installed|
 

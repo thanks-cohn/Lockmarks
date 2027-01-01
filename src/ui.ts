@@ -177,14 +177,23 @@ function recovery(v:View){
  ${!j.source.id?`<select aria-label="Match destination" id="pick${i}">${option('','Select verified destination')+v.rows.filter(r=>r.parent===j.source.parent&&r.url===j.source.url&&r.title===j.source.title).map(r=>option(r.id,r.path+' #'+r.id)).join('')}</select>`:''}
  ${btn('retry'+i,'Finish transfer')}${btn('keep'+i,'Keep existing copies')}</article>`).join('')
 }
+import {draw,filter,type Point} from './graph.ts'
+let mode='Tags'
 async function home(){
  if(!gate)return
  const version=++paint,v=await session.view()
  if(version!==paint||!gate)return
- main.innerHTML=`<header>${brand}${btn('unlock',session.open?'Lock Private':'Unlock Private')}${btn('settings','Settings')}${btn('lock','Lock Page')}</header><output id="status"></output><section id="panel"></section>
+ const points:Point[]=[...v.normal,...v.secret].map((r,index)=>({...r,index,private:index>=v.normal.length}))
+ const modes=['Tags','History','Website']
+ main.innerHTML=`<div id="map"></div>
+ <div class="tools">${brand}${modes.map(m=>btn(m,m)).join('')}${btn('unlock',session.open?'Lock Private':'Unlock Private')}${btn('settings','Settings')}${btn('lock','Lock Page')}</div>
+ <input type="search" id="query" aria-label="Search bookmarks" autocomplete="off" placeholder="Search title, URL or #tag">
+ <div id="navigation">${['−','+','Fit','Reset','Days / months'].map(m=>btn(m,m)).join('')}</div>
+ <aside><header><b>Bookmarks</b>${btn('manage','Manage')}</header>
+ <output id="status"></output><section id="panel"></section>
  ${recovery(v)}
  <section id="manager">${session.open?btn('move','Move selected to Layer 2')+'<label>Return to Chrome folder<select id="return">'+folders(v)+'</select></label>':''}
- ${[...v.normal,...v.secret].map((r,i)=>`<article><label>${i<v.normal.length?`<input type="checkbox" value="${esc(r.id)}" ${v.rows[i].readonly?'disabled':''}>`:'🔒 '}${esc(r.title)} · ${esc(r.path)}</label><small>${esc(r.url+' '+r.tags.join(', '))}</small> ${i>=v.normal.length?btn('back'+i,'Move back to Chrome'):''}</article>`).join('')}</section>`
+ <div id="list" role="list"></div></section></aside>`
  $('lock').onclick=()=>{channel.postMessage('page');lockPage()}
  click('unlock',session.open?closePrivate:auth)
  click('settings',settings)
@@ -193,10 +202,40 @@ async function home(){
  click('backup',downloadVault)
  }
  click('move',()=>inbound(v,Array.from(document.querySelectorAll<HTMLInputElement>('article input:checked')).map(c=>c.value)))
- v.secret.forEach((r,i)=>click('back'+(i+v.normal.length),async()=>{
+ function select(i:number){
+ document.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'))
+ const el=$('item'+i);el.classList.add('selected');el.scrollIntoView({block:'nearest'})
+ $('open'+i).focus({preventScroll:true})
+ }
+ function render(){
+ const shown=points.filter(r=>filter(r,value('query')))
+ if(mode==='History')shown.sort((a,b)=>a.date-b.date)
+ for(const m of modes)$(m).className=m===mode?'active':''
+ $('Days / months').hidden=mode!=='History'
+ const command=draw($('map'),shown,mode,select)
+ document.querySelectorAll<HTMLButtonElement>('#navigation button').forEach(b=>b.onclick=()=>command(b.id))
+ $('list').innerHTML=shown.map(r=>{
+ const i=r.index
+ return `<article role="listitem" id="item${i}"><label>${!r.private?`<input type="checkbox" value="${esc(r.id)}" ${v.rows[i].readonly?'disabled':''}>`:'<em>Private</em> '}${esc(r.title||r.url)}</label>
+ <small>${esc(r.path)} · ${new Date(r.date).toISOString().slice(0,10)}</small><div class="muted">${esc(r.url)}</div><p>${esc(r.tags.map(t=>'#'+t).join(' '))}</p>
+ ${btn('open'+i,'Open ↗')}${r.private?btn('back'+i,'Move back to Chrome'):''}</article>`
+ }).join('')
+ for(const r of shown){
+ const i=r.index
+ click('open'+i,async()=>{
+ const current=await session.view()
+ const row=(r.private?current.secret:current.normal).find(x=>x.id===r.id)
+ if(row&&row.url===r.url)await chrome.tabs.create({url:safe(row.url)})
+ })
+ click('back'+i,async()=>{
  if(!confirm('This bookmark will be visible in Chrome and may sync. Move it?'))return
  await session.moveOut(r.id,value('return'));await refresh('Returned to Chrome.')
- }))
+ })
+ }
+ }
+ $('query').oninput=render
+ for(const m of modes)$(m).onclick=()=>{mode=m;render()}
+ render()
  v.pending.forEach((j,i)=>{
  for(const keep of [true,false])click((keep?'keep':'retry')+i,async()=>{
  if(!confirm(keep?'Clear this pending operation and retain all existing copies?':'Recheck destination and remove the verified source if still present?'))return

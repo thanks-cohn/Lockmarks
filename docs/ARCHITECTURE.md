@@ -10,3 +10,5 @@ Web Locks serialize writes across extension documents. Ordinary metadata stores 
 Popup and page sessions never share keys. Popup resets on layer switch. Page access is checked before reading the tree. Lock Private clears the document before rebuilding ordinary rows. Retrying a pending move requires fresh confirmation. Keep existing copies drops the pending operation without deleting data.
 
 Restore authenticates and parses the full snapshot before committing. It clears pending operations to avoid replay, preserves slots and retains the current private password on replacement. Fresh restore can choose a new password. Roll back only by deliberately restoring a verified earlier snapshot. BroadcastChannel revokes other sessions on credential changes.
+
+Authorized Point arrays feed SVG and list together. Tags share satellites within a layer. History sorts UTC month or day and Website groups local hostnames. Drag hubs or background, zoom with wheel or controls and press Enter to select. Explicit Open rechecks membership. No animation loop or stored layout. Removing the map also removes previews.

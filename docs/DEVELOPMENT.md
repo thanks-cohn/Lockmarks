@@ -12,3 +12,5 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M07 · ui.ts connects separate sessions and explicit reverse destination matching to avoid ambiguous retries. Developer ZIP built with six expected files. Installed behavior remains blocked. Next verify bundled UI with simulated APIs and add backup.
 
 - 2027-01-01 M08 · service.ts verifies snapshots before replacement. ui.ts offers toolbar recovery independently of page access. Tamper was rejected and simulated bundled WASM worked. Actual download behavior needs an installed check. Next build three map layouts and accessible manager.
+
+- 2027-01-01 M09 · graph.ts uses one satellite per bookmark and independent layer hubs. Three projections and relock ran in the browser harness. M08 archive staging omitted the rebuilt binary, corrected here. Manage controls still pending. Next complete manager and developer tier controls.
