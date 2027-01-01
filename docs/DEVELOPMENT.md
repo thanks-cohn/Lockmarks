@@ -1,0 +1,8 @@
+# Checkpoint log
+Reconstructed from Git when documentation requirements arrived at 101363b. Dates use the build machine UTC clock. Earlier subjects predate milestone IDs.
+
+- 2027-01-01 M01 8bdb148 · TypeScript and esbuild scaffold produced expected root manifest ZIP. Chromium policy blocked loading a probe. Next native API.
+- 2027-01-01 M02 b2e4059 · native.ts and worker.ts capture context targets via session storage to avoid URL parameters. HTTP filtering and managed inheritance passed. Live API unverified. Next gate.
+- 2027-01-01 M03 9e5b821 · store.ts and password.ts use short guarded transactions so delayed authentication cannot overwrite state. Stale and wrong-password checks passed. Next vault.
+- 2027-01-01 M04 043cf2c · crypto.ts wraps a random key to support independent password rotation. Tampered revisions rejected as expected. Browser WASM pending. Next slots.
+- 2027-01-01 M05 · model.ts retains initialized empty slots to avoid promoting overflow. Eight tests passed including 500 tied records. Fixed tsc rejection of journal IDs by narrowing helper requirements to id. UI integration remains. Next core transfers.

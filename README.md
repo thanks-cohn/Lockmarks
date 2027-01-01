@@ -1,0 +1,4 @@
+# LockMarks! · Tinker & Co.
+Start with [status](STATUS.md), [checkpoint history](docs/DEVELOPMENT.md), [architecture](docs/ARCHITECTURE.md) and [tests](docs/TESTING.md).
+
+Use Node 24, npm and zip. Run `npm ci`, `npm run check`, `npm test` and `npm run build`. Extract LockMarks-dev.zip. In a disposable Chrome profile open chrome://extensions, enable Developer mode where permitted and load the extracted folder containing manifest.json. If unavailable use an authorized unmanaged test computer. Use synthetic bookmarks only. Back up private data before removal. Resume from work using git log and the status checklist.
