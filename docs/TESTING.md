@@ -12,3 +12,5 @@ Installed extension BLOCKED. Chromium reported loading unpacked extensions disab
 2027-01-01 M08 · node --test tests/service.test.mjs 2 PASS. After build run python tests/ui.py with Playwright and system Chromium. Loopback serves the extracted ZIP under matching script CSP. Simulated bookmarks, page unlock, private move, relock and reload PASS. See docs/screens/popup.png. No installed API claims.
 
 2027-01-01 M09 · npm run build and python tests/ui.py PASS. docs/screens contains synthetic ordinary, combined and relocked captures for three modes plus locked.png. Accessibility tree and body checked after relock. Initial one-record fixture leaves only a private record in combined mode.
+
+2027-01-01 M10 · npm test 12 PASS, python tests/ui.py PASS. npm run release followed by checking Developer only absent in release/ui.js PASS. Tests include two competing last-slot saves, tier change and invalid import.

@@ -33,3 +33,9 @@ test('bulk preflight and private capacity independent from ordinary',()=>{
  assert.throws(()=>apply(blank(),fixture(),true,false))
  const l=blank();apply(l,fixture(),false,false);assert.equal(project(l,false,false).length,500)
 })
+import {bookmarks} from '../src/import.ts'
+test('inert HTML import rejects unsafe batches and preserves dates and tags',()=>{
+ const markup='<img src="https://example.org"><a href="https://example.org" tags="One,Two" add_date="123">A &amp; B</a>'
+ assert.deepEqual(bookmarks(markup,'Folder')[0],{title:'A & B',url:'https://example.org/',path:'Folder',date:123000,tags:['one','two']})
+ assert.throws(()=>bookmarks(markup+'<a href="javascript:alert(1)">bad</a>','Folder'))
+})

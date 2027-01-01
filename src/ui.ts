@@ -30,7 +30,7 @@ function activity(){clearTimeout(timer);timer=window.setTimeout(lockPage,300000)
 for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,activity)
 addEventListener('pagehide',()=>{session.lock();generation++;main.replaceChildren()})
 addEventListener('pageshow',e=>{if(e.persisted)lockPage()})
-channel.onmessage=e=>{if(e.data==='page'&&gate)lockPage();else if(e.data==='private'&&(session.open||$('second')))run(closePrivate)()}
+channel.onmessage=e=>{if(DEV&&e.data==='tier')run(resetTier)();else if(e.data==='page'&&gate)lockPage();else if(e.data==='private'&&(session.open||$('second')))run(closePrivate)()}
 const password=(id:string,text:string)=>`<label>${text}<input type="password" autocomplete="off" id="${id}" maxlength="1024" required></label>`
 async function start(){
  const stored=await read<Gate>('gate')
@@ -181,7 +181,7 @@ import {draw,filter,type Point} from './graph.ts'
 let mode='Tags'
 async function home(){
  if(!gate)return
- const version=++paint,v=await session.view()
+ const version=++paint;await syncOrdinary(session);const v=await session.view()
  if(version!==paint||!gate)return
  const points:Point[]=[...v.normal,...v.secret].map((r,index)=>({...r,index,private:index>=v.normal.length}))
  const modes=['Tags','History','Website']
@@ -196,6 +196,7 @@ async function home(){
  <div id="list" role="list"></div></section></aside>`
  $('lock').onclick=()=>{channel.postMessage('page');lockPage()}
  click('unlock',session.open?closePrivate:auth)
+ click('manage',async()=>manager(v))
  click('settings',settings)
  if(session.open){
  $('status').insertAdjacentHTML('afterend',btn('backup','Back up vault'))
@@ -222,6 +223,7 @@ async function home(){
  }).join('')
  for(const r of shown){
  const i=r.index
+ actions(r,v)
  click('open'+i,async()=>{
  const current=await session.view()
  const row=(r.private?current.secret:current.normal).find(x=>x.id===r.id)
@@ -267,6 +269,7 @@ async function settings(){
  ${btn('restore','Restore backup')} ${btn('change1','Change Password 1')}
  ${session.open?btn('change2','Change Password 2')+btn('deleteVault','Delete private vault'):'<p>Unlock Private to download, change Password 2 or delete.</p>'}
  <section id="credentials"></section>`
+ developer()
  click('restore',()=>restoreForm(exists))
  for(const n of [1,2])click('change'+n,async()=>{
  $('credentials').innerHTML=`<form id="change">${password('old','Current Password '+n)}${password('new','New Password '+n)}${password('repeat','Confirm new password')}<button class="primary">Change password</button></form>`
@@ -317,5 +320,137 @@ async function restoreForm(exists:boolean){
  await session.restore(snapshot,value('backupPassword'),exists?value('current'):'',next,exists)
  channel.postMessage('private')
  await refresh('Backup verified and restored. Review any remaining Chrome copies.')
+ })
+}
+import {changeTier,syncOrdinary} from './service.ts'
+import {rename,remove} from './model.ts'
+import {bookmarks} from './import.ts'
+import {verify} from './native.ts'
+async function resetTier(){
+ wipe()
+ session.plus=await tier()
+ if(!gate&&!mini)await start()
+ else await refresh('Tier updated. Private access locked.')
+}
+function developer(){
+ if(!DEV)return
+ $('panel').insertAdjacentHTML('beforeend',`<label>Developer only · Test tier<select id="tier">${option('free','Free')+option('plus','LockMarks!+')}</select></label><small>Changing tier locks private access. Free shows ten private bookmarks and ten tags per layer. Full backups retain overflow.</small>`)
+ $('tier').value=session.plus?'plus':'free'
+ $('tier').onchange=run(async()=>{
+ await changeTier(session,value('tier')==='plus')
+ channel.postMessage('tier')
+ await resetTier()
+ })
+}
+function manager(v:View){
+ $('panel').innerHTML=`<h3>Manage bookmarks</h3>
+ ${btn('add','New Chrome bookmark')}${session.open?btn('addPrivate','New private bookmark'):''}
+ <label>Find a folder<input id="findFolder" type="search"></label>
+ <label>Chrome destination<select id="destination">${option('','Choose folder')+folders(v)}</select></label>
+ ${btn('mkdir','New subfolder')}${btn('renameFolder','Rename folder')}${btn('changeFolder','Move selected')}${btn('removeMany','Delete selected')}
+ <hr><label>Import bookmark HTML<input type="file" id="importFile" accept=".html,.htm"></label>
+ ${btn('import','Import to chosen Chrome folder')}
+ ${session.open?'<label>Private destination<input id="privatePath" autocomplete="off"></label>'+btn('importPrivate','Import to private folder'):''}
+ <hr>${btn('tag','Rename Chrome tag')}${session.open?btn('privateTag','Rename private tag'):''}
+ ${btn('done','Done')}`
+ click('done',()=>refresh())
+ click('add',async()=>editor(v,false))
+ click('addPrivate',async()=>editor(v,true))
+ $('findFolder').oninput=()=>{
+ $('destination').innerHTML=option('','Choose folder')+v.folders.filter(f=>f.path.toLowerCase().includes(value('findFolder').toLowerCase())).map(f=>option(f.id,f.path)).join('')
+ }
+ const destination=()=>{
+ const f=v.folders.find(f=>f.id===value('destination'))
+ if(!f)throw Error('Choose a destination folder.')
+ return f
+ }
+ for(const create of [true,false])click(create?'mkdir':'renameFolder',async()=>{
+ const f=destination(),title=prompt(create?'New folder name':'Rename '+f.path)?.trim()
+ if(!title)return
+ await session.write(async guard=>{
+ const current=(await native()).folders.find(x=>x.id===f.id)
+ if(current?.path!==f.path)throw Error('Folder changed.')
+ guard()
+ if(create)await chrome.bookmarks.create({parentId:f.id,title})
+ else await chrome.bookmarks.update(f.id,{title})
+ })
+ await refresh('Folder saved.')
+ })
+ for(const del of [true,false])click(del?'removeMany':'changeFolder',async()=>{
+ const selected=v.rows.filter((r,i)=>document.querySelector<HTMLInputElement>('#item'+i+' input')?.checked)
+ if(!selected.length)throw Error('Select Chrome bookmarks first.')
+ const to=del?undefined:destination()
+ if(!confirm((del?'Delete ':'Move ')+selected.length+' Chrome bookmarks '+(to?.path||'')+'? May sync.'))return
+ await session.write(async guard=>{
+ for(const r of selected){
+ await verify(r);guard()
+ if(del)await chrome.bookmarks.remove(r.id)
+ else await chrome.bookmarks.move(r.id,{parentId:to!.id})
+ }
+ })
+ await refresh('Chrome updated.')
+ })
+ for(const priv of [true,false]){
+ click(priv?'privateTag':'tag',async()=>{
+ const from=prompt('Existing tag name'),to=from&&prompt('New tag name')
+ if(!from||!to)return
+ await session.mutate(priv,l=>rename(l,from,to,session.plus));await refresh('Tag renamed.')
+ })
+ click(priv?'importPrivate':'import',async()=>{
+ const file=$('importFile').files?.[0],token=generation
+ if(!file||file.size>limit)throw Error('Choose a bookmark HTML file up to 32 MiB.')
+ const f=priv?{path:value('privatePath').trim(),id:''}:destination()
+ if(!f.path)throw Error('Choose a folder.')
+ const ds=bookmarks(await file.text(),f.path)
+ guard(token)
+ const existing=new Set((priv?v.secret:v.normal).map(r=>r.url))
+ let duplicates=0
+ for(const d of ds){if(existing.has(d.url))duplicates++;existing.add(d.url)}
+ if(!confirm(`Import ${ds.length} bookmarks to ${f.path}? ${duplicates} duplicate URLs will be kept as separate records.`))return
+ await session.save(priv,ds,f.id)
+ await refresh('Imported '+ds.length+' bookmarks.')
+ })
+ }
+}
+function editor(v:View,priv:boolean,r?:Point){
+ const rows=priv?v.secret:v.normal
+ const original=r&&!priv?v.rows[r.index]:undefined
+ $('panel').innerHTML=`<form id="edit"><h3>${priv?'Private':'Chrome'} bookmark</h3><label>Title<input id="title" required autocomplete="off"></label>
+ <label>URL<input type="url" id="url" required autocomplete="off"></label>
+ ${priv?privateFolder(rows):'<label>Chrome folder<select id="folder">'+folders(v)+'</select></label>'}
+ ${tagField(rows)}
+ <footer>${btn('cancel','Cancel')}<button class="primary">Save</button></footer></form>`
+ $('title').value=r?.title||'';$('url').value=r?.url||'';$('tags').value=r?.tags.join(', ')||''
+ if(r)$('folder').value=original?.parent||r.path
+ $('title').focus();chips()
+ click('cancel',()=>refresh())
+ form('edit',async()=>{
+ await session.save(priv,[{url:value('url'),title:value('title'),tags:split(value('tags')),path:value('folder'),date:Date.now()}],value('folder'),r?.id,original)
+ await refresh('Saved.')
+ })
+}
+function actions(r:Point,v:View){
+ const i=r.index
+ if(!r.private&&v.rows[i].readonly)return
+ $('item'+i).insertAdjacentHTML('beforeend',btn('edit'+i,'Edit')+btn('duplicate'+i,'Duplicate')+btn('delete'+i,'Delete')+(r.private?'':btn('up'+i,'↑')+btn('down'+i,'↓')))
+ click('edit'+i,async()=>editor(v,r.private,r))
+ click('duplicate'+i,async()=>{
+ await session.save(r.private,[{...r,date:Date.now()}],r.private?'':v.rows[i].parent)
+ await refresh('Duplicate saved.')
+ })
+ click('delete'+i,async()=>{
+ if(!confirm('Delete '+r.title+' from '+(r.private?'private storage':'Chrome (may sync)')+'?'))return
+ if(r.private)await session.mutate(true,l=>remove(l,r.id,true,session.plus))
+ else await session.write(async guard=>{await verify(v.rows[i]);guard();await chrome.bookmarks.remove(r.id)})
+ await refresh('Deleted.')
+ })
+ for(const delta of [-1,1])click((delta<0?'up':'down')+i,async()=>{
+ await session.write(async guard=>{
+ const n=await verify(v.rows[i])
+ const index=n.index+delta
+ if(index<0||index>=(await chrome.bookmarks.getChildren(n.parent)).length)return
+ guard();await chrome.bookmarks.move(n.id,{index})
+ })
+ await refresh('Order updated.')
  })
 }

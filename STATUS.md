@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1 · work
-M09 · Render interactive SVG maps with synchronized search and list. Next complete manager and developer tier controls. Build with npm run build. Installed checks BLOCKED by managed browser policy. No owner input needed during development.
+M10 · Connect manager operations, inert HTML imports and developer tier transitions. Next stress 500-record backups and browser privacy transitions. Build with npm run build. Installed checks BLOCKED by managed browser policy. No owner input needed during development.
 
 |Acceptance|Path|Implementation|Verification|
 |---|---|---|---|
@@ -10,7 +10,7 @@ M09 · Render interactive SVG maps with synchronized search and list. Next compl
 |Stable ten, tags and overflow|model.ts|implemented|PASS model|
 |Transfers and recovery|service.ts|implemented|PASS simulated round trip, BLOCKED installed|
 |Graph, search and accessible list|graph.ts, ui.ts|implemented|PASS simulated views, BLOCKED installed|
-|Manager, import and tier selector|planned|planned|NOT RUN|
+|Manager, import and tier selector|ui.ts, import.ts|implemented|PASS import and tier service, BLOCKED installed|
 |Backup and manual restore|service.ts, ui.ts|implemented|PASS simulated, BLOCKED installed|
 
 Deferred outside Phase 1: cloud, licensing, Edge and large stress runs.

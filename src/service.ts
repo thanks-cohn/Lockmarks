@@ -235,3 +235,12 @@ export class Session{
  })
  }
 }
+export async function syncOrdinary(s:Session){
+ return s.write(async guard=>metadata(await ordinary(),guard))
+}
+export async function changeTier(s:Session,plus:boolean){
+ if(DEV)await s.write(async guard=>{
+ const prev=await read<boolean>('plus')
+ await commit('plus',prev,plus,guard)
+ })
+}

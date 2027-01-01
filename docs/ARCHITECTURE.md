@@ -12,3 +12,5 @@ Popup and page sessions never share keys. Popup resets on layer switch. Page acc
 Restore authenticates and parses the full snapshot before committing. It clears pending operations to avoid replay, preserves slots and retains the current private password on replacement. Fresh restore can choose a new password. Roll back only by deliberately restoring a verified earlier snapshot. BroadcastChannel revokes other sessions on credential changes.
 
 Authorized Point arrays feed SVG and list together. Tags share satellites within a layer. History sorts UTC month or day and Website groups local hostnames. Drag hubs or background, zoom with wheel or controls and press Enter to select. Explicit Open rechecks membership. No animation loop or stored layout. Removing the map also removes previews.
+
+HTML imports flatten into one chosen folder after full URL and quota validation. Native bulk operations can fail partially at the Chrome boundary. Tier lives in a separate IndexedDB record. Changes invalidate the current view and broadcast relock. Release builds compile out the selector and use Free.

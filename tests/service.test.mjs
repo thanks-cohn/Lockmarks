@@ -47,3 +47,19 @@ test('encrypted export, tamper, replacement, rotation and fresh restore',async()
  await s.restore(file,'two','','',false)
  assert.equal((await s.view()).secret.length,0)
 })
+test('serialized concurrent attempts at last slot, downgrade invalidates writes',async()=>{
+ const {changeTier}=await import('../src/service.ts')
+ const s=new Session();await s.authenticate('two',false)
+ const d={title:'synthetic',url:'https://example.org/',tags:[],date:1,path:'test'}
+ await s.save(true,Array(9).fill(d),'')
+ const results=await Promise.allSettled([s.save(true,[d],''),s.save(true,[d],'')])
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1)
+ await changeTier(s,true)
+ await assert.rejects(s.save(true,[d],''))
+ s.plus=true
+ await s.save(true,[d],'')
+ assert.equal((await s.view()).secret.length,11)
+ await changeTier(s,false)
+ s.plus=false
+ assert.equal((await s.view()).secret.length,10)
+})

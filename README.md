@@ -6,3 +6,5 @@ Use Node 24, npm and zip. Run `npm ci`, `npm run check`, `npm test` and `npm run
 Core smoke check. From an HTTPS page save to Chrome and verify in the bookmark manager. Open Graph and create Password 1. Unlock Private with a different Password 2. Select a synthetic Chrome leaf, move it, check native removal, lock and restart. Verify the page gate and reopen both layers. Move the private leaf back and check the selected folder.
 
 Back up vault downloads an encrypted .lockmarks snapshot while private access is open, including from the popup if Password 1 is lost. Verify a restore in a disposable profile before uninstalling. Settings can change either password or replace the entire vault. Restoring over existing data retains the current private password. Lost private passwords cannot be recovered.
+
+In the developer build open Settings → Developer only · Test tier. Choose Free or LockMarks!+. Reopen private access after switching. Manage offers HTML import into one chosen folder. Run npm run release for a separate release directory without the switch.

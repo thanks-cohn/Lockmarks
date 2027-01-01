@@ -14,3 +14,5 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M08 · service.ts verifies snapshots before replacement. ui.ts offers toolbar recovery independently of page access. Tamper was rejected and simulated bundled WASM worked. Actual download behavior needs an installed check. Next build three map layouts and accessible manager.
 
 - 2027-01-01 M09 · graph.ts uses one satellite per bookmark and independent layer hubs. Three projections and relock ran in the browser harness. M08 archive staging omitted the rebuilt binary, corrected here. Manage controls still pending. Next complete manager and developer tier controls.
+
+- 2027-01-01 M10 · Added manager actions and parse5 to avoid live resource loads. Concurrency test accepted one final slot and rejected stale tier writes. Installed folder reorder still needs manual verification. Next stress 500-record backups and browser privacy transitions.
