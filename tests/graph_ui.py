@@ -27,6 +27,26 @@ def run(p,base):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'dense' in sys.argv:
+        data=collection(1000,'unique')
+        for i,r in enumerate(data):
+            r['url']=f'https://www.site-{i%500}.example.org/{i}'
+        load(data);click('settings')
+        cam=transform()
+        shot('dense-auto');p.check('#parents')
+        labels=p.locator('.labels span')
+        expect(labels).to_have_count(500)
+        assert set(labels.all_text_contents())=={f'site-{i}.example.org' for i in range(500)}
+        assert transform()==cam
+        shot('dense-all')
+        click('closeDrawer');p.locator('.hub').first.press('Enter')
+        p.locator('[id="−"]').click()
+        expect(labels).to_have_count(500)
+        click('Tags');expect(labels).not_to_have_count(500)
+        click('History');expect(labels).not_to_have_count(500)
+        click('Website');expect(labels).to_have_count(500)
+        print('PASS 500 paired domains, camera, collapse, zoom and mode scope')
+        return
     if 'perf' in sys.argv:
         from perf import benchmark
         benchmark(p,load)

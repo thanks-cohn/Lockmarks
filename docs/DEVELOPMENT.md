@@ -94,3 +94,9 @@ PASS types, lint and six service tests with synthetic APIs including 6 plus 5 re
 Scoped controls to the graph. Capture source records before unlock and require explicit review after revalidation. Inspected menu, matching transfer, completion and relock screenshots. The camera stays fixed, so newly regrouped nodes can leave the viewport. Fit restores overview. Harness now waits for remount after relock and creates a vault before testing rejection.
 
 PASS types, lint, build and packaged management.py menus simulation including touch, four edges, keyboard, filtered and collapsed hubs, wrong password, rectangle, mixed directions, Website, Untagged, month, day and overlapping tags. Installed BLOCKED.
+
+## 2027-01-01 · P08 · Qualify persistent labels on 500 paired domains
+
+Added a 1000-record synthetic paired-domain fixture. Inspected matched dense-auto and dense-all screenshots. The deliberate overlap is severe at overview zoom. Default automatic labels retain density control. Remaining 1.1 regression sweep in progress.
+
+PASS python tests/graph_ui.py dense against extracted package, 500 unique stripped names, fixed camera, collapsed hub, zoom and mode switching. Installed BLOCKED.

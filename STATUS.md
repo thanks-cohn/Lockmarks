@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P07 · Add graph menus, selection and reviewed transfers. PASS types, lint, build and packaged management.py menus simulation including touch, four edges, keyboard, filtered and collapsed hubs, wrong password, rectangle, mixed directions, Website, Untagged, month, day and overlapping tags. Installed BLOCKED.
+P08 · Qualify persistent labels on 500 paired domains. PASS python tests/graph_ui.py dense against extracted package, 500 unique stripped names, fixed camera, collapsed hub, zoom and mode switching. Installed BLOCKED.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
