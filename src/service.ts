@@ -186,7 +186,7 @@ export class Session {
       try {
         for (const r of added) {
           guard();
-          const id = await put(r.title, r.url, folder, source);
+          const id = await put(r.title, r.url, folder, source, guard);
           n++;
           r.id = id;
         }
@@ -274,7 +274,7 @@ export class Session {
       l.pending.push(j);
       await this.persist(l, guard);
       guard();
-      const newId = await put(r.title, r.url, folder);
+      const newId = await put(r.title, r.url, folder, undefined, guard);
       const created = (await native()).rows.find((x) => x.id === newId);
       if (
         !created ||

@@ -24,7 +24,7 @@ export function flatten(tree: NodeInfo[]) {
         id: n.id,
         title: n.title,
         url: n.url,
-        date: n.dateAdded ?? 0,
+        date: n.dateAdded ?? 8640000000000000,
         parent: n.parentId!,
         path,
         index: n.index ?? 0,
@@ -60,16 +60,20 @@ export async function put(
   url: string,
   parentId: string,
   original?: Link,
+  guard: () => void = () => {},
 ) {
   url = safe(url);
   if (!(await native()).folders.some((f) => f.id === parentId))
     throw Error("Choose a writable folder.");
   if (original) {
     await verify(original);
+    guard();
     await chrome.bookmarks.update(original.id, { title, url });
+    guard();
     if (parentId !== original.parent)
       await chrome.bookmarks.move(original.id, { parentId });
     return original.id;
   }
+  guard();
   return (await chrome.bookmarks.create({ parentId, title, url })).id;
 }

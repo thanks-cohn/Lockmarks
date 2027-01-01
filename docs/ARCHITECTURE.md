@@ -18,3 +18,5 @@ HTML imports flatten into one chosen folder after full URL and quota validation.
 Test fixtures are generated outside the bundle. The browser harness uses real Web Crypto, WASM and IndexedDB with a synthetic bookmark adapter. Layer eligibility is checked before the graph receives records.
 
 The page checks elapsed inactivity on focus and visibility changes as well as a five-minute timer. A generation counter invalidates stale results. The release and dev directories include license notices for bundled dependencies.
+
+A native write rechecks the captured session immediately before dispatch. Once dispatched Chrome may still finish it. Missing native timestamps use the same last-place fallback as legacy data. Context targets are discarded on pickup.

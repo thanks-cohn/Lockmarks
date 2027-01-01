@@ -18,3 +18,5 @@ Installed extension BLOCKED. Chromium reported loading unpacked extensions disab
 2027-01-01 M11 · node --test tests/regression.test.mjs PASS 7.22 s. python tests/ui.py PASS with encrypted replacement, download, 500 private and 14 ordinary records, cross-tab downgrade and relock. Simulated Chromium unlock and render 1.805 s, Tags 0.489 s, Website 0.330 s, History 0.287 s including automation. AMD EPYC 9V74 host, four CPU quota and 32 GiB memory limit. npm audit zero findings. Updated docs/screens.
 
 2027-01-01 M12 · npm run lint and npm run check PASS. node --test tests/service.test.mjs 5 PASS including forced tag failure on reverse, delayed read and changed source. Two npm run build and sha256sum LockMarks-dev.zip runs matched.
+
+2027-01-01 M13 · npm run lint, npm run check, npm run release and python tests/ui.py PASS. Simulated popup isolation, wrong Password 1, actual encrypted file download and fresh-context restore showed ten Free entries. Browser install and uninstall BLOCKED.

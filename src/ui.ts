@@ -638,7 +638,7 @@ function developer() {
   if (!DEV) return;
   $("panel").insertAdjacentHTML(
     "beforeend",
-    `<label>Developer only · Test tier<select id="tier">${option("free", "Free") + option("plus", "LockMarks!+")}</select></label><small>Changing tier locks private access. Free shows ten private bookmarks and ten tags per layer. Full backups retain overflow.</small>`,
+    `<label>Developer only · Test tier<select id="tier">${option("free", "Free") + option("plus", "LockMarks!+")}</select></label><small>Changing tier locks private access. Full backups retain all records.</small>`,
   );
   $("tier").value = session.plus ? "plus" : "free";
   $("tier").onchange = run(async () => {

@@ -24,11 +24,13 @@ for (const name of ["popup", "page"])
     `<!doctype html><html lang="en"><meta charset="utf-8"><title>LockMarks!</title><link rel="stylesheet" href="style.css"><body class="${name}"><main></main><script src="ui.js"></script></body></html>`,
   );
 copyFileSync("src/style.css", outdir + "/style.css");
+copyFileSync("src/icon.png", outdir + "/icon.png");
 writeFileSync(
   outdir + "/manifest.json",
   JSON.stringify(
     {
       manifest_version: 3,
+      icons: { 128: "icon.png" },
       name: "LockMarks!",
       version: "1.0.0",
       permissions: ["bookmarks", "activeTab", "storage", "contextMenus"],
@@ -51,6 +53,7 @@ writeFileSync(outdir + "/THIRD-PARTY.txt", licenses.join("\n"));
 if (dev) {
   const files = [
     "manifest.json",
+    "icon.png",
     "page.html",
     "popup.html",
     "style.css",
