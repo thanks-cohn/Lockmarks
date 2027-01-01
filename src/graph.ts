@@ -14,7 +14,6 @@ import {
   type XY,
 } from "./layout.ts";
 
-const ns = "http://www.w3.org/2000/svg";
 const move = (p: XY) => `translate(${p.x},${p.y})`;
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
@@ -67,8 +66,11 @@ export function graph(
     active: Hub | undefined;
   let sim: ReturnType<typeof physics> | undefined;
   const folded = new Set<string>();
-  let matching = new Set<string>();
-  let render = () => {};
+  const matching = new Set<string>();
+  let render: (movingLeaves?: boolean) => void = () => {};
+  let completeRegroup: (() => void) | undefined,
+    moved = false;
+  let sizeBucket = 0;
   const behavior = zoom<SVGSVGElement, unknown>()
     .scaleExtent([0.025, 16])
     .clickDistance(4)
@@ -81,9 +83,14 @@ export function graph(
         (e.type === "wheel" || !e.target.closest(".hub,.leaf")),
     )
     .on("start", (e) => {
-      if (e.sourceEvent) gesture = true;
+      if (e.sourceEvent) {
+        gesture = true;
+        if (focus) highlight();
+      }
     })
-    .on("end", () => (gesture = false))
+    .on("end", () => {
+      gesture = false;
+    })
     .on("zoom", (e) => {
       if (dead || blocked) return;
       const prev = camera.k;
@@ -97,9 +104,13 @@ export function graph(
     if (!dead && !blocked) svg.call(behavior.transform, t);
   }
   function hitSizes() {
+    // Keep hit slop in screen pixels without invalidating every SVG style on each wheel event.
+    const bucket = 2 ** (Math.round(Math.log2(camera.k) * 3) / 3);
+    if (bucket === sizeBucket) return;
+    sizeBucket = bucket;
     world
-      .style("--target", Math.max(4, 9 / camera.k) + "px")
-      .style("--hub-target", Math.max(8, 12 / camera.k) + "px");
+      .style("--target", Math.max(4, 8 / bucket) + "px")
+      .style("--hub-target", Math.max(8, 11 / bucket) + "px");
   }
   function resize() {
     if (dead || measure) return;
@@ -190,7 +201,11 @@ export function graph(
       if (query && !matching.has(h.id)) continue;
       const x = camera.applyX(h.x),
         y = camera.applyY(h.y);
-      if (h.r * camera.k < 40 && texts.length >= 16 && priority(h) < 1e5)
+      if (
+        h.r * camera.k < 40 &&
+        texts.length >= (innerWidth < 600 ? 7 : 16) &&
+        priority(h) < 1e5
+      )
         continue;
       add(
         h.id,
@@ -247,7 +262,7 @@ export function graph(
     );
   }
   function highlight(id = "", description = "") {
-    if (dead) return;
+    if (dead || (id && (gesture || active))) return;
     focus = id;
     hint.text(description);
     world
@@ -291,6 +306,8 @@ export function graph(
   function stop() {
     cancelAnimationFrame(animation);
     animation = 0;
+    if (!dead) completeRegroup?.();
+    completeRegroup = undefined;
     sim?.stop();
   }
   function release() {
@@ -298,6 +315,7 @@ export function graph(
     const h = active;
     active = undefined;
     h.fx = h.fy = null;
+    if (!moved) return;
     if (reduced()) {
       sim?.alpha(0.23).tick(24);
       render();
@@ -331,11 +349,13 @@ export function graph(
       if (dead) return;
       stop();
       active = h;
+      moved = false;
       h.fx = h.x;
       h.fy = h.y;
     })
     .on("drag", (e, h) => {
       if (dead || h !== active) return;
+      moved = true;
       h.fx = h.x = e.x;
       h.fy = h.y = e.y;
       sim?.alpha(0.4).tick(2);
@@ -429,21 +449,22 @@ export function graph(
       )
       .join("line")
       .style("color", (d) => d.h.color);
-    render = () => {
+    render = (movingLeaves = false) => {
       if (dead) return;
       groups.attr("transform", move);
       satellites.attr("transform", (l) =>
         move({ x: l.home.x + l.x, y: l.home.y + l.y }),
       );
-      spokes
-        .attr(
-          "x2",
-          (l) => -l.x * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
-        )
-        .attr(
-          "y2",
-          (l) => -l.y * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
-        );
+      if (movingLeaves)
+        spokes
+          .attr(
+            "x2",
+            (l) => -l.x * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+          )
+          .attr(
+            "y2",
+            (l) => -l.y * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+          );
       edges
         .attr("x1", (d) => d.l.home.x + d.l.x)
         .attr("y1", (d) => d.l.home.y + d.l.y)
@@ -475,7 +496,7 @@ export function graph(
     sim.tick(hubs.length > 300 ? 26 : 42);
     for (const h of hubs) h.fx = h.fy = null;
     bind();
-    render();
+    render(true);
     if (reset || !initialized) fit();
     initialized = true;
     search(query, false);
@@ -495,9 +516,11 @@ export function graph(
             l.x = x + (start.x - l.home.x - x) * a;
             l.y = y + (start.y - l.home.y - y) * a;
           }
-        render();
+        render(true);
+        if (!a) completeRegroup = undefined;
         if (a > 0) animation = requestAnimationFrame(step);
       }
+      completeRegroup = () => step(start + 330);
       step(start);
     }
   }

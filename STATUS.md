@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.1 · phase-1.1-graph
-G04 · Exercise packaged authorization, responsive drawer, pointer gestures and stress fixtures. Packaged simulated UI and stress tests PASS b3f3782b. Initial performance below FPS target. Idle zero redraws and one world. Installed BLOCKED.
+G05 · Reduce SVG style churn and verify mid-drag revocation. 37516775 simulated privacy, lint and types PASS. Second profile 49.84 median FPS with 4 median stalls over 50 ms. Idle PASS. Installed BLOCKED.
 
 [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

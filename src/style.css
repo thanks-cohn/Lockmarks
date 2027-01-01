@@ -573,3 +573,8 @@ output:empty {
     margin: 5vh 12px;
   }
 }
+
+/* Let the compositor move the static constellation during pan. */
+#map .world {
+  will-change: transform;
+}

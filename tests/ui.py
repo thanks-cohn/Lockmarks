@@ -154,6 +154,33 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   p.wait_for_timeout(460)
   assert 'PRIVATE-' not in p.content()
   expect(p.locator('#unlock')).to_have_text('Unlock Private')
+  # Compare fresh and post-lock geometry. Drag cancellation must unbind window handlers.
+  def signature():
+   expect(p.locator('#map .leaf')).to_have_count(14)
+   return p.evaluate("""()=>Array.from(document.querySelectorAll('#map .hub,#map .leaf'),n=>[n.dataset.hub||n.dataset.key,n.getAttribute('transform')])""")
+  before=signature()
+  p.reload();fill('p','SyntheticOne');p.locator('button.primary').click();click('Tags')
+  p.wait_for_timeout(480)
+  assert before==signature()
+  cdp=ctx.new_cdp_session(p)
+  p.evaluate('window.retired=[]')
+  for turn in range(3):
+   click('unlock');fill('second','SyntheticTwo');p.locator('button.primary').click()
+   check_private(p,10)
+   click('closeDrawer');click('Fit')
+   p.wait_for_timeout(180)
+   p.evaluate("""()=>{const n=document.querySelector('#map .hub.secret');retired.push(new WeakRef(n),new WeakRef(n.__data__))}""")
+   core=p.locator('#map .hub.secret .core').first.bounding_box()
+   x,y=core['x']+core['width']/2,core['y']+core['height']/2
+   p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+20,y+20)
+   assert p.evaluate("""()=>{const started=window.__on?.some(d=>d.name==='drag');document.querySelector('#unlock').click()
+    return started&&!window.__on?.some(d=>d.name==='drag')&&!document.querySelector('#map .secret')}""")
+   p.mouse.up();p.wait_for_timeout(400)
+   assert signature()==before and 'PRIVATE-' not in p.content()
+  cdp.send('HeapProfiler.collectGarbage')
+  retained=p.evaluate('retired.filter(ref=>ref.deref()).length')
+  print('Retained retired private node and bound hub refs',retained)
+  assert retained==0
   click('lock')
   expect(p.locator('#p')).to_be_visible()
   fresh=browser.new_context()
