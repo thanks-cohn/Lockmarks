@@ -16,3 +16,5 @@ Authorized Point arrays feed SVG and list together. Tags share satellites within
 HTML imports flatten into one chosen folder after full URL and quota validation. Native bulk operations can fail partially at the Chrome boundary. Tier lives in a separate IndexedDB record. Changes invalidate the current view and broadcast relock. Release builds compile out the selector and use Free.
 
 Test fixtures are generated outside the bundle. The browser harness uses real Web Crypto, WASM and IndexedDB with a synthetic bookmark adapter. Layer eligibility is checked before the graph receives records.
+
+The page checks elapsed inactivity on focus and visibility changes as well as a five-minute timer. A generation counter invalidates stale results. The release and dev directories include license notices for bundled dependencies.

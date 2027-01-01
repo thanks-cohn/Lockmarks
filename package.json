@@ -1,1 +1,25 @@
-{"name":"lockmarks","private":true,"type":"module","scripts":{"build":"node build.mjs","check":"tsc","test":"node --test tests/*.test.mjs","release":"node build.mjs release"},"dependencies":{"hash-wasm":"^4.13.0","parse5":"^8.1.1"},"devDependencies":{"@types/chrome":"^0.3.10","esbuild":"^0.28.2","eslint":"^10.17.0","fake-indexeddb":"^6.2.9","prettier":"^3.10.3","typescript":"^6.0.3","typescript-eslint":"^8.79.0"}}
+{
+  "name": "lockmarks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc",
+    "test": "node --test tests/*.test.mjs",
+    "release": "node build.mjs release",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0",
+    "parse5": "^8.1.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}
