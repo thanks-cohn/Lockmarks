@@ -36,6 +36,25 @@ Inspect [ReDown's Google adapter](https://github.com/thanks-cohn/redown-chrome-e
 - Removing the browser extension must issue no deletion requests. Reinstall with the same Google account, app identity and correct password must restore each surviving vault without local state or licensing. Distinguish this from uninstalling the app from My Drive or manually clearing its app data, which can delete remote files. Explain this during setup and offer portable encrypted backups outside Drive by explicit user action.
 - Permanent deletion requires the corresponding password, clear scope and explicit confirmation. Delete only that vault's app-managed files and revisions, verify absence and report partial failures. Preserve the other vault. Never claim removal of separately exported copies.
 
+## Settings → Backup & Restore
+
+Ship both actions on the full extension Settings page for Free and Plus. Work directly with Google Drive appDataFolder. No external site or manual Drive folder browsing. Show only unlocked vaults. If both are open, require an explicit single-vault selection. Always offer a generic restore entry after Google connection, including on a fresh install with no files.
+
+### Download encrypted vault
+
+Fetch the selected vault's latest committed appDataFolder file directly from Drive. Verify identity, integrity and revision, then save those exact encrypted bytes through the browser's download flow as a neutral .lockmarks file. Include all recovery metadata. Never export plaintext or combine layers. Explain that unsynced edits are excluded and offer the separate encrypted rescue action if needed. Show download errors accurately and release temporary resources. Remind users to keep the file and its password separately.
+
+### Upload and restore to Google Drive
+
+1. Open a local file picker for one .lockmarks file. Check size, format, version and parameter bounds, then require the backup password and authenticate and validate the complete contents locally before any write. Never trust the filename. Reject wrong passwords, malformed data, unsupported versions, tampering and wrong-layer files without remote changes.
+2. Show the connected account, authenticated backup details and whether this creates a missing vault or replaces an existing one. Never expose the other layer. Require explicit confirmation. For replacement require current destination authentication too, warn that newer changes will be replaced, and offer a download of the current file first.
+3. Restore the selected collection into appDataFolder with safe revision handling. Keep the current destination password on replacement, even for an older backup. For a missing vault use the backup password. Preserve all records, tags, timestamps and ordering regardless of current tier. Leave the other vault untouched. Abort on account changes, ambiguous matches or concurrent edits.
+4. Read back and verify the remote file before reporting success. Refresh authorized views and verify recovery after a new session. Preserve the prior encrypted version during replacement for failure recovery. Reconcile uncertain writes before retrying.
+
+### Acceptance tests
+
+Compare downloaded bytes with the Drive source. Round-trip each vault independently through Settings after removing only disposable test data, then reopen in a clean profile. Test cancellation, damaged files, wrong password or layer, password rotation, an empty account, over-limit backups, offline failure, conflicts and interrupted uploads. Verify no unintended writes, private layer disclosures or duplicate vaults. Record real Drive results separately from mocks.
+
 ## Security and implementation
 
 Use TypeScript, bundled dependencies and minimal MV3 permissions. Separate Drive, cryptography, session, graph, bookmark model and entitlement modules. Use established reviewed implementations of Argon2id and Web Crypto AES-256-GCM. Independently generate each vault's salt and random 256-bit data key. Wrap each key under its own password-derived key. Use unique fresh nonces per key, authenticated metadata binding vault identity, format, revision and purpose, and bounded input and KDF parameters. Benchmark on target devices. Include all necessary nonsecret parameters, wrapped key and ciphertext in each envelope. Support independent password changes and test interrupted changes. Document old backup behavior and loss of password. No master password or vendor reset.
