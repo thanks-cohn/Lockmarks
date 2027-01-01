@@ -76,3 +76,9 @@ Three publisher tests, types, build and package permission/CSP checks PASS. Inst
 Incorporated 48cb4e8. Private Clear stored images and disabling both confirm and atomically discard Layer 2 consent and images to prevent restart refill. Preserve ordinary data. Next qualify mock permissions, cancellation, shared hosts and failure recovery.
 
 PASS tsc, lint, build and simulated management.py baseline under package CSP. Opt-in scenarios NOT RUN. Installed BLOCKED.
+
+## 2027-01-01 · P05 · Keep clear feedback stable during cancellation
+
+Mocked storage failure exposed an aborted download overwriting the more useful Clear failure message. Bind late feedback to the current job. Poll mock counters without eval to preserve packaged CSP. Inspected synthetic image-on, image-settings and image-narrow captures. Next add full batch validation.
+
+PASS types, lint, build, python tests/management.py images under extracted CSP with simulated Chrome and fetch. Installed BLOCKED.

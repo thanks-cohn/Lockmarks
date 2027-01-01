@@ -119,7 +119,9 @@ class Queue {
               continue;
             }
           }
-          if (((await estimate()) ?? Infinity) < 5000000)
+          const remaining = await estimate();
+          guard();
+          if ((remaining ?? Infinity) < 5000000)
             return this.report("Storage low. Paused.");
           guard();
           this.report("Checking " + (i + 1) + " of " + rows.length);
@@ -325,6 +327,7 @@ async function configure(q: Queue) {
     const approved = inputs.filter((i) => i.checked).map((i) => i.value);
     guard();
     dialog.close();
+    let job = q.stop;
     try {
       if (
         !approved.length ||
@@ -338,11 +341,13 @@ async function configure(q: Queue) {
       const unused = await cache.consent(k, approved, guard);
       guard();
       q.cancel();
+      job = q.stop;
       notify(q.l);
       void cache.releaseGrants(unused).catch(() => {});
       await q.start(true);
     } catch {
-      if (q.session) q.report("Download stopped. Refresh to retry.");
+      if (q.session && q.stop === job)
+        q.report("Download stopped. Refresh to retry.");
     }
   });
 }
