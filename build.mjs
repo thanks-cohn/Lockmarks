@@ -4,14 +4,17 @@ import {
   utimesSync,
   chmodSync,
   mkdirSync,
+  rmSync,
   writeFileSync,
   copyFileSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
 const dev = process.argv[2] !== "release",
   outdir = dev ? "dist" : "release";
+rmSync(outdir, { recursive: true, force: true });
 mkdirSync(outdir, { recursive: true });
-await build({
+const { metafile } = await build({
+  metafile: true,
   entryPoints: ["src/ui.ts", "src/worker.ts"],
   outdir,
   bundle: true,
@@ -32,7 +35,7 @@ writeFileSync(
       manifest_version: 3,
       icons: { 128: "icon.png" },
       name: "LockMarks!",
-      version: "1.0.0",
+      version: "1.1.0",
       permissions: ["bookmarks", "activeTab", "storage", "contextMenus"],
       action: { default_popup: "popup.html" },
       background: { service_worker: "worker.js" },
@@ -45,7 +48,15 @@ writeFileSync(
     2,
   ),
 );
-const licenses = ["hash-wasm", "parse5", "entities"].map(
+const packages = [
+  ...new Set(
+    Object.keys(metafile.inputs)
+      .filter((x) => x.startsWith("node_modules/"))
+      .map((x) => x.split("/")[1]),
+  ),
+].sort();
+console.log("Bundled packages", packages);
+const licenses = packages.map(
   (pkg) =>
     pkg + "\n" + readFileSync("node_modules/" + pkg + "/LICENSE", "utf8"),
 );
@@ -67,7 +78,7 @@ if (dev) {
     utimesSync(path, 946684800, 946684800);
   }
   writeFileSync(
-    "LockMarks-dev.zip",
+    "LockMarks-dev-1.1.zip",
     execFileSync("zip", ["-Xq", "-", ...files], {
       cwd: outdir,
       env: { ...process.env, TZ: "UTC" },

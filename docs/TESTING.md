@@ -1,3 +1,6 @@
+# Phase 1.1 verification
+Use npm run build then python tests/ui.py with LockMarks-dev-1.1.zip only. Historical Phase 1 commands below apply to the old checkout.
+
 # Verification
 2027-01-01 UTC · Node 24.22.3, npm 11.19.1, Chromium 156.0.8078.79 Debian, Python Playwright 1.62.0. Run npm ci, npm run check, npm test, npm run build and unzip -t LockMarks-dev.zip from the checkout. Expect no type or ZIP errors. Checkpoint evidence is reproducible at each Git revision via git archive into a fresh directory.
 
@@ -61,3 +64,5 @@ Source a3b3ac5. PASS npm ci, lint, type checking, 15 Node tests in 9.895 s with 
 PASS Python Playwright simulated API suite on Chromium 156.0.8078.79. Private 500 plus ordinary 14 unlock and render took 1.487 s. Mode switches including automation took 0.402 s for Tags, 0.489 s for Website and 0.377 s for History on the M11 machine. The encrypted 500-item Node regression took 7.916 s. See [clean run](clean-run.txt) and the fixtures above. No claim of an installed Chrome pass.
 
 BLOCKED native installed checks listed above. NOT RUN owner manual checks, independent security review, Edge or extended stress testing.
+
+**G01** · Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.

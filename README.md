@@ -1,8 +1,8 @@
 # LockMarks! · Tinker & Co.
 
-Local Phase 1 developer build. [Download LockMarks-dev.zip](./LockMarks-dev.zip) · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing and screenshots](docs/TESTING.md)
+Phase 1.1 under development on phase-1.1-graph. Build with npm run build for LockMarks-dev-1.1.zip · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing and screenshots](docs/TESTING.md)
 
-Source and ZIP checkpoint `a3b3ac50c54d391e719a001ab945e33bb4372242` on `work`.
+Historical Phase 1 LockMarks-dev.zip checkpoint `a3b3ac50c54d391e719a001ab945e33bb4372242` on `work`.
 
 SHA-256 `373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b`
 
@@ -26,4 +26,4 @@ If a transfer stalls, reopen Private and inspect both copies. Resolve the pendin
 
 ## Development
 
-Use Node 24, npm and Info-ZIP. On branch `work`, inspect `git status`, `git log -5` and STATUS.md. Run `npm ci`, `npm run lint`, `npm run check`, `npm test` and `npm run build` to produce dist and the ZIP. Run `npm run release` for the separate release directory without the developer switch. See [testing](docs/TESTING.md) to reproduce the browser harness. No server, sign-in or remote service is needed at runtime.
+Use Node 24, npm and Info-ZIP. On branch `phase-1.1-graph`, inspect `git status`, `git log -5` and STATUS.md. Run `npm ci`, `npm run lint`, `npm run check`, `npm test` and `npm run build` to produce dist and the ZIP. Run `npm run release` for the separate release directory without the developer switch. See [testing](docs/TESTING.md) to reproduce the browser harness. No server, sign-in or remote service is needed at runtime.

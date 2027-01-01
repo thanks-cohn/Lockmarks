@@ -9,7 +9,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
   self.send_header('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'none'; base-uri 'none'")
   super().end_headers()
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
- with zipfile.ZipFile('LockMarks-dev.zip') as z:z.extractall(d)
+ from package_check import extract
+ extract(d)
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=d))
  threading.Thread(target=server.serve_forever,daemon=True).start()
  base=f'http://127.0.0.1:{server.server_port}/'
@@ -32,12 +33,12 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  def click(id):p.locator('#'+id).click()
  def fill(id,s):p.locator('#'+id).fill(s)
  def shot(name):
-  Path('docs/screens').mkdir(exist_ok=True)
-  p.screenshot(path=f'docs/screens/{name}.png')
+  Path('docs/graph').mkdir(exist_ok=True)
+  p.screenshot(path=f'docs/graph/{name}.png')
  try:
   p.goto(base+'popup.html')
   fill('tags','Coast, research')
-  p.locator('main').screenshot(path='docs/screens/popup.png')
+  p.locator('main').screenshot(path='docs/graph/popup.png')
   p.locator('button.primary').click()
   expect(p.locator('#status')).to_contain_text('Saved')
   p.evaluate("""() => {

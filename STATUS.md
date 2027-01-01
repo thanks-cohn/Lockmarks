@@ -1,5 +1,5 @@
-# LockMarks! · Phase 1 · work
-M14 · [Developer ZIP](LockMarks-dev.zip) built from a3b3ac5 and reproduced byte for byte. The implementation is ready for disposable-profile evaluation. The clean build, 15 Node tests and simulated Chromium suite passed. Administrator policy blocked installed extension testing. The next step is the [owner smoke check](README.md) on a computer where unpacked extensions are permitted.
+# LockMarks! · Phase 1.1 · phase-1.1-graph
+G01 · Reproduce Website strip and separate 1.1 packaging. Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.
 
 [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

@@ -24,3 +24,7 @@ Reconstructed from Git when documentation requirements arrived at 101363b. Dates
 - 2027-01-01 M13 · Added a local toolbar icon, removed locked quota hints and rechecked session after asynchronous native reads. SVG conversion was unavailable so the bundled PNG was drawn from equivalent primitives. Wrong page password failed, popup stayed separate and a new context restored the download. Native policy remains unchanged. Next run clean archive checks and publish the handoff records.
 
 - 2027-01-01 M14 · Handoff documentation and clean-run evidence. Exported a3b3ac5 without node_modules, installed from the lockfile and compared the rebuilt ZIP byte for byte. Expected and observed 15 passing tests plus the packaged simulated UI. The host blocked unpacked extension loading, so installed Chrome acceptance remains outstanding. See README and docs/TESTING.md for the owner check and limits. Stopped at Phase 1.
+
+## 2027-01-01 · G01 · Reproduce Website strip and separate 1.1 packaging
+
+Baseline e20c4d9 archive 373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b. Synthetic tests/collection.py at 1366×768 produced a 0.0583 Website fit. See docs/graph/e20c4d9-*.png. Modulo-three coordinates, shared maximum radius and persistent sidebar caused the strip. Next replace layout and event ownership.

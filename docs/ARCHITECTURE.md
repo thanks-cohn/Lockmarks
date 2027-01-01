@@ -28,3 +28,6 @@ Only extension pages call the storage and mutation services. There is no message
 New private saves never call the Chrome bookmark creation API. Native saves validate the destination before a Chrome write and commit tags afterward. A native write can succeed even when its tag write fails. Inspect the existing Chrome ID before editing tags. A private transfer with hidden tags is blocked until all its associations can be carried over. Native metadata is reconciled on page rebuild. Reopen the manager after external edits. Previously synced copies, history and exported files can persist.
 
 Prefer restoring a verified file into a separate profile when diagnosing corruption. Replacement requires authentication of the existing destination and the backup. If the destination cannot authenticate, keep its data intact and use a new profile. Reinstall can change extension identity and discard local state. Switching the extension folder is not a migration strategy. A full snapshot rollback restores old membership and excludes later edits. No cloud recovery is available.
+
+## Phase 1.1
+Build outputs start clean. esbuild input metadata drives license collection. The inherited archive is retained solely as a baseline.
