@@ -2,6 +2,12 @@
 
 Work in thanks-cohn/Lockmarks only. Implement Phase 1 now. Deliver a working Manifest V3 extension for Tinker & Co. that the owner can extract and load unpacked in Chrome without installing development tools. Build actual functionality, test it and fix failures before handoff. A plan, mock website or temporary in-memory demo does not satisfy this request.
 
+## Commit and push throughout Phase 1
+
+Push the first working scaffold as soon as it builds. After each meaningful milestone (native popup, page lock, encrypted vault, transfers, graph, tier controls, backup and test fixes), run available focused checks, review the diff, commit the relevant changes and immediately push to the current Lockmarks development branch. Do not wait until final packaging. Before a long test run or a pause, push any coherent outstanding work and label incomplete work clearly.
+
+Verify each pushed SHA against the remote branch and report the branch, short SHA, changes and test status. Mark blocked checks explicitly and continue independent work. If a push fails, preserve local commits, report the error and retry safely. Never force-push, overwrite concurrent work or include secrets, browser profiles or real bookmark data. Deliver the final tested ZIP and report separately as specified below.
+
 ## Phase 1 scope and order
 
 1. Prove the core flow in a clean profile. Show existing Chrome bookmarks, save a native bookmark from the popup, open the page with Password 1, move one selected bookmark into Layer 2 with Password 2, lock, restart and verify both states. Package a runnable checkpoint.
