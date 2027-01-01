@@ -1,0 +1,39 @@
+export type NodeInfo=chrome.bookmarks.BookmarkTreeNode
+export function safe(url:string){
+ const u=new URL(url)
+ if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('Use an HTTP or HTTPS address without credentials.')
+ return u.href
+}
+export function flatten(tree:NodeInfo[]){
+ const rows:{id:string,title:string,url:string,date:number,parent:string,path:string,index:number,readonly:boolean}[]=[]
+ const folders:{id:string,path:string}[]=[]
+ function walk(n:NodeInfo,path:string,managed:boolean){
+ const readonly=managed||!!n.unmodifiable
+ if(n.url) rows.push({id:n.id,title:n.title,url:n.url,date:n.dateAdded??0,parent:n.parentId!,path,index:n.index??0,readonly})
+ else{
+ const name=[path,n.title].filter(Boolean).join(' / ')
+ if(n.parentId&&!readonly)folders.push({id:n.id,path:name})
+ n.children?.forEach(c=>walk(c,name,readonly))
+ }
+ }
+ tree.forEach(n=>walk(n,'',false))
+ return {rows,folders}
+}
+export const native=async()=>flatten(await chrome.bookmarks.getTree())
+export type Link=Awaited<ReturnType<typeof native>>['rows'][number]
+export async function verify(r:Link){
+ const now=(await native()).rows.find(n=>n.id===r.id)
+ if(!now||now.readonly||now.url!==r.url||now.title!==r.title||now.parent!==r.parent||now.date!==r.date||now.path!==r.path)throw Error('Chrome bookmark changed or read-only. Refresh and review.')
+ return now
+}
+export async function put(title:string,url:string,parentId:string,original?:Link){
+ url=safe(url)
+ if(!(await native()).folders.some(f=>f.id===parentId))throw Error('Choose a writable folder.')
+ if(original){
+ await verify(original)
+ await chrome.bookmarks.update(original.id,{title,url})
+ if(parentId!==original.parent)await chrome.bookmarks.move(original.id,{parentId})
+ return original.id
+ }
+ return (await chrome.bookmarks.create({parentId,title,url})).id
+}
