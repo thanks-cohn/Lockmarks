@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.1 · phase-1.1-graph
-G03 · Mount keyed D3 map and independent alphabetical drawer. Type check and lint PASS. First-pass synthetic Website fit reached 0.829. Build b3f3782b includes eleven D3 packages. Full packaged checks pending.
+G04 · Exercise packaged authorization, responsive drawer, pointer gestures and stress fixtures. Packaged simulated UI and stress tests PASS b3f3782b. Initial performance below FPS target. Idle zero redraws and one world. Installed BLOCKED.
 
 [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

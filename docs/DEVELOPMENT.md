@@ -36,3 +36,7 @@ New layout.ts uses bounded D3 ticks on hubs only and avoids the shared maximum r
 ## 2027-01-01 · G03 · Mount keyed D3 map and independent alphabetical drawer
 
 Replaced the grid with viewport-aware forces and drag ownership. Drawer defaults closed. Visual review of first pass showed spokes obscuring hub interiors and too many overview labels. Trimmed spokes and reduced label density. Next migrate browser assertions and measure interaction.
+
+## 2027-01-01 · G04 · Exercise packaged authorization, responsive drawer, pointer gestures and stress fixtures
+
+Migrated assertions to exact projected keys. Corrected test title case and collapsed the remaining E section before the second viewport. Interaction checks now pass. First profile ran alongside other UI checks. Median pan and zoom 47.04 FPS missed the target. Next reduce SVG work and retest in isolation.

@@ -70,3 +70,7 @@ BLOCKED native installed checks listed above. NOT RUN owner manual checks, indep
 **G02** · node --test tests/layout.test.mjs 3 PASS and type check PASS. Packaged browser and installed checks pending.
 
 **G03** · Type check and lint PASS. First-pass synthetic Website fit reached 0.829. Build b3f3782b includes eleven D3 packages. Full packaged checks pending.
+
+Run python tests/ui.py for storage and authorization, python tests/graph_ui.py for pointer and drawer checks and python tests/graph_ui.py perf for performance. These programs require the exact 1.1 ZIP and matching dist. They print the archive hash. The measured load interval starts at the simulated tree response and ends two frames after SVG data binding. Latencies use two frame callbacks. Settling uses the last SVG mutation. The five-second animation samples requestAnimationFrame intervals during scripted pan and wheel events. Separate pointer tests use Playwright mouse input. See docs/graph/first-profile.txt for raw initial measurements.
+
+**G04** · Packaged simulated UI and stress tests PASS b3f3782b. Initial performance below FPS target. Idle zero redraws and one world. Installed BLOCKED.

@@ -1,0 +1,161 @@
+"""Real pointer and keyboard input against the extracted package."""
+from pathlib import Path
+import tempfile,threading,http.server,functools,sys
+from playwright.sync_api import sync_playwright,expect
+from package_check import extract
+from collection import collection
+
+def run(p,base):
+    def load(data):
+        p.goto(base+'page.html')
+        p.evaluate('rows=>localStorage.tree=JSON.stringify(rows)',data)
+        p.fill('#p','Map-Test')
+        if p.locator('#again').count():p.fill('#again','Map-Test')
+        p.locator('button.primary').click()
+        expect(p.locator('#map .leaf')).to_have_count(len(data),timeout=15000)
+        p.wait_for_timeout(130)
+    def view(w,h):
+        p.set_viewport_size(dict(width=w,height=h))
+        p.wait_for_timeout(150)
+    def shot(name):
+        p.wait_for_timeout(390)
+        p.screenshot(path='docs/graph/'+name+'.png')
+    def click(id):p.locator('#'+id).click()
+    def transform():return p.locator('#map .world').get_attribute('transform')
+    def fitcheck():
+        assert p.evaluate("""()=>{
+          const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
+          return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
+        }""")
+    if 'perf' in sys.argv:
+        from perf import benchmark
+        benchmark(p,load)
+        return
+    load(collection())
+    expect(p.locator('#drawer')).to_be_hidden()
+    expect(p.locator('#Website')).to_have_attribute('aria-pressed','true')
+    for mode in ('Website','Tags','History'):
+        click(mode);shot('after-'+mode);fitcheck()
+    p.locator('[id="Days / months"]').click()
+    view(1920,1080);click('Website');shot('wide');fitcheck()
+    assert p.evaluate("new Set([...document.querySelectorAll('#map .hub')].map(h=>Math.round(h.getBoundingClientRect().x))).size")>50
+    view(1366,768);click('Reset');fitcheck()
+    p.evaluate("window.original=document.querySelector('#map svg')")
+    start=transform()
+    p.mouse.move(250,110);p.mouse.down();p.mouse.move(325,157,steps=6);p.mouse.up()
+    assert transform()!=start
+    click('Reset')
+    hub=p.locator('#map .hub').first
+    core=hub.locator('.core')
+    def center():
+        b=core.bounding_box()
+        return b['x']+b['width']/2,b['y']+b['height']/2
+    x,y=center();p.mouse.move(x,y);p.mouse.wheel(0,-530);p.wait_for_timeout(220)
+    zoomed=transform()
+    assert zoomed!=start
+    a,b=center()
+    assert abs(x-a)<3 and abs(y-b)<3
+    shot('detail')
+    p.mouse.down();p.mouse.move(x+100,y+55,steps=7)
+    a,b=center()
+    assert abs(x+100-a)<5 and abs(y+55-b)<5 and transform()==zoomed,(a,b,x,y)
+    p.mouse.up();p.wait_for_timeout(900)
+    assert hub.get_attribute('aria-expanded')=='true'
+    p.mouse.click(*center())
+    expect(hub).to_have_attribute('aria-expanded','false')
+    hub.press('Enter')
+    expect(hub).to_have_attribute('aria-expanded','true')
+    assert transform()==zoomed
+    click('Fit');fitcheck()
+    leaf=p.locator('#map .leaf').first
+    leaf.press('Enter');expect(p.locator('#visit')).to_be_visible()
+    p.keyboard.press('Escape');expect(p.locator('#preview')).to_be_hidden()
+    camera=transform()
+    p.fill('#query','Élan')
+    assert transform()!=camera
+    p.fill('#query','')
+    assert transform()==camera
+    p.fill('#query','not-a-bookmark');expect(p.locator('.caption')).to_contain_text('No matching')
+    click('Tags');assert not p.input_value('#query')
+    click('Website');click('Reset')
+    assert p.evaluate("original===document.querySelector('#map svg')")
+    p.evaluate('delete window.original')
+    for size in ('desktop','narrow'):
+        if size=='narrow':
+            view(390,844);click('Fit');fitcheck();click('Reset');fitcheck();shot('narrow')
+            click('compact')
+        click('bookmarks');shot(size+'-collapsed')
+        camera=transform()
+        assert p.locator('#list article').count()==0
+        for l in ('0–9','#','日','A','E'):
+            expect(p.locator(f'[data-letter="{l}"]')).to_have_count(1)
+        for l in ('A','E'):
+            head=p.locator(f'[data-letter="{l}"]')
+            if head.get_attribute('aria-expanded')=='false':head.press('Enter')
+        p.locator('#list').evaluate('el=>el.scrollTop=0')
+        shot(size+'-expanded')
+        text=p.locator('#list').inner_text()
+        assert 'Élan' in text and text.index('Apple 2')<text.index('Apple 11')
+        old=p.locator('#list article').count()
+        p.locator('#list').evaluate('el=>el.scrollTop=110')
+        scroll=p.locator('#list').evaluate('el=>el.scrollTop')
+        p.fill('#draft','Twin')
+        assert p.locator('#list article').count()==old
+        p.locator('#draft').dispatch_event('compositionstart')
+        p.locator('#draft').press('Enter')
+        assert p.locator('#list article').count()==old
+        p.locator('#draft').dispatch_event('compositionend')
+        p.locator('#draft').press('Enter')
+        expect(p.locator('#list article')).to_have_count(2)
+        shot(size+'-submitted')
+        assert transform()==camera
+        p.fill('#draft','missing-title');p.locator('#find button').click()
+        expect(p.locator('#results')).to_contain_text('No bookmarks')
+        click('clear')
+        assert p.locator('#list').evaluate('el=>el.scrollTop')==scroll
+        assert p.locator('#list article').count()==old
+        p.locator('.more').first.click();p.keyboard.press('Escape')
+        expect(p.locator('.rowmenu')).to_have_count(0)
+        click('manage')
+        p.locator('#list input').first.check()
+        expect(p.locator('#count')).to_have_text('1 selected')
+        p.locator('[data-letter="A"]').click()
+        expect(p.locator('#count')).to_have_text('0 selected')
+        p.locator('[data-letter="E"]').click()
+        p.keyboard.press('Escape');expect(p.locator('#drawer')).to_be_hidden()
+    view(1366,768)
+    for n,kind in [(0,'mixed'),(1,'one'),(500,'one'),(500,'unique'),(206,'mixed'),(1000,'mixed')]:
+        load(collection(n,kind))
+        if n==206:click('Tags')
+        p.wait_for_timeout(400)
+        fitcheck()
+        if n:
+            assert p.locator('#map .hub').count()==(1 if kind=='one' or n==206 else 500 if kind=='unique' else 85)
+            before=transform();p.locator('[id="+"]').click()
+            assert transform()!=before
+        print('PASS dataset',n,kind)
+    print('PASS pointer, drawer, responsive and stress checks')
+
+with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
+    extract(d)
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=d))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    print(browser.version)
+    p=browser.new_page(viewport={'width':1366,'height':768})
+    p.add_init_script("""window.chrome.bookmarks={getTree:async()=>{
+      const children=JSON.parse(localStorage.tree||'[]')
+      window.dataAt=performance.now()
+      return [{id:'0',title:'',children:[{id:'1',parentId:'0',title:'Bookmarks bar',children}]}]}}
+      window.chrome.tabs={create:()=>{throw Error('Unexpected open')}}""")
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(6500)
+    try:
+        run(p,f'http://127.0.0.1:{server.server_port}/')
+        assert not errors,errors
+    except Exception:
+        print(errors)
+        p.screenshot(path='/tmp/failure.png')
+        raise
+    finally:browser.close();server.shutdown()
