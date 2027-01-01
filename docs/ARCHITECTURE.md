@@ -35,3 +35,9 @@ Build outputs start clean. esbuild input metadata drives license collection. The
 layout.ts derives immutable layer-qualified keys from the authorized snapshot. Only copied hubs enter the stopped D3 simulation. Member placement uses deterministic radial spacing. Each leaf has one primary hub and links to all matching tags. Alphabetical grouping works on separate arrays.
 
 graph.ts owns a keyed SVG, stopped simulation, transform, resize observer and frame callbacks. The drawer and map consume the same projected data independently. The drawer submits an explicit draft and intersects native selection with rendered groups. wipe disposes the controller before clearing the page. No layout state goes to disk.
+
+### Camera and lifetime
+
+D3 zoom attaches to the fixed map surface. A CSS transform moves one SVG containing keyed hubs, leaves and cross-links. A separate keyed HTML layer measures and places text in screen pixels. This lets Chromium composite pan and zoom while keeping labels readable. The toolbar and drawer bounds define the usable center. Resize preserves the world point there. Reset discards manual positions, while Fit uses existing bounds. Regrouping interpolates leaf offsets and reduced motion skips that interpolation.
+
+The controller owns one stopped d3-force simulation. Layout advances it synchronously for a bounded number of ticks. A drag temporarily pins a hub, then two ticks per animation frame settle neighbors until alpha is below .004. There is no ongoing frame loop. Disposal cancels frames, removes D3 listeners including active window gestures, disconnects resize observation and removes data bindings. The drawer owns separate submitted and draft queries. Expanded letters, restore positions, visible selection and the previous camera are all document-local.

@@ -21,7 +21,7 @@ def run(p,base):
         p.wait_for_timeout(390)
         p.screenshot(path='docs/graph/'+name+'.png')
     def click(id):p.locator('#'+id).click()
-    def transform():return p.locator('#map .world').get_attribute('transform')
+    def transform():return p.locator('#map .world').evaluate('e=>e.style.transform')
     def fitcheck():
         assert p.evaluate("""()=>{
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())

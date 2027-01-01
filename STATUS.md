@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.1 · phase-1.1-graph
-G05 · Reduce SVG style churn and verify mid-drag revocation. 37516775 simulated privacy, lint and types PASS. Second profile 49.84 median FPS with 4 median stalls over 50 ms. Idle PASS. Installed BLOCKED.
+G06 · Composite the SVG camera separately from screen-space labels. 3e152965 packaged graph suite PASS. Profile medians 200.5 ms usable, 34.8 ms map search, 33.2 ms drawer search, 56.2 ms feedback and 680.7 ms settling. Installed BLOCKED.
 
 [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

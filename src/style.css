@@ -166,7 +166,16 @@ output:not(:empty) {
   position: fixed;
   inset: 0;
 }
+#map {
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
 #map svg {
+  overflow: visible;
+  transform-origin: 0 0;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -239,15 +248,23 @@ output:not(:empty) {
 .labels {
   pointer-events: none;
   font: 600 12px system-ui;
-  fill: #35444a;
-  stroke: #fcfaf5;
-  stroke-width: 4px;
-  paint-order: stroke;
-  text-anchor: middle;
-  dominant-baseline: central;
+  color: #35444a;
+}
+.labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  line-height: 16px;
+  text-shadow:
+    0 0 3px white,
+    1px 1px white,
+    -1px -1px white,
+    1px -1px white,
+    -1px 1px white;
 }
 .labels .secret {
-  fill: #a33229;
+  color: #a33229;
 }
 #map .dim {
   opacity: 0.11;

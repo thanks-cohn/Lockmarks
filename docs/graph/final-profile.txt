@@ -1,0 +1,10 @@
+LockMarks-dev-1.1.zip 3e1529652c7d06377feed2f054eae9fda1af2b315c7c13150c21ae4e35de2a81
+156.0.8078.79
+rAF baseline ms 16.666666666666668
+warm 1 {"usable": 213.3, "search": 34.8, "drawer": 33.2, "feedback": 56.2, "settle": 680.7, "fps": 59.4, "medianFrame": 16.7, "p95": 16.8, "max": 66.7, "stalls50": 1}
+warm 2 {"usable": 200.5, "search": 32.8, "drawer": 34.9, "feedback": 122.5, "settle": 993.9, "fps": 56.61, "medianFrame": 16.7, "p95": 16.8, "max": 83.3, "stalls50": 1}
+warm 3 {"usable": 180.6, "search": 35.9, "drawer": 32.3, "feedback": 48.7, "settle": 556.1, "fps": 56.81, "medianFrame": 16.7, "p95": 16.8, "max": 50.1, "stalls50": 1}
+medians {"usable": 200.5, "search": 34.8, "drawer": 33.2, "feedback": 56.2, "settle": 680.7, "fps": 56.81, "medianFrame": 16.7, "p95": 16.8, "max": 66.7, "stalls50": 1}
+before {'documents': 1, 'nodes': 3069, 'jsEventListeners': 3662}
+after 100 mode and drawer cycles {'documents': 1, 'nodes': 3101, 'jsEventListeners': 3662}
+idle 2s {'changes': 0, 'frames': 0, 'worlds': 1}

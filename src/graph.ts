@@ -32,12 +32,15 @@ export function graph(
   initialMode: string,
   open: (p: Point) => void,
 ) {
-  const svg = select(root).append("svg").attr("aria-label", "Bookmark map");
-  const world = svg.append("g").attr("class", "world");
+  const surface = select(root);
+  const world = surface
+    .append("svg")
+    .attr("class", "world")
+    .attr("aria-label", "Bookmark map");
   const cross = world.append("g"),
     islands = world.append("g"),
     dots = world.append("g"),
-    labels = svg.append("g").attr("class", "labels");
+    labels = surface.append("div").attr("class", "labels");
   const hint = select(root).append("div").attr("class", "hint");
   const caption = select(root)
     .append("div")
@@ -71,7 +74,7 @@ export function graph(
   let completeRegroup: (() => void) | undefined,
     moved = false;
   let sizeBucket = 0;
-  const behavior = zoom<SVGSVGElement, unknown>()
+  const behavior = zoom<HTMLElement, unknown>()
     .scaleExtent([0.025, 16])
     .clickDistance(4)
     .filter(
@@ -95,13 +98,16 @@ export function graph(
       if (dead || blocked) return;
       const prev = camera.k;
       camera = e.transform;
-      world.attr("transform", camera.toString());
+      world.style(
+        "transform",
+        `translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.k})`,
+      );
       if (prev !== camera.k) hitSizes();
       requestLabels();
     });
-  svg.call(behavior).on("dblclick.zoom", null);
+  surface.call(behavior).on("dblclick.zoom", null);
   function set(t: ZoomTransform) {
-    if (!dead && !blocked) svg.call(behavior.transform, t);
+    if (!dead && !blocked) surface.call(behavior.transform, t);
   }
   function hitSizes() {
     // Keep hit slop in screen pixels without invalidating every SVG style on each wheel event.
@@ -226,11 +232,13 @@ export function graph(
             l.point.private,
           );
     labels
-      .selectAll<SVGTextElement, (typeof texts)[number]>("text")
+      .selectAll<HTMLSpanElement, (typeof texts)[number]>("span")
       .data(texts, (d) => d.id)
-      .join("text")
-      .attr("x", (d) => d.x)
-      .attr("y", (d) => d.y)
+      .join("span")
+      .style(
+        "transform",
+        (d) => `translate(${d.x}px,${d.y}px) translate(-50%,-50%)`,
+      )
       .attr("class", (d) => (d.priv ? "secret" : ""))
       .each(function (d) {
         if (this.textContent !== d.text) this.textContent = d.text;
@@ -584,7 +592,7 @@ export function graph(
       folded.clear();
       layout(true, cmd !== "Reset");
     } else
-      svg.call(behavior.scaleBy, cmd === "+" ? 1.3 : 1 / 1.3, center(view));
+      surface.call(behavior.scaleBy, cmd === "+" ? 1.3 : 1 / 1.3, center(view));
   }
   resize();
   return {
@@ -608,13 +616,13 @@ export function graph(
       cancelAnimationFrame(measure);
       cancelAnimationFrame(frame);
       behavior.on("zoom start end", null);
-      svg.on(".zoom", null).on(".drag", null);
-      svg
+      surface.on(".zoom", null).on(".drag", null);
+      surface
         .selectAll("*")
         .on(".drag", null)
         .on("click keydown focus blur pointerenter pointerleave", null)
         .datum(null);
-      svg.remove();
+
       root.replaceChildren();
       points = [];
       hubs = [];

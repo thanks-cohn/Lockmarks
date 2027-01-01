@@ -5,7 +5,7 @@ import statistics,json
 def benchmark(p,load):
     p.add_init_script("""
     const mo=new MutationObserver(()=>{
-      if(document.querySelector('#map .world[transform]')&&document.querySelector('#map [data-key]')){
+      if(document.querySelector('#map .world[style*="transform"]')&&document.querySelector('#map [data-key]')){
         mo.disconnect()
         requestAnimationFrame(()=>requestAnimationFrame(()=>window.usable=performance.now()-window.dataAt))
       }
@@ -24,7 +24,7 @@ def benchmark(p,load):
           const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
           const $=s=>document.querySelector(s)
           const input=(id,s)=>{$(id).value=s;$(id).dispatchEvent(new Event('input'))}
-          const svg=$('#map svg')
+          const svg=$('#map')
           const start=performance.now()
           input('#query','Élan');await paint()
           const search=performance.now()-start

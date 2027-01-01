@@ -44,3 +44,7 @@ Migrated assertions to exact projected keys. Corrected test title case and colla
 ## 2027-01-01 · G05 · Reduce SVG style churn and verify mid-drag revocation
 
 Bucketed zoom hit sizes, avoided redundant spoke geometry on drag and resolved interrupted regrouping. Mid-drag private locks removed window handlers synchronously. Three relocks matched fresh geometry. No sampled retired private node or bound object survived GC. Next separate label painting for smoother pan.
+
+## 2027-01-01 · G06 · Composite the SVG camera separately from screen-space labels
+
+Changed zoom ownership to the fixed surface and moved the SVG with a CSS transform. HTML labels remain keyed and screen-sized. The previous median was 49.84 FPS. This build reached 56.81 FPS. One feedback sample took 122.5 ms. Visual inspection and pointer checks passed across desktop and narrow widths. Next verify clean build and final authorization evidence.
