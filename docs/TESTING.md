@@ -1,3 +1,6 @@
+# Phase 1.2 verification
+Run npm run build then python tests/management.py. Tests now read only LockMarks-dev-1.2.zip. The previous version reports below are historical.
+
 # Phase 1.1 verification · 2027-01-01 UTC
 
 Developer build **1.1.0** from `df52ae4a6aa4b6bc0e4a13dab7eab814e1542672`. All final rows below refer to [LockMarks-dev-1.1.zip](../LockMarks-dev-1.1.zip), SHA-256 `3e1529652c7d06377feed2f054eae9fda1af2b315c7c13150c21ae4e35de2a81`.
@@ -152,3 +155,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **G06** · 3e152965 packaged graph suite PASS. Profile medians 200.5 ms usable, 34.8 ms map search, 33.2 ms drawer search, 56.2 ms feedback and 680.7 ms settling. Installed BLOCKED.
 
 **G07** · Version 1.1.0 build df52ae4. Node 18 of 18 PASS, simulated UI, stress and release checks PASS. Median performance targets met. Installed Chrome BLOCKED by policy.
+
+**P01** · 1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.

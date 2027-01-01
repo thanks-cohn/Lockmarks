@@ -1,3 +1,4 @@
+import { preferences } from "./preview.ts";
 import { native, verify, safe } from "./native.ts";
 import { read, commit, serial } from "./store.ts";
 import { verifier, matches, type Gate } from "./password.ts";
@@ -215,7 +216,7 @@ async function auth() {
     await session.authenticate(p, !exists);
     guard(token);
     activity();
-    await refresh("Private vault open.");
+    await refresh(mini ? "Private vault open." : "");
   });
 }
 function tagField(rows: Entry[]) {
@@ -381,17 +382,6 @@ async function openBookmark(p: Point) {
   if (row && row.url === p.url)
     await chrome.tabs.create({ url: safe(row.url) });
 }
-function preview(p: Point) {
-  const box = $("preview");
-  box.hidden = false;
-  box.innerHTML = `<header><b>${esc(title(p))}</b>${btn("dismiss", "×")}</header><p>${esc(p.url)}</p><small>${esc(p.path + " · " + p.tags.join(", "))}</small><footer>${btn("visit", "Open ↗")}</footer>`;
-  click("visit", () => openBookmark(p));
-  $("dismiss").onclick = () => {
-    box.hidden = true;
-    box.replaceChildren();
-  };
-  $("visit").focus();
-}
 async function home() {
   if (!gate) return;
   const version = ++paint;
@@ -415,7 +405,7 @@ async function home() {
  <div id="navigation">${["−", "+", "Fit", "Reset"].map((m) => btn(m, m)).join("")}</div>
  <section id="preview" hidden></section><aside id="drawer" hidden></aside>`;
     $("settings").setAttribute("aria-label", "Settings");
-    controller = graph($("map"), mode, preview);
+    controller = graph($("map"), mode, openBookmark);
   }
   cleanup();
   const abort = new AbortController();
@@ -440,8 +430,7 @@ async function home() {
     opener = id;
     drawer.hidden = false;
     nav.classList.remove("visible");
-    $("preview").hidden = true;
-    $("preview").replaceChildren();
+    controller?.dismiss();
     controller?.resize();
     $("closeDrawer").focus();
   }
@@ -517,6 +506,7 @@ async function home() {
       if ($(id)) $(id).disabled = !selected.size;
   }
   function menu(p: Point, b: HTMLButtonElement) {
+    controller?.dismiss();
     const current = b.parentElement!.querySelector(".rowmenu");
     dismissMenu();
     if (current) return;
@@ -653,6 +643,7 @@ async function home() {
       if (e.key !== "Escape" || e.isComposing) return;
       if (!$("preview").hidden) $("dismiss").click();
       else if (!dismissMenu()) {
+        controller?.dismiss();
         if (!drawer.hidden) close();
         else nav.classList.remove("visible");
       }
@@ -681,10 +672,12 @@ async function home() {
   if (session.open) {
     $("status").insertAdjacentHTML(
       "afterend",
-      '<div class="recovery">' +
+      '<div class="vaultline"><span>● Private unlocked</span>' +
         btn("backup", "Back up vault") +
-        recovery(v) +
-        "</div>",
+        "</div>" +
+        (v.pending.length
+          ? '<div class="recovery">' + recovery(v) + "</div>"
+          : ""),
     );
     click("backup", downloadVault);
   }
@@ -745,6 +738,7 @@ async function settings() {
  ${btn("restore", "Restore backup")} ${btn("change1", "Change Password 1")}
  ${session.open ? btn("change2", "Change Password 2") + btn("deleteVault", "Delete private vault") : "<p>Unlock Private to download, change Password 2 or delete.</p>"}
  <section id="credentials"></section>`;
+  preferences($("panel"), () => controller?.preferencesChanged());
   developer();
   click("restore", () => restoreForm(exists));
   for (const n of [1, 2])

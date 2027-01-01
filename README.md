@@ -1,5 +1,9 @@
 # LockMarks! · Tinker & Co.
 
+Phase 1.2 is in progress on phase-1.2-graph-management. Build with npm ci and npm run build. Use LockMarks-dev-1.2.zip exclusively. Settings controls hover or click previews and optional parent hostnames. Back up the encrypted vault before changing installation paths.
+
+## Historical Phase 1.1 handoff
+
 [Download LockMarks-dev-1.1.zip](./LockMarks-dev-1.1.zip) · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Test report and screenshots](docs/TESTING.md)
 
 **Export and verify an encrypted backup before changing your extension folder, installation path or Chrome profile.** Use the existing popup to unlock Layer 2 and choose **Back up vault**. Keep the original installation until you confirm recovery.

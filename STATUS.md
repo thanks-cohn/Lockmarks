@@ -1,10 +1,11 @@
-# LockMarks! · Phase 1.1 · phase-1.1-graph
-G07 · Deliver reproducible 1.1 developer archive and verification evidence. Version 1.1.0 build df52ae4. Node 18 of 18 PASS, simulated UI, stress and release checks PASS. Median performance targets met. Installed Chrome BLOCKED by policy.
+# LockMarks! · Phase 1.2 · phase-1.2-graph-management
+P01 · Implement two-line hints, preview modes, parent labels and compact drawer. 1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.
 
-[Download 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
+[Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
-|Acceptance|Path|Implementation|Verification|
+|Baseline and current feature inventory|Path|Implementation|Verification|
 |---|---|---|---|
+|Hint, pinning, parent labels and drawer|src/preview.ts, graph.ts, ui.ts, style.css, browser DOM|implemented|PASS tests/management.py simulated|
 |Website default, hub forces and cursor zoom|graph.ts, layout.ts|implemented|PASS packaged pointer and stress|
 |Responsive overlay and alphabetical drawer|ui.ts, style.css|implemented|PASS 390×844 and desktop|
 |Live map and independent submitted search|ui.ts, graph.ts|implemented|PASS draft, IME, restore, no matches|

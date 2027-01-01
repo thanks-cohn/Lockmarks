@@ -1,3 +1,4 @@
+import { prefs, previews } from "./preview.ts";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { drag, dragEnable } from "d3-drag";
@@ -30,8 +31,9 @@ function bounds() {
 export function graph(
   root: HTMLElement,
   initialMode: string,
-  open: (p: Point) => void,
+  open: (p: Point) => Promise<void>,
 ) {
+  const preview = previews(document.getElementById("preview")!, open);
   const surface = select(root);
   const world = surface
     .append("svg")
@@ -88,6 +90,7 @@ export function graph(
     .on("start", (e) => {
       if (e.sourceEvent) {
         gesture = true;
+        preview.interrupt();
         if (focus) highlight();
       }
     })
@@ -203,7 +206,19 @@ export function graph(
         : matching.has(h.id)
           ? 1e5
           : h.members.length;
+    const allParents = mode === "Website" && prefs().parents;
     for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
+      if (allParents) {
+        if (h.members.length > 1)
+          texts.push({
+            id: h.id,
+            text: h.name,
+            x: camera.applyX(h.x),
+            y: camera.applyY(h.y) + h.core * camera.k + 13,
+            priv: h.private,
+          });
+        continue;
+      }
       if (query && !matching.has(h.id)) continue;
       const x = camera.applyX(h.x),
         y = camera.applyY(h.y);
@@ -221,7 +236,7 @@ export function graph(
         h.private,
       );
     }
-    if (camera.k > 2.3)
+    if (!allParents && camera.k > 2.3)
       for (const l of leaves)
         if (!folded.has(l.home.id) && (!query || matching.has(key(l.point))))
           add(
@@ -356,6 +371,8 @@ export function graph(
     .on("start", (_, h) => {
       if (dead) return;
       stop();
+      preview.interrupt();
+      highlight();
       active = h;
       moved = false;
       h.fx = h.x;
@@ -428,22 +445,34 @@ export function graph(
       title(l.point) +
       " · " +
       host(l.point);
-    const choose = (l: Leaf) => {
+    const choose = (l: Leaf, e: Event) => {
       if (!dead) {
         selected = l.home.id;
-        open(l.point);
+        preview.card(
+          l.point,
+          e.currentTarget as SVGElement,
+          true,
+          e.type === "keydown",
+        );
         requestLabels();
       }
     };
     satellites
       .attr("aria-label", describe)
-      .on("pointerenter focus", (_, l) => highlight(key(l.point), describe(l)))
-      .on("pointerleave blur", () => highlight())
-      .on("click", (_, l) => choose(l))
+      .on("pointerenter focus", (e, l) => {
+        if (dead || gesture || active || ("pointerType" in e && e.pointerType === "touch")) return;
+        highlight(key(l.point));
+        preview.enter(l.point, e.currentTarget as SVGElement);
+      })
+      .on("pointerleave blur", () => {
+        highlight();
+        preview.leave();
+      })
+      .on("click", (e, l) => choose(l, e))
       .on("keydown", (e, l) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          choose(l);
+          choose(l, e);
         }
       });
     satellites.select(".dot").attr("r", 3.25);
@@ -488,6 +517,7 @@ export function graph(
       layoutNeeded = true;
       return;
     }
+    preview.clear();
     layoutNeeded = false;
     cancelGesture();
     stop();
@@ -534,6 +564,7 @@ export function graph(
   }
   function search(s: string, frameResults = true) {
     if (dead) return;
+    preview.clear();
     query = s.trim();
     if (query && !saved) saved = camera;
     matching.clear();
@@ -594,8 +625,25 @@ export function graph(
     } else
       surface.call(behavior.scaleBy, cmd === "+" ? 1.3 : 1 / 1.3, center(view));
   }
+  function preferencesChanged() {
+    preview.clear();
+    requestLabels();
+    const select = document.querySelector<HTMLSelectElement>("#cardMode"),
+      toggle = document.querySelector<HTMLInputElement>("#parents");
+    if (select) select.value = prefs().hover ? "hover" : "click";
+    if (toggle) toggle.checked = prefs().parents;
+  }
+  window.addEventListener(
+    "storage",
+    (e) => {
+      if (e.key === "parents" || e.key === "cardMode") preferencesChanged();
+    },
+    { signal: abort.signal },
+  );
   resize();
   return {
+    preferencesChanged,
+    dismiss: preview.clear,
     resize,
     search,
     command,
@@ -609,6 +657,7 @@ export function graph(
     dispose() {
       if (dead) return;
       dead = true;
+      preview.dispose();
       cancelGesture();
       stop();
       abort.abort();

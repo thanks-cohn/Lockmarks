@@ -52,3 +52,9 @@ Changed zoom ownership to the fixed surface and moved the SVG with a CSS transfo
 ## 2027-01-01 · G07 · Deliver reproducible 1.1 developer archive and verification evidence
 
 Built df52ae4 twice from a clean export. Both archives matched the tested file and the inherited ZIP remains unchanged. README includes the backup warning and owner flow. See docs/TESTING.md for individual runs, outliers, simulation limits, screenshots and actual Chrome restrictions. Next is owner evaluation on an authorized browser. Stopped before Phase 2.
+
+## 2027-01-01 · P01 · Implement two-line hints, preview modes, parent labels and compact drawer
+
+Reproduced the 1.1 ZIP from the inherited sources. Replaced growing output space with a compact status and backup line. Fixed event typing before browser checks. Visually inspected locked, unlocked, hover and pinned captures. Next implement isolated optional image caching.
+
+1.2 f0007393 lint, types and packaged management smoke PASS. Image, menu and batch checks NOT RUN. Installed BLOCKED.

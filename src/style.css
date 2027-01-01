@@ -435,7 +435,7 @@ aside header b {
 #list {
   overflow: auto;
   flex: 1;
-  min-height: 80px;
+  min-height: 0;
   overscroll-behavior: contain;
 }
 #panel,
@@ -594,4 +594,98 @@ output:empty {
 /* Let the compositor move the static constellation during pan. */
 #map .world {
   will-change: transform;
+}
+#drawer #status {
+  flex: none;
+  font-size: 12px;
+  margin: 0;
+  padding: 5px 9px;
+}
+.vaultline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  white-space: nowrap;
+  color: #386958;
+  font-size: 12px;
+}
+.vaultline #backup {
+  font-size: 12px;
+  padding: 3px;
+  color: #575d54;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#preview:empty {
+  display: none;
+}
+#preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: fit-content;
+  max-width: min(480px, 94vw);
+  bottom: 78px;
+  z-index: 3;
+  box-shadow: 0 9px 30px #352e221f;
+}
+#preview.upper {
+  top: 85px;
+  bottom: auto;
+}
+#preview .info {
+  flex: 1;
+  min-width: 0;
+}
+#preview p {
+  color: #565d60;
+  margin: 4px 0 8px;
+}
+#preview small {
+  display: block;
+}
+#visit {
+  margin-top: 9px;
+}
+.tagstrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.tagstrip span {
+  background: #e8f0ea;
+  color: #315e4d;
+  font-size: 11px;
+  border-radius: 20px;
+  padding: 3px 8px;
+  overflow-wrap: anywhere;
+}
+.node-hint {
+  pointer-events: none;
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  max-width: min(368px, 90vw);
+  background: #fffefa;
+  border: 1px solid #ddd9cc;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px #2723161a;
+  padding: 10px 13px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.node-hint span {
+  display: block;
+  font-size: 12px;
+  color: #606466;
+  margin-top: 4px;
+}
+#panel .switch {
+  font-size: 13px;
+}
+#panel h3 {
+  font-size: 14px;
+  margin: 10px 0;
 }

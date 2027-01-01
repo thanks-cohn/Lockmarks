@@ -33,13 +33,13 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  def click(id):p.locator('#'+id).click()
  def fill(id,s):p.locator('#'+id).fill(s)
  def shot(name):
-  Path('docs/graph').mkdir(exist_ok=True)
+  Path('docs/management').mkdir(exist_ok=True)
   p.wait_for_timeout(390)
-  p.screenshot(path=f'docs/graph/{name}.png')
+  p.screenshot(path=f'docs/management/{name}.png')
  try:
   p.goto(base+'popup.html')
   fill('tags','Coast, research')
-  p.locator('main').screenshot(path='docs/graph/popup.png')
+  p.locator('main').screenshot(path='docs/management/popup.png')
   p.locator('button.primary').click()
   expect(p.locator('#status')).to_contain_text('Saved')
   p.evaluate("""() => {
