@@ -18,6 +18,7 @@ import {
   prune,
   eligible,
   type Draft,
+  type Entry,
   type Layer,
   type Journal,
 } from "./model.ts";
@@ -82,6 +83,16 @@ export async function savePrivate(
   )
     throw Error("Could not verify destination. Review both copies.");
   return e;
+}
+export function same(a: Entry, b: Entry) {
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.date === b.date &&
+    a.path === b.path &&
+    a.url === b.url &&
+    JSON.stringify(a.tags) === JSON.stringify(b.tags)
+  );
 }
 export class Session {
   #k?: Keys;
@@ -209,7 +220,7 @@ export class Session {
       }
     });
   }
-  async moveIn(selected: Link[]) {
+  async moveIn(selected: Link[], expected?: Entry[]) {
     return this.write(async (guard) => {
       const o = await ordinary(),
         l = await this.load();
@@ -222,9 +233,11 @@ export class Session {
         throw Error("Select unique bookmarks.");
       for (const s of selected) {
         await verify(s);
-        if (l.pending.some((j) => !j.reverse && j.source.id === s.id))
+        if (l.pending.some((j) => j.source.id === s.id))
           throw Error("Resolve the existing transfer first.");
         const r = shown.find((r) => r.id === s.id)!;
+        if (!r || (expected && !expected.some((x) => same(x, r))))
+          throw Error("Selection changed. Review again.");
         if (r.tags.length !== o.l.items.find((i) => i.id === s.id)!.tags.length)
           throw Error(
             "Hidden tags present. Switch to Plus to move without tag loss.",
@@ -254,47 +267,131 @@ export class Session {
     });
   }
   async moveOut(id: string, folder: string) {
+    return this.moveOutBatch([{ id, folder }], true);
+  }
+  async moveOutBatch(
+    requests: { id: string; folder: string; path?: string; expected?: Entry }[],
+    strict = false,
+  ) {
     return this.write(async (guard) => {
-      const l = await this.load(),
-        r = eligible(l, id, true, this.plus);
-      const shown = project(l, true, this.plus).find((x) => x.id === id)!;
-      if (shown.tags.length !== r.tags.length)
-        throw Error("Switch to Plus to preserve hidden tags.");
-      const o = await ordinary();
-      apply(o.l, [shown], false, this.plus);
-      const source = {
-        id: "",
-        title: r.title,
-        url: r.url,
-        index: 0,
-        date: 0,
-        parent: folder,
-        path: o.folders.find((f) => f.id === folder)!.path,
-        readonly: false,
-      };
-      const j: Journal = {
-        id: crypto.randomUUID(),
-        source,
-        target: id,
-        stage: "prepared",
-        reverse: true,
-      };
-      l.pending.push(j);
-      await this.persist(l, guard);
-      guard();
-      const newId = await put(r.title, r.url, folder, undefined, guard);
-      const created = (await native()).rows.find((x) => x.id === newId);
       if (
-        !created ||
-        created.title !== r.title ||
-        created.url !== r.url ||
-        created.parent !== folder
+        !requests.length ||
+        new Set(requests.map((r) => r.id)).size !== requests.length
       )
-        throw Error("Check Chrome destination. Private source retained.");
-      j.source = created;
-      j.stage = "created";
-      await this.persist(l, guard);
-      await this.finish(l, j, guard);
+        throw Error("Select unique bookmarks.");
+      const l = await this.load(),
+        o = await ordinary(),
+        visible = project(l, true, this.plus);
+      const plan = requests.map(({ id, folder, path, expected }) => {
+        const r = eligible(l, id, true, this.plus),
+          shown = visible.find((x) => x.id === id)!;
+        if (shown.tags.length !== r.tags.length)
+          throw Error("Switch to Plus to preserve hidden tags.");
+        if (expected && !same(expected, shown))
+          throw Error("Record changed. Review again.");
+        const f = o.folders.find((x) => x.id === folder);
+        if (!f || (path !== undefined && path !== f.path))
+          throw Error("Choose a current writable folder.");
+        return { shown, f };
+      });
+      apply(
+        o.l,
+        plan.map((x) => x.shown),
+        false,
+        this.plus,
+      );
+      let completed = 0,
+        unresolved = 0;
+      for (const { shown: r, f } of plan) {
+        guard();
+        try {
+          if (
+            !(await native()).folders.some(
+              (x) => x.id === f.id && x.path === f.path,
+            )
+          )
+            break;
+          const j: Journal = {
+            id: crypto.randomUUID(),
+            source: {
+              id: "",
+              title: r.title,
+              url: r.url,
+              index: 0,
+              date: 0,
+              parent: f.id,
+              path: f.path,
+              readonly: false,
+            },
+            target: r.id,
+            stage: "prepared",
+            reverse: true,
+          };
+          l.pending.push(j);
+          await this.persist(l, guard);
+          const id = await put(r.title, r.url, f.id, undefined, guard);
+          const created = (await native()).rows.find((x) => x.id === id);
+          if (
+            !created ||
+            created.title !== r.title ||
+            created.url !== r.url ||
+            created.parent !== f.id ||
+            created.path !== f.path ||
+            created.readonly
+          )
+            throw Error("Check Chrome destination. Private source retained.");
+          j.source = created;
+          j.stage = "created";
+          await this.persist(l, guard);
+          await this.finish(l, j, guard);
+          completed++;
+        } catch (e) {
+          guard();
+          if (strict) throw e;
+          unresolved = 1;
+          break;
+        }
+      }
+      return {
+        completed,
+        unresolved,
+        unchanged: requests.length - completed - unresolved,
+      };
+    });
+  }
+  async assign(rows: (Entry & { private: boolean })[], tags: string[]) {
+    return this.write(async (guard) => {
+      if (!rows.length || !tags.length)
+        throw Error("Choose bookmarks and tags.");
+      const o = await ordinary(),
+        l = rows.some((r) => r.private) ? await this.load() : undefined;
+      for (const r of rows) {
+        const data = r.private ? l! : o.l;
+        const current = project(data, r.private, this.plus).find(
+          (x) => x.id === r.id,
+        );
+        if (!current || !same(current, r))
+          throw Error("Selection changed. Review again.");
+        if (!r.private) await verify(current as Link & Entry);
+        apply(
+          data,
+          [{ ...current, tags: [...current.tags, ...tags] }],
+          r.private,
+          this.plus,
+          r.id,
+        );
+      }
+      if (l) await this.persist(l, guard);
+      if (rows.some((r) => !r.private))
+        try {
+          await metadata(o, guard);
+        } catch {
+          throw Error(
+            l
+              ? "Private tags saved. Review Chrome tags."
+              : "Chrome tags not saved.",
+          );
+        }
     });
   }
   async recover(id: string, keep: boolean, chosen?: Link) {

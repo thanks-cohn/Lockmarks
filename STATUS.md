@@ -1,10 +1,11 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P05 · Keep clear feedback stable during cancellation. PASS types, lint, build, python tests/management.py images under extracted CSP with simulated Chrome and fetch. Installed BLOCKED.
+P06 · Preflight round trips and shared tag operations. PASS types, lint and six service tests with synthetic APIs including 6 plus 5 rejection, explicit 4, read-only, duplicate ID, missing folder, stale tags and pending retry. UI NOT RUN.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
 |Baseline and current feature inventory|Path|Implementation|Verification|
 |---|---|---|---|
+|Batch transfers and tags|service.ts, model.ts, native.ts, store.ts, Web Locks|service implemented|PASS tests/service.test.mjs, UI pending|
 |Image controls and card|src/images.ts, preview.ts, ui.ts, cache.ts, publisher.ts, Web Locks and optional permissions|implemented|PASS simulated management.py images|
 |Publisher download safety|publisher.ts, parse5 and Web APIs|implemented|PASS tests/publisher.test.mjs mocks. Installed BLOCKED|
 |Encrypted cache and shared accounting|cache.ts, service.ts, IndexedDB and Web Crypto|storage implemented|PASS tests/cache.test.mjs fake IndexedDB. opt-in simulations PASS|

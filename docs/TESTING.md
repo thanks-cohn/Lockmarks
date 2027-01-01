@@ -167,3 +167,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **P05** · PASS types, lint, build, python tests/management.py images under extracted CSP with simulated Chrome and fetch. Installed BLOCKED.
 
 P05 covers all four opt-in combinations on Free, combined limit default/invalid/GB/reset, cancel/denied consent, ordinary batch with missing metadata, shared publisher, automatic private save and fresh offline reload, hidden locked controls, confirmation dismissal, held request, failed image DB open and successful retry, empty private accounting across restart, surviving ordinary image and five graph nodes. Synthetic screenshots in management/. Does not demonstrate secure erasure or real permission dialogs.
+
+**P06** · PASS types, lint and six service tests with synthetic APIs including 6 plus 5 rejection, explicit 4, read-only, duplicate ID, missing folder, stale tags and pending retry. UI NOT RUN.

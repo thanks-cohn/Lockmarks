@@ -139,3 +139,61 @@ test("locking cancels delayed reads and rejects changed native sources", async (
   children[0].title = "Changed after preview";
   await assert.rejects(s.moveIn([first]), /changed/);
 });
+test("full preflight in both directions, equal URLs and unchanged vault on rejection", async () => {
+  const s = new Session();
+  await s.authenticate("two", false);
+  const v = await s.view();
+  await s.moveOutBatch(
+    v.secret
+      .slice(0, v.secret.length - 6)
+      .map((r) => ({ id: r.id, folder: "1", expected: r })),
+  );
+  const d = {
+    title: "shared",
+    url: "https://example.org/",
+    date: 1,
+    path: "Bar",
+    tags: ["one"],
+  };
+  await s.save(false, Array(5).fill(d), "1");
+  const rows = (await native()).rows.slice(-5);
+  const before = await vault();
+  await assert.rejects(s.moveIn(rows), /ten private/);
+  assert.deepEqual(await vault(), before);
+  children.at(-1).unmodifiable = "managed";
+  await assert.rejects(s.moveIn([rows.at(-1)]), /read-only/);
+  delete children.at(-1).unmodifiable;
+  assert.equal(await s.moveIn(rows.slice(0, 4)), 4);
+  const full = await s.view();
+  assert.equal(full.secret.length, 10);
+  const plan = full.secret
+    .slice(-4)
+    .map((expected) => ({
+      id: expected.id,
+      folder: "1",
+      path: "Bar",
+      expected,
+    }));
+  await assert.rejects(s.moveOutBatch([...plan, plan[0]]), /unique/);
+  await assert.rejects(
+    s.moveOutBatch([...plan.slice(0, 3), { ...plan[3], folder: "missing" }]),
+    /writable/,
+  );
+  await s.assign(
+    full.secret.slice(-4).map((r) => ({ ...r, private: true })),
+    ["overlap"],
+  );
+  await assert.rejects(s.moveOutBatch(plan), /changed/);
+  const next = await s.view();
+  assert.equal(next.secret.length, 10);
+  const result = await s.moveOutBatch(
+    next.secret
+      .slice(-4)
+      .map((expected) => ({ id: expected.id, expected, folder: "1" })),
+  );
+  assert.deepEqual(result, { completed: 4, unresolved: 0, unchanged: 0 });
+  assert.equal(
+    (await s.view()).normal.filter((r) => r.tags.includes("overlap")).length,
+    4,
+  );
+});

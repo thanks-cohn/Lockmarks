@@ -82,3 +82,9 @@ PASS tsc, lint, build and simulated management.py baseline under package CSP. Op
 Mocked storage failure exposed an aborted download overwriting the more useful Clear failure message. Bind late feedback to the current job. Poll mock counters without eval to preserve packaged CSP. Inspected synthetic image-on, image-settings and image-narrow captures. Next add full batch validation.
 
 PASS types, lint, build, python tests/management.py images under extracted CSP with simulated Chrome and fetch. Installed BLOCKED.
+
+## 2027-01-01 · P06 · Preflight round trips and shared tag operations
+
+Compare snapshots including projected tags, check all destinations and apply complete batches to disposable state before persisting. Reverse transfers stop on the first uncertain journal. Keep single-call recovery compatible. Next connect graph commands and drawer reviews.
+
+PASS types, lint and six service tests with synthetic APIs including 6 plus 5 rejection, explicit 4, read-only, duplicate ID, missing folder, stale tags and pending retry. UI NOT RUN.
