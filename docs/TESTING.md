@@ -1,7 +1,77 @@
-# Phase 1.1 verification
-Use npm run build then python tests/ui.py with LockMarks-dev-1.1.zip only. Historical Phase 1 commands below apply to the old checkout.
+# Phase 1.1 verification · 2027-01-01 UTC
 
-# Verification
+Developer build **1.1.0** from `df52ae4a6aa4b6bc0e4a13dab7eab814e1542672`. All final rows below refer to [LockMarks-dev-1.1.zip](../LockMarks-dev-1.1.zip), SHA-256 `3e1529652c7d06377feed2f054eae9fda1af2b315c7c13150c21ae4e35de2a81`.
+
+|Check|Result|Evidence|
+|---|---|---|
+|Clean package|PASS|[Two hashes and root ZIP check](graph/clean-build.txt). The archive matched two clean builds and all eight extracted files matched dist. The manifest differs from 1.0 only in version. Fourteen runtime license notices included.|
+|Node|PASS|18 passed, zero skipped. Synthetic native adapters, fake IndexedDB, encryption, 500-record backup, stable membership, grouping, deterministic layout and transfers. Lint, types and dependency audit passed.|
+|Packaged simulated UI|PASS|[Browser output](graph/packaged-ui.txt). Password gates, independent popup, native transfer, backup download, restore in a fresh context, exact ten and all 500 private IDs in both map and expanded rows, downgrade with outstanding queries, repeated relock during drag and animation.|
+|Interactions and stress|PASS|Real Chromium pointer actions on the extracted UI. Pan, wheel, drag at zoom, collapse and keyboard expand, focus, Fit, Reset, camera restore, IME draft, independent submitted drawer, clear and scroll restoration. Empty, singleton, mixed 500, 500 under one host, 500 distinct hosts, 206 untagged, mixed 1,000.|
+|Performance|Median targets met|[Three warm runs](graph/final-profile.txt). One feedback sample exceeded 100 ms. See below.|
+|Release mode|PASS|Separate release directory, no developer selector string in release/ui.js. Present in dist/ui.js.|
+|Installed Chrome|BLOCKED|Managed Chromium disabled loading unpacked extensions. No alternative authorized browser was available. Native Chrome behavior, real toolbar, context menu worker, suspension, restart and uninstall remain unverified. Use the [owner smoke test](../README.md) where permitted.|
+|Owner manual test|NOT RUN|Export a verified encrypted backup before changing profile or extension path.|
+
+## Performance and lifetime
+
+Chromium 156.0.8078.79 headless on Linux, AMD EPYC 9V74 host, four CPU quota, 32 GiB memory limit, 1366×768. D3 forces on copied hubs, composited SVG geometry and HTML text labels. Baseline frame callback interval 16.67 ms, approximately 60 Hz. These measurements cover browser callbacks and DOM changes. Physical display latency and device touch behavior are unmeasured.
+
+The deterministic [fixture](../tests/collection.py) uses 500 ordinary bookmarks, 85 hosts, a dominant 175-record domain, mixed titles and dates. Each warm run measures the final simulated tree read to two frames after initial binding, then two frames after graph input, drawer submission and pointer motion. Settling ends at the final SVG or label mutation. Five seconds of scripted mouse pan and wheel events per run sample animation frame intervals. Separate real pointer checks verify geometry. The isolated benchmark excludes password derivation. The separate 500-private integration run included decryption, drawer expansion, automation and ID checks and took 2.502 s for unlock and 3.585 s for the many-tag mode check.
+
+|Metric|Run 1|Run 2|Run 3|Median|
+|---|---:|---:|---:|---:|
+|Usable graph, ms|213.3|200.5|180.6|200.5|
+|Live search, ms|34.8|32.8|35.9|34.8|
+|Drawer search, ms|33.2|34.9|32.3|33.2|
+|Pointer feedback, ms|56.2|122.5|48.7|56.2|
+|Settling, ms|680.7|993.9|556.1|680.7|
+|Frames per second|59.40|56.61|56.81|56.81|
+|95th percentile frame, ms|16.8|16.8|16.8|16.8|
+|Longest frame, ms|66.7|83.3|50.1|66.7|
+|Frames over 50 ms|1|1|1|1|
+
+Initial medians were [47.04 FPS](graph/first-profile.txt) and [49.84 FPS](graph/second-profile.txt). The first run overlapped other browser work. We reduced hit-area style changes and unnecessary spoke updates, then separated the SVG camera and label layer. Run conditions and code changed, so the difference cannot be attributed solely to one optimization.
+
+Across 100 mode switches and 100 drawer cycles the browser reported one document, 3,662 listeners before and after, and 3,069 then 3,101 DOM nodes after garbage collection. The two camera states display different labels. The 32-node difference is recorded without assuming its cause. One rendered world remained. No new animation frames or graph mutations occurred during a two-second idle check. The code owns one stopped simulation per mounted controller. Direct heap counts of simulation and controller objects were unmeasured. Three relocks removed window drag handlers immediately, matched a fresh ordinary layout and left zero of six sampled private node and hub weak references alive after forced GC.
+
+## Visual evidence
+
+- Website [baseline](graph/e20c4d9-Website.png) and [1.1](graph/after-Website.png), [zoom detail](graph/detail.png), [1920×1080](graph/wide.png), [390×844](graph/narrow.png).
+- Tags [baseline](graph/e20c4d9-Tags.png) and [1.1](graph/after-Tags.png). History [baseline](graph/e20c4d9-History.png) and [1.1](graph/after-History.png).
+- [Private overlay](graph/combined-Website.png), [relocked](graph/relocked-Website.png), [page gate](graph/locked.png) and [popup](graph/popup.png). All three modes are in [graph](graph).
+- Desktop [collapsed](graph/desktop-collapsed.png), [expanded](graph/desktop-expanded.png), [submitted](graph/desktop-submitted.png). Narrow [collapsed](graph/narrow-collapsed.png), [expanded](graph/narrow-expanded.png), [submitted](graph/narrow-submitted.png).
+- The original archive at `e20c4d9` has SHA-256 `373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b`. Only the before screenshots use it.
+
+## Reproduction
+
+Use Node 24, npm 11, Info-ZIP and Python Playwright 1.62.0 with /usr/bin/chromium. Run these commands in a fresh checkout of phase-1.1-graph. The Python suites serve the extracted files on loopback and install synthetic Chrome APIs in disposable browser contexts. Run each suite separately. The package checker rejects missing ZIPs, an unexpected version, extra entries or differences from dist. No test hooks ship.
+
+```bash
+set -e
+cp LockMarks-dev-1.1.zip /tmp/LockMarks-expected-1.1.zip
+npm ci
+npm run lint
+npm run check
+npm test
+npm audit
+npm run build
+cmp /tmp/LockMarks-expected-1.1.zip LockMarks-dev-1.1.zip
+npm run build
+cmp /tmp/LockMarks-expected-1.1.zip LockMarks-dev-1.1.zip
+sha256sum LockMarks-dev-1.1.zip
+unzip -t LockMarks-dev-1.1.zip
+npm run release
+grep -q 'Developer only' dist/ui.js
+if grep -q 'Developer only' release/ui.js; then exit 1; fi
+python tests/ui.py
+python tests/graph_ui.py
+python tests/graph_ui.py perf
+```
+
+If a check fails, preserve the original data and reproduce with the synthetic fixture. Rebuild from the lockfile before comparing hashes. Never substitute the old archive. Original Phase 1 evidence and commands follow for historical reference only.
+
+# Historical Phase 1 verification
 2027-01-01 UTC · Node 24.22.3, npm 11.19.1, Chromium 156.0.8078.79 Debian, Python Playwright 1.62.0. Run npm ci, npm run check, npm test, npm run build and unzip -t LockMarks-dev.zip from the checkout. Expect no type or ZIP errors. Checkpoint evidence is reproducible at each Git revision via git archive into a fresh directory.
 
 M01 build PASS. M02 tests/native.test.mjs 2 PASS. M03 tests/auth.test.mjs and native 3 PASS using fake-indexeddb. M04 5 PASS including Node-derived known answer. M05 8 PASS including tests/model.test.mjs with 500 synthetic records, paired dates, reversed order and hidden tags. These are unit checks.
@@ -65,6 +135,8 @@ PASS Python Playwright simulated API suite on Chromium 156.0.8078.79. Private 50
 
 BLOCKED native installed checks listed above. NOT RUN owner manual checks, independent security review, Edge or extended stress testing.
 
+# Phase 1.1 chronological checks
+
 **G01** · Baseline reproduced. New package byte check PASS 59edac03. D3 integration and UI migration pending. Installed checks BLOCKED.
 
 **G02** · node --test tests/layout.test.mjs 3 PASS and type check PASS. Packaged browser and installed checks pending.
@@ -78,3 +150,5 @@ Run python tests/ui.py for storage and authorization, python tests/graph_ui.py f
 **G05** · 37516775 simulated privacy, lint and types PASS. Second profile 49.84 median FPS with 4 median stalls over 50 ms. Idle PASS. Installed BLOCKED.
 
 **G06** · 3e152965 packaged graph suite PASS. Profile medians 200.5 ms usable, 34.8 ms map search, 33.2 ms drawer search, 56.2 ms feedback and 680.7 ms settling. Installed BLOCKED.
+
+**G07** · Version 1.1.0 build df52ae4. Node 18 of 18 PASS, simulated UI, stress and release checks PASS. Median performance targets met. Installed Chrome BLOCKED by policy.

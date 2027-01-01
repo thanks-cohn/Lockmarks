@@ -1,10 +1,16 @@
 # LockMarks! · Tinker & Co.
 
-Phase 1.1 under development on phase-1.1-graph. Build with npm run build for LockMarks-dev-1.1.zip · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing and screenshots](docs/TESTING.md)
+[Download LockMarks-dev-1.1.zip](./LockMarks-dev-1.1.zip) · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Test report and screenshots](docs/TESTING.md)
 
-Historical Phase 1 LockMarks-dev.zip checkpoint `a3b3ac50c54d391e719a001ab945e33bb4372242` on `work`.
+**Export and verify an encrypted backup before changing your extension folder, installation path or Chrome profile.** Use the existing popup to unlock Layer 2 and choose **Back up vault**. Keep the original installation until you confirm recovery.
 
-SHA-256 `373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b`
+Version 1.1.0 · branch `phase-1.1-graph` · build revision `df52ae4a6aa4b6bc0e4a13dab7eab814e1542672`
+
+SHA-256 `3e1529652c7d06377feed2f054eae9fda1af2b315c7c13150c21ae4e35de2a81`
+
+The inherited `LockMarks-dev.zip` is the old 1.0 build and remains unchanged.
+
+![Website map with synthetic bookmarks](docs/graph/after-Website.png)
 
 **Use a disposable, unsynced Chrome profile and synthetic bookmarks.** The Chromium harness exercised the packaged UI with simulated Chrome APIs. Administrator policy blocked loading the unpacked extension here. Native writes, toolbar and service worker behavior, and real restart and removal still need an installed test.
 
@@ -12,8 +18,8 @@ SHA-256 `373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b`
 
 1. Extract the ZIP to a folder you can keep. Open `chrome://extensions`, enable Developer mode where permitted, choose **Load unpacked** and select the folder directly containing `manifest.json`. Pin LockMarks! in the toolbar.
 2. Open an HTTPS test page. Save to Layer 1 with a folder and two tags. Check Chrome’s bookmark manager. Right-click a link and try **Save to LockMarks!** as well.
-3. Choose **Open Graph**, create Password 1 and explore Tags, History and Website. Search by #tag. Manage includes HTML import to a chosen folder. Reload and check the page gate.
-4. Choose **Unlock Private** and create a different Password 2. Select a disposable Chrome bookmark and move it. Confirm only that leaf disappears from Chrome. Download **Back up vault**. Lock Private and check the title disappears from search and the list.
+3. Choose **Open Graph**, create Password 1 and check the Website map. Zoom over a hub, drag it, then try Fit and Reset. Switch to Tags and History. Search by #tag in the top pill, then clear it. Open **Bookmarks** and expand two letters. Type a different query in the drawer and press Enter. Clear to restore the sections. Reload and check the gate.
+4. Choose **Unlock Private** and create a different Password 2. In Bookmarks choose Manage, expand a letter and select a disposable Chrome bookmark and move it. Confirm only that leaf disappears from Chrome. Download **Back up vault**. Lock Private and check the title disappears from search and the list.
 5. Restart Chrome. Check the page gate, then unlock both layers and verify the private record. Try **Settings → Developer only · Test tier**. Switching Free and Plus relocks private access. Move back to a chosen Chrome folder only if the address may become visible and sync.
 
 ## Protect your data
@@ -28,4 +34,4 @@ If a transfer stalls, reopen Private and inspect both copies. Resolve the pendin
 
 Use Node 24, npm and Info-ZIP. On branch `phase-1.1-graph`, inspect `git status`, `git log -5` and STATUS.md. Run `npm ci`, `npm run lint`, `npm run check`, `npm test` and `npm run build` to produce dist and the ZIP. Run `npm run release` for the separate release directory without the developer switch. See [testing](docs/TESTING.md) to reproduce the browser harness. No server, sign-in or remote service is needed at runtime.
 
-Phase 1.1 starts in Website. Click Bookmarks to open the alphabetical drawer. Press Enter in its search field to submit. The top pill searches the graph live. Use Manage for native selection and the row menu for individual actions.
+Keyboard controls include Tab to focus a graph item, Enter or Space to toggle a hub or preview a bookmark, F on a focused hub to frame it and Escape to dismiss an open menu, preview or drawer. Use the row menu for individual actions. The alphabetical list leaves native folder order unchanged. The manual order arrows edit the source folder.

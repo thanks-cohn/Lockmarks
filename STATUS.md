@@ -1,10 +1,15 @@
 # LockMarks! · Phase 1.1 · phase-1.1-graph
-G06 · Composite the SVG camera separately from screen-space labels. 3e152965 packaged graph suite PASS. Profile medians 200.5 ms usable, 34.8 ms map search, 33.2 ms drawer search, 56.2 ms feedback and 680.7 ms settling. Installed BLOCKED.
+G07 · Deliver reproducible 1.1 developer archive and verification evidence. Version 1.1.0 build df52ae4. Node 18 of 18 PASS, simulated UI, stress and release checks PASS. Median performance targets met. Installed Chrome BLOCKED by policy.
 
-[Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
+[Download 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
 |Acceptance|Path|Implementation|Verification|
 |---|---|---|---|
+|Website default, hub forces and cursor zoom|graph.ts, layout.ts|implemented|PASS packaged pointer and stress|
+|Responsive overlay and alphabetical drawer|ui.ts, style.css|implemented|PASS 390×844 and desktop|
+|Live map and independent submitted search|ui.ts, graph.ts|implemented|PASS draft, IME, restore, no matches|
+|Lock during gesture, search and animation|ui.ts, graph.ts|implemented|PASS simulated, BLOCKED installed|
+|100 mode changes and 100 drawer cycles|tests/perf.py|implemented|PASS idle, median 56.81 FPS|
 |Package root manifest|build.mjs|implemented|PASS unzip|
 |Toolbar and context save by native ID|native.ts, worker.ts, ui.ts|implemented|PASS native unit, BLOCKED installed|
 |Page gate and inactivity|password.ts, ui.ts|implemented|PASS verifier and popup isolation, BLOCKED installed|
