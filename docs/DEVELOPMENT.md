@@ -367,3 +367,8 @@ E24 verified at 5dbde0430bb058314ed2946c456fb53749561796. Two clean exports repr
 ## E26 · Handoff and outstanding qualification
 
 E25 package source 871a337a876c149df14e417b0e422f2c10588da2. The handoff separates owner evidence, synthetic runs, blocked installed tests, CPU failures and the unresolved genuine recovery target.
+
+## E27 · Automatic preview consent
+Parent E26 84b695a3df1e9a9f551ab8165abea153f0cb6f41. Owner amendment supersedes HTTPS-only and secondary site review in automatic mode. The 499-row reports (30 then 55 saved, 199 then 206 approvals) predate this path. E26 still required manual approval, excluded HTTP and counted icons among saves. Exact causes for 156 exclusions and 25 HTTP 400 responses cannot be inferred from aggregates.
+Settings in src/images.ts opt each layer into an optional HTTP(S) grant. src/cache.ts rotates the rule revision on opt-out without deleting encrypted pictures. Existing rules stay manual. src/publisher.ts checks each host and visible redirect, omits credentials and refuses opaque redirects. No hidden tab capture. Reopen an authorized layer to retry missing pictures. Disable before clearing to prevent future refill.
+npm test passed 59. python tests/coverage.py focused-review auto and the private variant passed in extracted Chromium simulation (3 pictures, one metadata miss, one unsafe exclusion, one prompt across re-enable, cached pictures after revocation). Installed Chrome, real recovery rate and redirect compatibility remain open.

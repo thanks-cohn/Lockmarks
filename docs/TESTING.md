@@ -425,3 +425,10 @@ E25 passed all 59 Node tests, TypeScript, ESLint and both archive checks. E23 or
 Two independent clean E25 exports reproduced both packages byte for byte. The exact E25 Store bundle passed the simulated archived upgrade/rollback harness. See [what remains](../whats-missing.md).
 
 E23 ordinary and private full fixtures completed with exit 0 after durable host review and simulated offline reload. Both rendered 440 correctly identified pictures or icons before and after reload. E25 privacy, cross-dashboard and race cases also returned exit 0.
+
+## E27 · Automatic preview consent
+Parent E26 84b695a3df1e9a9f551ab8165abea153f0cb6f41. Owner amendment supersedes HTTPS-only and secondary site review in automatic mode. The 499-row reports (30 then 55 saved, 199 then 206 approvals) predate this path. E26 still required manual approval, excluded HTTP and counted icons among saves. Exact causes for 156 exclusions and 25 HTTP 400 responses cannot be inferred from aggregates.
+Settings in src/images.ts opt each layer into an optional HTTP(S) grant. src/cache.ts rotates the rule revision on opt-out without deleting encrypted pictures. Existing rules stay manual. src/publisher.ts checks each host and visible redirect, omits credentials and refuses opaque redirects. No hidden tab capture. Reopen an authorized layer to retry missing pictures. Disable before clearing to prevent future refill.
+npm test passed 59. python tests/coverage.py focused-review auto and the private variant passed in extracted Chromium simulation (3 pictures, one metadata miss, one unsafe exclusion, one prompt across re-enable, cached pictures after revocation). Installed Chrome, real recovery rate and redirect compatibility remain open.
+97921e9ed09b89297c6cff581e9ff9715fac0c5150a94534ee76fe40a65f7a2e  LockMarks-E27-owner.zip
+dda4a8e0cbb88fd1ea0e08d5c3175b0251a42f8c7f487e2136ce964fb4162893  LockMarks-E27-store.zip

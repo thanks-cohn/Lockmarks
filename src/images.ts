@@ -7,6 +7,9 @@ import { constellation } from "./art.ts";
 import type { Entry, Draft } from "./model.ts";
 import type { Point } from "./layout.ts";
 const bus = new BroadcastChannel("thumbnail-control");
+const broadAccess = { origins: ["https://*/*", "http://*/*"] };
+const paused = () =>
+  artworkOnly() || localStorage.getItem("textOnly") === "true";
 const previewSource = "previewSource";
 const artworkOnly = () => localStorage.getItem(previewSource) === "artwork";
 const $ = (id: string) =>
@@ -122,7 +125,11 @@ class Queue {
     const eligible = new Set<string>();
     for (const [i, row] of this.rows.entries()) {
       const origin = pattern(row.url);
-      if (origin && scope.origins.includes(origin)) eligible.add(ids[i]);
+      if (
+        origin &&
+        (scope.broad || stored.has(ids[i]) || scope.origins.includes(origin))
+      )
+        eligible.add(ids[i]);
       else if (stored.get(ids[i]) !== "embedded") stored.delete(ids[i]);
     }
     const pending = new Set([
@@ -181,7 +188,16 @@ class Queue {
       scope = await cache.rule(k);
     guard();
     this.activeOrigins = scope.origins;
-    if (!scope.origins.length) return;
+    const automatic = scope.broad === true;
+    if (automatic) {
+      if (paused()) return;
+      if (!(await chrome.permissions.contains(broadAccess))) {
+        this.report("Site access missing. Enable automatic recovery again.");
+        return;
+      }
+      if (!manual) mode = "generated";
+      guard();
+    } else if (!scope.origins.length) return;
     await navigator.locks.request("images-" + this.l, { signal }, async () => {
       guard();
       const rows = this.rows,
@@ -204,7 +220,7 @@ class Queue {
           return current.size ? [[host, current]] : [];
         }),
       );
-      if (!manual) {
+      if (!manual && !automatic) {
         if (this.l)
           this.report(rows.length + " skipped · Manual download only");
         void meter();
@@ -237,7 +253,7 @@ class Queue {
           skip++;
           continue;
         }
-        if (!allowed.has(origin)) {
+        if (!automatic && !allowed.has(origin)) {
           unapproved++;
           skip++;
           continue;
@@ -324,6 +340,7 @@ class Queue {
                 for (const i of waiting) this.pending.get(site)!.add(ids[i]);
               },
               hint?.url === first.url ? hint.uri : undefined,
+              automatic,
             );
             for (const i of waiting) {
               const r = rows[i],
@@ -455,7 +472,9 @@ export function thumbnail(p: Point, box: HTMLElement) {
     if (
       !hit ||
       !active ||
-      (hit.kind !== "embedded" && !scope.origins.includes(pattern(p.url) || ""))
+      (scope.broad === undefined &&
+        hit.kind !== "embedded" &&
+        !scope.origins.includes(pattern(p.url) || ""))
     )
       return;
     const img = document.createElement("img"),
@@ -512,7 +531,7 @@ chrome.permissions?.onRemoved?.addListener(({ origins }) => {
     .catch(() => {});
   for (const q of queues)
     if (q.session) {
-      if (q.activeOrigins.some((o) => origins.includes(o))) {
+      if (origins.length) {
         q.cancel();
         q.report("Access changed. Review permissions to refresh.");
       }
@@ -559,6 +578,10 @@ async function meter() {
         const pending = await cache.interrupted(k);
         if (!root.isConnected) return;
         $("resume" + q.l)!.hidden = !pending.size;
+        $("auto" + q.l)!.checked = !!s.broad;
+        $("refresh" + q.l)!.textContent = s.broad
+          ? "Download previews"
+          : "Review sites";
         $("cache" + q.l)!.checked = !!s.origins.length;
         q.report(q.status);
         await q.summarize();
@@ -639,7 +662,7 @@ export function completion(
         }
       }
       guard();
-      if (rule.auto && !artworkOnly())
+      if (rule.auto && !paused())
         void q.start(true, "recent", rule.origins).catch(() => {});
     })().catch(() => {});
   }
@@ -659,6 +682,13 @@ async function configure(q: Queue, mode = "all") {
     scope = await cache.rule(k),
     { limit } = await cache.usage();
   guard();
+  if (scope.broad)
+    return q.start(
+      true,
+      mode,
+      undefined,
+      mode === "resume" ? await cache.interrupted(k) : undefined,
+    );
   const resumed = mode === "resume" ? await cache.interrupted(k) : undefined;
   const identities = resumed
     ? await Promise.all(q.rows.map((r) => cache.imageID(r, k)))
@@ -782,8 +812,8 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
    .map(({ l, session, recent }) =>
      !session
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
-       : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
- <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
+       : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Manual site permissions for Layer ${l + 1}</label>
+ <label><input type="checkbox" id="auto${l}"> Automatically recover website pictures for this layer</label><small>Grants browser access to all HTTP and HTTPS sites. Visits eligible bookmarks and image hosts while this layer is open. Sites see your IP and requested URLs. HTTP is unencrypted. Turning off keeps cached pictures.</small><button id="revoke${l}">Revoke website access for both layers</button>
  <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="generated">Retry generated cards</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small>`,
    )
    .join("")}</section>`,
@@ -792,6 +822,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
   textOnly.checked = localStorage.getItem("textOnly") === "true";
   textOnly.onchange = () => {
     localStorage.setItem("textOnly", String(textOnly.checked));
+    syncDisplay();
     redraw();
   };
   scanSettings($("imageSettings")!);
@@ -799,6 +830,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
   source.value = artworkOnly() ? "artwork" : "website";
   source.onchange = () => {
     localStorage.setItem(previewSource, source.value);
+    syncDisplay();
     redraw();
   };
   if ($("unlockImages")) action("unlockImages", unlock);
@@ -854,7 +886,48 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       action("cache" + l, () =>
         !$("cache" + l)!.checked ? clear(true) : configure(q),
       );
-      action("clear" + l, () => clear(true));
+      action("clear" + l, () => clear(false));
+      const toggle = $("auto" + l)!;
+      toggle.onchange = async () => {
+        const enabled = toggle.checked;
+        q.cancel();
+        notify(l);
+        const guard = q.guard();
+        toggle.disabled = true;
+        try {
+          if (
+            enabled &&
+            !(await chrome.permissions.contains(broadAccess)) &&
+            !(await chrome.permissions.request(broadAccess))
+          ) {
+            q.report("Browser permission declined.");
+            return;
+          }
+          await cache.automatic(l, enabled, guard);
+          guard();
+          q.report(
+            enabled
+              ? "Automatic recovery enabled"
+              : "Automatic recovery off. Cached images retained.",
+          );
+          if (enabled) void q.start(false).catch(() => {});
+        } catch {
+          q.report("Recovery setting failed. Check browser access.");
+        } finally {
+          toggle.disabled = false;
+          void meter();
+        }
+      };
+      action("revoke" + l, async () => {
+        for (const layer of queues) {
+          layer.cancel();
+          notify(layer.l);
+          await cache.automatic(layer.l, false, () => {});
+        }
+        const { origins = [] } = await chrome.permissions.getAll();
+        if (origins.length) await chrome.permissions.remove({ origins });
+        await meter();
+      });
       action("refresh" + l, () => configure(q, $("batch" + l)!.value));
       action("retry" + l, async () => {
         if (artworkOnly())
@@ -891,5 +964,17 @@ function redraw() {
 }
 window.addEventListener("storage", (e) => {
   if (e.key === "textOnly" || e.key === previewSource || e.key === null)
-    redraw();
+    syncDisplay();
+  redraw();
+});
+
+function syncDisplay() {
+  for (const q of queues)
+    if (q.session) {
+      q.cancel();
+      if (!paused()) void q.start(false).catch(() => {});
+    }
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === previewSource || e.key === "textOnly") syncDisplay();
 });

@@ -7,9 +7,9 @@ import {
   download,
 } from "../src/publisher.ts";
 const url = "https://atlas.example.org/books";
-test("only eligible HTTPS names, same-origin inert metadata", () => {
+test("only eligible HTTP(S) names, same-origin inert metadata", () => {
   for (const u of [
-    "http://host.org",
+    "http://localhost/",
     "https://127.0.0.1",
     "https://[::1]",
     "https://a.local",
@@ -21,6 +21,7 @@ test("only eligible HTTPS names, same-origin inert metadata", () => {
     "https://192.168.0.1.nip.io",
   ])
     assert.equal(pattern(u), undefined);
+  assert.equal(pattern("http://host.org"), "http://host.org/*");
   assert.equal(pattern(url), "https://atlas.example.org/*");
   assert.equal(
     metadataImage(

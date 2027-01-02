@@ -37,12 +37,12 @@ writeFileSync(
       name: "LockMarks!",
       version: "1.4.0",
       permissions: ["bookmarks", "activeTab", "storage", "contextMenus"],
-      optional_host_permissions: ["https://*/*"],
+      optional_host_permissions: ["https://*/*", "http://*/*"],
       action: { default_popup: "popup.html" },
       background: { service_worker: "worker.js" },
       content_security_policy: {
         extension_pages:
-          "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https:; img-src 'self' blob:; base-uri 'none'",
+          "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https: http:; img-src 'self' blob:; base-uri 'none'",
       },
     },
     null,
@@ -80,7 +80,7 @@ writeFileSync(outdir + "/THIRD-PARTY.txt", licenses.join("\n"));
     utimesSync(path, 946684800, 946684800);
   }
   writeFileSync(
-    dev ? "LockMarks-dev-1.4.zip" : "LockMarks-1.4.0-Chrome-Store.zip",
+    dev ? "LockMarks-E27-owner.zip" : "LockMarks-E27-store.zip",
     execFileSync("zip", ["-Xq", "-", ...files], {
       cwd: outdir,
       env: { ...process.env, TZ: "UTC" },

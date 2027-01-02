@@ -7,7 +7,7 @@ export function pattern(url: string) {
     const u = new URL(url),
       h = u.hostname.toLowerCase();
     if (
-      u.protocol !== "https:" ||
+      !["https:", "http:"].includes(u.protocol) ||
       u.username ||
       u.password ||
       u.port ||
@@ -18,10 +18,10 @@ export function pattern(url: string) {
     )
       return;
     if (
-      url.length > 2048 ||
+      url.length > 4096 ||
       /%(?:25|00)/i.test(url) ||
-      /(?:^|[^a-z])(logout|signout|log[-_]?out|sign[-_]?in|auth|oauth|callback|password|reset|verify|confirm|unsubscribe|delete|remove|checkout|pay|action|invite|download|session|token|secret|key|jwt|signature|authcode|access_token|code|sso|magic)(?:[^a-z]|$)|[\w-]{40,}/i.test(
-        decodeURIComponent(u.pathname + u.search + u.hash),
+      /(?:^|[^a-z])(logout|signout|log[-_]?out|sign[-_]?in|auth|oauth|callback|password|reset|verify|confirm|unsubscribe|delete|remove|checkout|pay|action|invite|session|token|secret|key|jwt|signature|authcode|access_token|sso|magic)(?:[^a-z]|$)|[?&]code=|[?&][^=]*=[\w-]{40,}/i.test(
+        decodeURIComponent(u.pathname + u.search),
       )
     )
       return;
@@ -104,6 +104,7 @@ export async function download(
   hosts: string[] = [],
   discover: (site: string) => void = () => {},
   uri?: string,
+  automatic = false,
 ) {
   const origin = pattern(page);
   if (!origin) return reject();
@@ -124,7 +125,7 @@ export async function download(
   ): Promise<T> {
     const site = pattern(url);
     if (!site) throw Error("Unsafe URL");
-    if (site !== origin && !hosts.includes(site)) {
+    if (!automatic && site !== origin && !hosts.includes(site)) {
       needsApproval = true;
       discover(site);
       throw Error("Approval needed");
@@ -161,7 +162,12 @@ export async function download(
         await response.body?.cancel();
         const location = response.headers.get("location");
         const next = location && resolve(location, url);
-        if (!next || depth >= 2) throw Error("Redirect unavailable");
+        if (
+          !next ||
+          (url.startsWith("https:") && next.startsWith("http:")) ||
+          depth >= 5
+        )
+          throw Error("Redirect unavailable");
         return { next };
       }
       const type =

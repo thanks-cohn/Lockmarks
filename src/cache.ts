@@ -97,6 +97,7 @@ type Rule = {
   batch?: Uint8Array;
   hosts?: Uint8Array;
   review?: Uint8Array;
+  broad?: boolean;
   auto?: boolean;
   revision: string;
   scope?: Uint8Array;
@@ -193,6 +194,7 @@ export async function rule(k: Protection) {
   const grants = await Promise.all(origins.map((o) => digest("grant " + o)));
   return {
     hosts: hosts.filter((_, i) => r.grants.includes(tokens[i])),
+    broad: r.broad,
     auto: r.auto === true,
     revision: r.revision,
     origins: origins.filter((_, i) => r.grants.includes(grants[i])),
@@ -203,7 +205,8 @@ export async function revoke(origins: string[]) {
   return transaction((s) => {
     for (const rule of s.rules) {
       const kept = rule.grants.filter((g) => !removed.includes(g));
-      if (kept.length !== rule.grants.length) {
+      if (kept.length !== rule.grants.length || rule.broad) {
+        if (rule.broad) rule.broad = false;
         rule.grants = kept;
         rule.revision = crypto.randomUUID();
       }
@@ -294,7 +297,13 @@ export async function cached(
   const req = await transaction((s, db) => {
     guard();
     const row = s.rows.find((r) => r.id === id && r.l === l);
-    if (!row || (!s.rules[l].scope && row.kind !== "embedded")) return;
+    if (
+      !row ||
+      (!s.rules[l].scope &&
+        s.rules[l].broad === undefined &&
+        row.kind !== "embedded")
+    )
+      return;
     if (touch) row.rank = ++s.clock;
     return { data: db.get(id), kind: row.kind };
   }, touch);
@@ -325,7 +334,7 @@ export async function storeImage(
     transaction((s, db) => {
       guard();
       if (
-        (kind !== "embedded" && !s.rules[l].scope) ||
+        (kind !== "embedded" && !s.rules[l].scope && !s.rules[l].broad) ||
         (kind !== "full" &&
           s.rows.some(
             (r) =>
@@ -429,4 +438,16 @@ export function directory(l: LayerIndex) {
       ),
     false,
   );
+}
+
+// Preserve the cache and manual scope across opt-out. Rotate the revision
+// so requests started by another document cannot commit after cancellation.
+export function automatic(l: LayerIndex, enabled: boolean, guard: () => void) {
+  return transaction((s) => {
+    guard();
+    const rule = s.rules[l];
+    rule.auto = false;
+    rule.broad = enabled;
+    rule.revision = crypto.randomUUID();
+  });
 }

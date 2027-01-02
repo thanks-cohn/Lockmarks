@@ -35,7 +35,7 @@ def test(p,base):
     if private:p.fill('#privatePath','Field notes')
     else:p.select_option('#destination','1')
     html=p.evaluate('''ids=>ids.map(i=>
-    '<a href="'+(i>=470?'http':'https')+'://atlas.example.org/'+i+(i>=280&&i<330?'.png':'')+'"'+
+    '<a href="'+(i>=470?'http://localhost':'https://atlas.example.org')+'/'+i+(i>=280&&i<330?'.png':'')+'"'+
     (i>=370&&i<410?' ICON="'+picture(i,32).toDataURL()+'"':'')+'>Record '+i+'</a>').join('')''',fixture_ids)
     p.set_input_files('#importFile',dict(name='fixture.html',mimeType='text/html',buffer=html.encode()))
     p.click('#importPrivate' if private else '#import')
@@ -64,6 +64,25 @@ def test(p,base):
         p.click('#getImages');expect(p.locator('#batch'+layer)).to_have_value('recent')
         if 'receipt' in sys.argv:
             p.click('#refresh'+layer);p.click('#decline');assert not p.evaluate('hits.length');return
+    if 'auto' in sys.argv:
+        toggle='#auto'+layer
+        p.check(toggle)
+        status=p.locator('#progress'+layer)
+        expect(status).to_contain_text('saved',timeout=120000)
+        print(status.inner_text(),flush=True)
+        assert p.evaluate("hits.some(x=>x.includes('cdn.')) && !hits.some(x=>x.includes('localhost'))")
+        coverage=p.locator('#coverage'+layer)
+        expect(coverage).to_contain_text('Website pictures 3')
+        p.uncheck(toggle)
+        expect(status).to_contain_text('retained')
+        expect(coverage).to_contain_text('Website pictures 3')
+        p.check(toggle)
+        expect(status).to_contain_text('saved')
+        assert p.evaluate('prompts')==1
+        p.click('#revoke'+layer)
+        expect(p.locator(toggle)).not_to_be_checked()
+        expect(coverage).to_contain_text('Website pictures 3')
+        return
     p.click('#cache'+layer)
     print(p.inner_text('#imageConsent h3'),flush=True)
     p.click('#approve')
@@ -165,7 +184,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     const openDB=indexedDB.open.bind(indexedDB)
     indexedDB.open=(name,...a)=>{if(broken&&name==='lockmarks-thumbnails')throw Error('mock');return openDB(name,...a)}
     const grants=()=>JSON.parse(localStorage.grants||'[]')
-    chrome.permissions={contains:async({origins})=>origins.every(o=>grants().includes(o)),request:async({origins})=>{if(!allow)return false;localStorage.grants=JSON.stringify([...new Set([...grants(),...origins])]);return true},getAll:async()=>({origins:grants()}),remove:async({origins})=>{localStorage.grants=JSON.stringify(grants().filter(o=>!origins.includes(o)));return true}}
+    chrome.permissions={contains:async({origins})=>origins.every(o=>grants().includes(o)||grants().includes(new URL(o).protocol+'//*/*')),request:async({origins})=>{window.prompts=(window.prompts||0)+1;if(!allow)return false;localStorage.grants=JSON.stringify([...new Set([...grants(),...origins])]);return true},getAll:async()=>({origins:grants()}),remove:async({origins})=>{localStorage.grants=JSON.stringify(grants().filter(o=>!origins.includes(o)));return true}}
     window.allow=true
     window.writes=window.reads=window.deletes=0
     for(const [method,counter] of [['get','reads'],['put','writes'],['delete','deletes']]){
