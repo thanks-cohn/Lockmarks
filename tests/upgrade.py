@@ -97,6 +97,29 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     save(ordinary[-1])
     save(private[-1], True)
     check(ordinary, private)
+    cycles=int(os.getenv("VAULT_CYCLES","0"))
+    if cycles:
+        page.click('#closeDrawer')
+        cdp=page.context.new_cdp_session(page)
+        page.evaluate("window.retired=[]")
+        for i in range(cycles):
+            page.evaluate("""()=>{
+              const el=document.querySelector('.leaf.secret')
+              retired.push(new WeakRef(el), new WeakRef(el.__data__))
+              document.querySelector('#unlock').click()
+            }""")
+            expect(page.locator('.leaf')).to_have_count(len(ordinary))
+            assert all(title not in page.content() for title in private)
+            if i%10==9:
+                cdp.send('HeapProfiler.collectGarbage')
+                print('cycles',i+1,'retained',page.evaluate('retired.filter(r=>r.deref()).length'),flush=True)
+            page.click('#unlock')
+            page.fill('#second','SyntheticMigrationVault')
+            page.click('#privateForm button.primary')
+            expect(page.locator('.leaf')).to_have_count(len(ordinary)+len(private),timeout=30000)
+            page.click('#closeDrawer')
+        cdp.send('HeapProfiler.collectGarbage')
+        assert page.evaluate('retired.every(r=>!r.deref())')
     newer_rows = page.evaluate('JSON.parse(localStorage.fixtureBookmarks)')
     active = old
     check(ordinary, private)

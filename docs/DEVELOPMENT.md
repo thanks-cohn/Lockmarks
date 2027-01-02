@@ -378,3 +378,6 @@ E27 verified at 470d18820bacf64a9bc12eef456e68a682a26bcf. src/graph.ts and src/s
 
 ## E29 · P2–P6, partial
 Verified E28 90898c13c48dc68f112399edbcd0f956c390030e. Broadened image discovery and bounded raster support, added conservative tracking-field cleanup on HTTP 400 and session-only failure details. See README for operation. No measured owner improvement yet. Repeat python tests/coverage.py focused-review auto with and without private. Verify installed browser prompts, genuine picture count and offline retention in a permitted profile.
+
+## E30 · P1 import race and qualification
+Parent E29 5652003e4f4846774dea3ffc7ed40349beb157b1 verified. The 500-row automatic fixture exposed cancellation of embedded icon processing on opt-in. Wait for the import before rotating authorization. Keep immediate opt-out. Both focused cancellation tests passed, as did 64 Node tests and Store core simulation. The ordinary run counted 370 pictures, 70 icons and 60 artwork fallbacks out of 500. D6 idle checks passed on this machine. See [testing](TESTING.md) for limitations and [current matrix](../QUALIFICATION.md) for outstanding work.

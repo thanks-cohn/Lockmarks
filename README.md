@@ -1,8 +1,8 @@
 # LockMarks! · Tinker & Co.
-[Current qualification matrix](QUALIFICATION.md) · [Store listing draft](STORE.md)
+[Owner testing and checksums](whats-missing.md) · [Current qualification matrix](QUALIFICATION.md) · [Store listing draft](STORE.md)
 Settings → Bookmark preview images → Automatically recover website pictures opts in one open layer at a time. The first grant covers HTTP and HTTPS websites and CDNs. Keep the dashboard open. Use a synthetic profile first. Requests disclose IP and requested paths. HTTP is unencrypted. The private switch requires unlock. Turn off to abort and retain cached images, clear to delete them and stop automatic recovery, or revoke access for both layers.
 Phase 1.4 WIP · [Current audit and action inventory](docs/PHASE-1.4-AUDIT.md) · [Status](STATUS.md) · [Requirements](docs/LockMarks-Phase-1-Completion.md). Earlier instructions below describe archived versions. Do not run historical builds in this checkout.
-Run npm ci, npm run check, npm run lint and npm test. npm run build writes dist and LockMarks-E29-owner.zip. npm run release writes release and LockMarks-E29-store.zip. Compare each using python tests/package_check.py and STORE=1 python tests/package_check.py respectively. These are unqualified candidates.
+Run npm ci, npm run check, npm run lint and npm test. npm run build writes dist and LockMarks-E30-owner.zip. npm run release writes release and LockMarks-E30-store.zip. Compare each using python tests/package_check.py and STORE=1 python tests/package_check.py respectively. These are unqualified candidates.
 After HTML import or vault restore choose Get preview images or Later. Review sites under Settings → Bookmark preview images. Optional visits disclose IP and page activity. Automatic HTML retrieval requires separate consent. After reopening use All missing. Backups exclude preview images.
 Settings → Bookmark preview images → Scan larger pages raises the HTML scan limit from 512 KB to 2 MB by default when enabled. Choose 513–8,000 decimal KB. Retry with Review sites. Changing the limit does not download anything.
 Preview cards start with local constellation art. Text-only cards in Settings hide visuals. Embedded raster icons from bookmark HTML may appear offline even without site grants. Clearing the layer image cache removes those copies.
@@ -11,7 +11,7 @@ Choose Retry generated cards to revisit every eligible card without a full pictu
 [Optional Drive design and recovery protocol](docs/PHASE-2-DESIGN.md) is a proposal only. The current extension has no live cloud or billing service.
 Use Folder to group by containing folder. History shows saved days or months in the local time zone. Undated items do not match calendar predicates.
 Choose Layout to switch among eight maps. Group by Website, Folder, Tags or History independently. Select a cluster, orbit, sector or pulse to inspect it. In Synapse select a bookmark. Use Back for the overview. Layout and grouping sync locally across open dashboards.
-Settings → Graph → Ambient Motion defaults to Off. Subtle floats 2–5 pixels, Relaxed moves more slowly over 1–3 pixels. Reduced motion takes priority.
+Settings → Graph → Ambient Motion defaults to Off. Subtle floats 2–5 pixels, Relaxed moves more slowly over 1–3 pixels. At 200 leaves and above, only a few decorative lights move in small steps. Reduced motion takes priority.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

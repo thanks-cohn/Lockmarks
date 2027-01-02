@@ -1,8 +1,12 @@
 # LockMarks Phase 1.4 handoff
 
-**Production verdict: PARTIAL — HOLD.** The E25 candidate is available for owner comparison. Source and package commit: [871a337a876c149df14e417b0e422f2c10588da2](https://github.com/thanks-cohn/Lockmarks/commit/871a337a876c149df14e417b0e422f2c10588da2), on `phase-1.4-stabilization-ambient-motion`. E17, E23 and E24 archives remain preserved at their checkpoints. See the [qualification matrix](QUALIFICATION.md), [test commands](docs/TESTING.md) and [Store draft](STORE.md).
+**Production hold.** Compare [E30 owner](LockMarks-E30-owner.zip) and keep [E30 Store](LockMarks-E30-store.zip) separate. [Qualification and limitations](QUALIFICATION.md) · [Evidence](docs/TESTING.md)
 
 ## What passed
+
+- E30 passed 64 Node tests, TypeScript, lint, both focused consent and cancellation simulations, two clean archive reproductions, Store core simulation, four inactive-state checks and dense geometry assertions. Full results and historical failures are in [testing](docs/TESTING.md).
+
+### Historical checkpoints
 
 - E25 passed 59 Node tests, TypeScript, ESLint, both package checks, both focused preview browser fixtures, the privacy canary, cross-dashboard simulation and concurrent cancellation. Two independent clean exports reproduced both E25 ZIPs byte for byte. The exact Store bundle passed simulated 1.3 → 1.4 → 1.3 upgrade and rollback with new edits retained.
 - E23 added review of discovered image hosts after reload, private encryption for the review list, separate skip reasons, bounded editorial discovery and a preview source preference. E24 added structured and responsive discovery. E25 narrowed generated-card retries to unresolved cards. Both E25 focused fixtures verified that failed refreshes preserve all three previously recovered full pictures.
@@ -13,10 +17,10 @@
 
 | Priority | State | Missing work |
 |---|---|---|
-| Owner genuine coverage | **Unverified** | E17 owner's 30 saved, 292 failed and 177 skipped are historical. The 199 approvals were failure reasons and the old skip total was undifferentiated. E25 adds durable review and skip categories. On a representative retained collection, rerun with explicit first-party and image-host approval. Record genuine website pictures separately from icons, artwork and webpage captures. The synthetic fixture recovered 370 genuine pictures of 470 eligible (78.7%) plus 70 icons. The 80% genuine target has not been demonstrated. |
-| Authentic source breadth | **Partial** | Site metadata, direct supported raster images and bounded editorial markup work. Some HTTP denials, hidden redirects, unsupported formats, oversized images and unavailable publisher content still prevent retrieval. No screenshot workflow or manual image-selection UI was implemented. There is no safe, qualified background capture workflow in the current permission model. Declared ad and tracking heuristics are imperfect. |
-| Ambient motion and frames | **Failed budget** | The two 60-second samples showed Off/Subtle/Relaxed at 1.31/157.48/148.87% of one core for 500 rows and 2.88/149.92/181.95% for 1,000 rows. Enabled modes exceed the five-percentage-point budget. Off remains default. The five-trial 500-record diagnostic still recorded a 333.3 ms frame. Isolate render and paint costs, implement a bounded repair and rerun the same-fixture comparators. |
-| Full graph and lifetime gates | **Partial** | Repeat all layouts and groupings across all mandated edge fixtures. Measure the appendix's per-layout comparisons, CPU and memory on comparable low-end hardware. Complete the 60-second inactive-state checks and 100 real lock/unlock lifecycle cycles. Keep raw outliers and attribute stalls with traces. |
+| Owner genuine coverage | **Unverified** | No owner collection was provided. E17 reported 30 saved, 292 failed, 177 skipped and 199 approvals. The later run had 55 saved, 288 failed, 156 skipped and 206 approvals. Saved may include icons. The 25 HTTP 400, 26 missing metadata and five format errors cannot be individually attributed from totals. |
+| Authentic sources | **Partial** | Automatic HTTP(S) and CDN consent is per layer. Inspected redirects are followed. Chrome opaque redirects, client-rendered pages, login walls, unsafe links, unsupported images and resource ceilings still limit recovery. No live screenshot capture. Inspect the individual reasons in Settings. |
+| Ambient motion and frames | **Partial** | Dense graphs now move up to eight markers in small steps instead of repainting the whole graph. Full comparative frame budgets remain open. Off remains default. |
+| Graph and lifetime | **Partial** | Verify installed drag, keyboard, narrow view, clipping, filters, lock during transitions, memory and 100 lifecycle cycles under real extension suspension. Run the low-end hardware comparisons. |
 | Installed Chrome | **Blocked here** | Managed Chromium rejected unpacked extensions. On a permitted unsynced Chrome profile, run the exact Store ZIP offline and online as required. Verify native bookmark identity/order, toolbar and context-menu capture, worker suspension, privacy canaries and access scopes, permission denial and revocation, real offline restart and cache persistence, vault backup and restore, same-identity upgrade and safe rollback. Simulations remain separate. |
 | Transfers and recovery | **Partial** | Node and packaged UI cover core behavior and representative failures. Complete the full installed transfer fault-boundary matrix and confirm recovery in a fresh offline Chrome profile. Preserve edits created after upgrade when rehearsing rollback. |
 | Chrome Store materials | **Owner inputs pending** | Confirm public privacy policy URL, support contact, distribution choices and listing details. Capture installed synthetic screenshots and prepare approved promotional assets. Store qualification remains on hold. |
@@ -24,13 +28,14 @@
 
 ## Owner comparison steps
 
-1. Back up the private vault and test in a permitted disposable Chrome profile. Extract `LockMarks-dev-1.4.zip` and load its manifest directory through Chrome's **Load unpacked**.
-2. In **Settings → Bookmark preview images**, select **Prefer website images** and **Retry generated cards**, then **Review sites**. Approve the intended HTTPS destinations. Review and approve additional image hosts separately. You can defer host review and return after reload.
-3. Use the same input collection where practicable. Record **Website pictures**, **Webpage thumbnails**, **Favicons**, **Generated artwork fallback**, and each skip category. Record a second observation after an offline restart. Share aggregate counts and clearly separate E17 and E25 results.
+1. Export and verify an encrypted backup. Keep the old installation intact. In a permitted disposable unsynced Chrome profile, extract the owner ZIP, then choose Developer mode and Load unpacked in chrome://extensions. Select the directory containing manifest.json. Keep real private data out of diagnostic screenshots and logs.
+2. Start with a synthetic collection. In Settings → Bookmark preview images choose Prefer website images, turn off text-only, then enable automatic recovery for Layer 1. Approve HTTP and HTTPS only if comfortable contacting those destinations. Keep the dashboard open. No CDN approval should follow. Unlock private separately and repeat with synthetic private records. Lock during an attempt and verify private details disappear.
+3. Repeat on the same authorized collection. Note the total, website pictures, icons, artwork, policy exclusions and individual reasons. Exclusions and failures overlap the artwork or icon groups. Divide genuine pictures by the full total. For 499 bookmarks, 400 genuine pictures reach 80%. Report only aggregates. Try larger page scanning and Retry generated cards, then log both observations.
+4. Switch off mid-run. Verify requests stop and cached images survive an offline restart. Re-enable with the existing grant and check no second prompt appears. Test the separate Clear and Revoke controls last. Clearing deletes thumbnails. Revoking applies to both layers. Avoid uninstalling an existing extension to roll back. Restore a verified encrypted backup into a separate installation and compare records before retiring anything.
 
 ## Package checksums
 
 ```
-d2b4ff8fc5b34e6f8cceeae50d5c7607a28ca548044b773ef3a804f45b30dfca  LockMarks-dev-1.4.zip
-a1baa3ceccc1269503ee81f03ef144b3d0028c2f89584dbaee7430a8055cb154  LockMarks-1.4.0-Chrome-Store.zip
+947875db2bc41832a88f5a2ba3c219e1c32d7fce46db0adc90f781389a3521f0  LockMarks-E30-owner.zip
+04351de75af64f83154196d2134cf7ca9ddbd6ff1f314343d95e314c1b6b93a2  LockMarks-E30-store.zip
 ```

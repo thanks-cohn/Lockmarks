@@ -1,5 +1,37 @@
 # LockMarks Phase 1.4 qualification
 
+**Production hold.** Current owner and Store packages, hashes, installation and rollback guidance are in [whats-missing.md](whats-missing.md) and [README](README.md). Historical E17–E26 results below remain tied to their own archives. All current browser tests used extracted files, simulated Chrome APIs and synthetic records. None establish installed Chrome behavior.
+
+## E30 · Current engineering qualification
+
+| Requirement | Evidence | Disposition |
+|---|---|---|
+| A baseline, inventory and preservation | Recovered E26 from the named remote branch. Earlier ZIPs retained. See [audit](docs/PHASE-1.4-AUDIT.md). | Pass for source recovery |
+| B offline architecture, Free/Plus | Separate builds. No tier, billing, vault format or cloud runtime change. Store simulation exercises Free. | Pass in code, installed behavior open |
+| P0 owner evidence | E17 saved 30/499 (6.0%). Later 55/499 (11.0%). Saved includes possible icons. Neither measures genuine coverage. Approval counts overlap failures. | Owner comparison pending |
+| P1 receipt and import | Both layer receipts tested. Enabling during import now waits for local icon writes. Opt-out still aborts immediately. | Simulated |
+| P2 selection | Prefer cached pictures. OG/Twitter, structured, responsive, editorial, poster and direct rasters. Six scored body candidates. Validated GIF and AVIF headers added. No scripts, proxy or automatic screenshot capture. | Partial. Complex pages and opaque redirects remain |
+| P3 consent and queue | Per-layer opt-in, shared browser grant, four slots, origin locks, revision and session checks, retry and resume. Separate clear and revoke. Focused tests aborted held requests and reused grants. | Installed permission UX, background lifecycle and multi-window races open |
+| P4 counts and reasons | Full denominator. See [test evidence](docs/TESTING.md). Titles and failure reasons stay local in the open session. Artwork count excludes icons. | Real 80% minimum unverified |
+| P5 scanning | Default 512 KB, optional 513–8,000 KB. Bounded worker and size tests. | Passed synthetic boundaries |
+| P6 card display | Immediate generated card and cached replacement, artwork-only and text-only preferences. | Installed offline restart open |
+| C graph, search, grouping | Node covers eight layouts × four groupings with empty, singleton, skewed, mixed-layer, repeated paths and multitag records. Added 500 dense identities at two aspect ratios. Browser tested all 32 on 36 rows. | Partial. Coordinate checks cannot prove visual fit, input or accessibility across devices |
+| D1 installed offline | Administrator disallows unpacked extension loading. | Blocked. Test toolbar, native hierarchy, context menu, worker sleep and offline restart on a permitted test installation |
+| D2 privacy | Independent password tests, stale writes, layer-specific encrypted image storage, lifecycle sampling. | Partial. Installed canary, accessibility and storage inspection pending |
+| D3 transfers | Automated failure, restart, source-change, reverse-transfer, conflict and capacity tests. | Partial. Complete native crash boundaries including Chrome check/remove race |
+| D4 vault migration | Encrypted backup, wrong key, tamper, replacement, rotation and recovery tests. 100 lock cycles and 1.3 rollback rehearsal in simulation. | Same-identity installed rollback and fresh offline restoration pending |
+| D5 network | Optional HTTP and HTTPS only. Contact requires approval. Redirect target checked before request. Tracking-field HTTP 400 retry preserves content encoding. | Verify actual domains, denial, browser revocation, login walls and 499-row results |
+| D6 idle | Same graph implementation in E29 measured over 60 seconds per state, 500 and 1,000 rows. Largest increase 3.03 percentage points. | Passed this simulation under concurrent load. Low-end target unverified |
+| D6 active | Prior 200 ms outliers remain unresolved. Dense motion uses stepped marker updates. | Hold for controlled per-layout FPS, gesture, memory and latency comparisons |
+| E1 package | Root manifest, permissions, CSP, CRC, icons, worker, licenses and developer UI separation checked. | Passed archive checks |
+| E2 reproduction | Two separate clean staged exports, each installed from lockfile and built both ZIPs. Both hashes matched twice. | Passed |
+| E3 installed Store | Managed Chromium cannot install this package. | Blocked |
+| E4 listing | [Store draft](STORE.md) covers optional broad access and disclosures. | Owner contact, privacy policy URL, distribution details and approved assets pending |
+| E5 delivery | Separate ZIPs and hashes. No merge, upload to Store, deployment, billing or publication. | Engineering candidate only |
+| Appendix 7–8 | [Drive design](docs/PHASE-2-DESIGN.md) and [capability inventory](docs/PHASE-1.4-AUDIT.md) retained. | Design only |
+
+## Historical qualification
+
 **Verdict: PARTIAL — HOLD.** Package evidence below applies to E17 (`5bc7a151bef1e7c1bd02861f1653b960fe03321a`). See the [original requirements](docs/LockMarks-Phase-1-Completion.md) and [audit](docs/PHASE-1.4-AUDIT.md).
 
 | Gate | Result and evidence | Remaining acceptance |

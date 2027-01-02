@@ -440,3 +440,23 @@ Chromium 156 simulation. Motion and views passed (32 combinations) during develo
 Node 24, Chromium 156, npm test 63 passed, tsc and lint clean. python tests/coverage.py focused-review auto and private variant passed. The original harness used a CSP-blocked eval predicate. Replaced it with direct Playwright evaluation without changing CSP. Both simulations aborted a held download on opt-out, reused one grant, recovered three of five pictures including a CDN, reported one metadata miss, excluded localhost, then retained cached pictures through disable and revoke. No owner data was available. Both package checks passed.
 f476315938c564a96563229de627ce98722a8995f1f600b8a3bdda4e5eb55b00  LockMarks-E29-owner.zip
 8501965d2f91c86c005daf86f5d77fa54b260fb3382c91cca8470dc8f703d59b  LockMarks-E29-store.zip
+
+## E30 · Automatic import ordering and D6 diagnostics
+
+Node 24.22.3 and managed Chromium 156.0.8078.79, Linux. All browser results below are extracted-package simulations with synthetic bookmarks, no installed Chrome qualification.
+
+- E29 ordinary 500 failed. Starting the network queue interrupted local import, leaving 34 of 70 icons. E30 awaits local completion before enabling automatic mode. Disabling still cancels immediately.
+- npm run check, npm run lint, npm test exited 0. 64 passed, 0 skipped or failed. tests/charts.test.mjs checks dense sets across all 32 combinations at 390/844 and 1366/768 aspects. This verifies finite geometry, unique IDs and layer membership, not visual overlap.
+- STORE=1 python tests/ui.py passed E30 core. python tests/upgrade.py passed on E29. VAULT_CYCLES=100 python tests/upgrade.py passed on an intermediate E28 Store build f83a1a31095939e85c7165957d343b57691df74ab8a8bd65f91cfd77ffcac639 with unchanged vault code. The fixture repeatedly unlocked the real encrypted test payload and relocked it via the UI, checked title absence on lock and sampled retired private nodes and bound data via weak references. After forced GC every ten cycles all samples were gone. Reverting the served bundle to 1.3 preserved newer native and vault records.
+- Two clean staged exports via git checkout-index and separate npm ci installs produced the same hashes with npm run build and npm run release. python tests/package_check.py and STORE=1 python tests/package_check.py each passed on both. Each ZIP has nine root files. Store excludes the developer tier selector.
+- E29 graph code unchanged in E30. LOCKMARKS_PERF_SIZE=500 python tests/graph_ui.py idle-cpu and the 1000 variant passed. Renderer CPU normalized to one core. Concurrent cloud activity and multiple independent browser processes limit comparability. The 750 ms intermediate failed (500 Subtle +8.55, Relaxed +10.29). After limiting updates to once every three seconds the largest delta across the four enabled measurements was +3.03. Off remains the default.
+
+| Rows | Off | Subtle | Relaxed |
+|---:|---:|---:|---:|
+| 500 | 2.05% over 60.04 s | 1.55% over 60.08 s | 2.31% over 60.14 s |
+| 1000 | 1.75% over 60.05 s | 4.78% over 60.30 s | 3.45% over 60.08 s |
+
+947875db2bc41832a88f5a2ba3c219e1c32d7fce46db0adc90f781389a3521f0  LockMarks-E30-owner.zip
+04351de75af64f83154196d2134cf7ca9ddbd6ff1f314343d95e314c1b6b93a2  LockMarks-E30-store.zip
+
+E30 python tests/coverage.py focused-review auto and private variant exited 0. python tests/graph_ui.py inactive STATE exited 0 for Off, hidden, reduced and locked. Each 60-second sample after settling saw zero observed DOM mutations, animation frame requests and dense motion timer ticks. Hidden uses a simulated document visibility event. The E30 ordinary automatic run counted 370 website pictures (74% of all 500), 70 icons and 60 artwork-only fallbacks. The 30 policy exclusions are included in the 60. The 70 missing-metadata attempts include 40 records with imported icons. This fixture provides exactly 370 genuine pictures. It cannot validate 80% real recovery.

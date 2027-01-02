@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E30 · [Current qualification](QUALIFICATION.md) · [Owner test and hashes](whats-missing.md). Production hold. Run npm ci, npm run check, npm run lint, npm test, npm run build and npm run release. Resume with python tests/coverage.py auto and the private variant. Older handoffs follow.
 E26 handoff · See [what remains](whats-missing.md). E25 packages are reproducible and remain on production hold.
 E25 · Review only origins relevant to generated-card retries. Existing genuine pictures remain cached after refresh failures. Production hold remains.
 E24 · Responsive editorial candidates and bounded structured graph discovery. Both candidate archives pass package checks. Real-library comparison pending.

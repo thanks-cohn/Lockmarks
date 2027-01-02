@@ -62,3 +62,38 @@ test("nested order, weighted branches, bounded neighbors, undated orbit and puls
   const pulse = get("Pulsar").hubs[0];
   assert.equal(get("Pulsar", pulse.id).leaves.length, pulse.members.length);
 });
+
+test("all 32 views preserve dense identities and stay finite across narrow and desktop aspect ratios", () => {
+  const dense = points
+    .slice(0, 500)
+    .map((p, i) => ({
+      ...p,
+      url: "https://site-" + i + ".example.org/",
+      tags: ["shared", "tag-" + i, "extra-" + (i % 7)],
+      parent: "parent-" + i,
+      folderIds: ["root", "parent-" + i],
+      title: i % 3 ? "Repeated" : "日本語 " + i,
+    }));
+  for (const mode of ["Website", "Tags", "History", "Folder"])
+    for (const layout of layouts)
+      for (const aspect of [390 / 844, 1366 / 768]) {
+        const { hubs, leaves } =
+          layout === "Free Map"
+            ? arrange(dense, mode, false, aspect)
+            : chartFor(membership(dense, mode, false), {
+                layout,
+                mode,
+                aspect,
+              });
+        assert.deepEqual(
+          leaves.map((l) => key(l.point)).sort(),
+          dense.map(key).sort(),
+          layout + " " + mode,
+        );
+        assert.equal(hubs.length, new Set(hubs.map((h) => h.id)).size);
+        for (const item of [...hubs, ...leaves])
+          assert(Number.isFinite(item.x + item.y));
+        for (const h of hubs)
+          assert(h.members.every((p) => p.private === h.private));
+      }
+});

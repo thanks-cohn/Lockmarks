@@ -919,9 +919,11 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       const toggle = $("auto" + l)!;
       toggle.onchange = async () => {
         const enabled = toggle.checked;
-        q.cancel();
-        notify(l);
-        const guard = q.guard();
+        if (!enabled) {
+          q.cancel();
+          notify(l);
+        }
+        let guard = q.guard();
         toggle.disabled = true;
         try {
           if (
@@ -931,6 +933,15 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
           ) {
             q.report("Browser permission declined.");
             return;
+          }
+          if (enabled) {
+            // Don't invalidate the import's local icon writes while enabling
+            // publisher access. Opt-out, unlike opt-in, must abort immediately.
+            await q.importing;
+            guard();
+            q.cancel();
+            notify(l);
+            guard = q.guard();
           }
           await cache.automatic(l, enabled, enabled ? guard : () => {});
           guard();

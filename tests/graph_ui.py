@@ -27,6 +27,39 @@ def run(p,base,browser):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'inactive' in sys.argv:
+        state=sys.argv[-1]
+        assert state in ('Off','hidden','reduced','locked')
+        p.add_init_script('''{
+          const start=window.setInterval
+          window.motionTicks=0
+          window.setInterval=(fn,ms,...args)=>start(ms===3000?()=>{motionTicks++;fn(...args)}:fn,ms,...args)
+        }''')
+        load(collection(500))
+        if state!='Off':
+            click('settings')
+            p.select_option('#ambient','Subtle')
+            click('closeDrawer')
+            expect(p.locator('.ambient-light')).to_have_count(8)
+        if state=='reduced':p.emulate_media(reduced_motion='reduce')
+        if state=='hidden':p.evaluate("Object.defineProperty(document,'hidden',{value:true});document.dispatchEvent(new Event('visibilitychange'))")
+        if state=='locked':click('lock')
+        expect(p.locator('.ambient-light')).to_have_count(0)
+        p.wait_for_timeout(1300)
+        sample=p.evaluate('''async()=>{
+            let changes=0,frames=0
+            const observe=new MutationObserver(a=>changes+=a.length)
+            observe.observe(document.querySelector('#map')||document.body,{subtree:true,attributes:true,childList:true})
+            const raf=window.requestAnimationFrame
+            window.requestAnimationFrame=f=>{frames++;return raf(f)}
+            window.motionTicks=0
+            await new Promise(resolve=>setTimeout(resolve,60000))
+            observe.disconnect()
+            return {changes,frames,ticks:window.motionTicks}
+        }''')
+        print(state,sample)
+        assert sample==dict(changes=0,frames=0,ticks=0)
+        return
     if 'dense-motion' in sys.argv:
         load(collection(500))
         click('settings')

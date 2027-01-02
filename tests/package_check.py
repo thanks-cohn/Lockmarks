@@ -5,7 +5,7 @@ import hashlib,json,zipfile
 def extract(directory):
     store=os.getenv("STORE")=="1"
     output=Path("release" if store else "dist")
-    path=Path("LockMarks-E29-store.zip" if store else "LockMarks-E29-owner.zip")
+    path=Path("LockMarks-E30-store.zip" if store else "LockMarks-E30-owner.zip")
     print(path,hashlib.sha256(path.read_bytes()).hexdigest(),flush=True)
     with zipfile.ZipFile(path) as z:
         files={'manifest.json','page.html','popup.html','style.css','icon.png','ui.js','worker.js','scanner.js','THIRD-PARTY.txt'}
