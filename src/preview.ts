@@ -1,3 +1,4 @@
+import { placementSettings, movable } from "./placement.ts";
 import { thumbnail, detach } from "./images.ts";
 import { host, title, type Point } from "./layout.ts";
 export const prefs = () => ({
@@ -13,6 +14,7 @@ export function preferences(container: HTMLElement, apply: () => void) {
   );
   const mode = container.querySelector<HTMLSelectElement>("#cardMode")!,
     parents = container.querySelector<HTMLInputElement>("#parents")!;
+  placementSettings(container);
   mode.value = prefs().hover ? "hover" : "click";
   parents.checked = prefs().parents;
   mode.onchange = () => {
@@ -39,6 +41,10 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     pinned = false,
     origin: SVGElement | undefined,
     restoring = false;
+  const positioner = movable(box, () => {
+    pinned = true;
+    cancel();
+  });
   function cancel() {
     clearTimeout(pending);
     clearTimeout(exit);
@@ -48,6 +54,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     hint.hidden = true;
     hint.replaceChildren();
     box.hidden = true;
+    positioner.cancel();
     detach();
     box.replaceChildren();
     pinned = false;
@@ -63,7 +70,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     cancel();
     hint.hidden = true;
     hint.replaceChildren();
-    if (!pinned)
+    if (!pinned && !positioner.busy())
       exit = window.setTimeout(() => {
         if (!box.matches(":hover,:focus-within")) clear();
       }, 390);
@@ -131,6 +138,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     thumbnail(p, box);
     const r = node.getBoundingClientRect();
     box.classList.toggle("upper", r.top > innerHeight * 0.55);
+    positioner.attach(header);
     if (keyboard) button.focus({ preventScroll: true });
   }
   function enter(p: Point, node: SVGElement) {
@@ -161,6 +169,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     dispose() {
       clear();
       hint.remove();
+      positioner.dispose();
     },
   };
 }

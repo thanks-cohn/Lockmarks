@@ -24,6 +24,50 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'placement' in sys.argv:
+        leaf=p.locator('[data-key="chrome:2"]')
+        def pin():
+            leaf.press('Enter')
+            expect(card).to_be_visible()
+        def rect():
+            p.wait_for_timeout(95)
+            b=card.bounding_box()
+            right=p.locator('#drawer').bounding_box()
+            assert b and b['x']>=0 and b['y']>=0 and b['x']+b['width']<=(right['x'] if right else p.viewport_size['width'])+1 and b['y']+b['height']<=p.viewport_size['height'],b
+            return [round(b['x']),round(b['y'])]
+        pin();orig=rect()
+        cam=p.locator('.world').get_attribute('style')
+        click('settings');expect(p.locator('#placement')).to_have_value('Auto')
+        choices=p.locator('#placement option').all_text_contents()[1:10]
+        positions=[]
+        for value in choices:
+            p.select_option('#placement',value)
+            positions.append(rect())
+        assert len(set(x for x,y in positions))==3 and len(set(y for x,y in positions))==3 and len(set(map(tuple,positions)))==9
+        shot('anchors');click('resetPlacement');click('closeDrawer')
+        assert rect()==orig
+        handle=p.locator('#grip')
+        def drag(dx,dy):
+            b=handle.bounding_box();x=b['x']+8;y=b['y']+9
+            p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+dx,y+dy,steps=5);p.mouse.up()
+        drag(2,1);assert p.evaluate('localStorage.getItem("previewPlacement")') is None
+        drag(135,-155);moved=rect();assert moved!=orig
+        assert p.locator('.world').get_attribute('style')==cam
+        handle.press('ArrowLeft');assert rect()[0]==moved[0]-12
+        saved=rect();shot('custom')
+        enter();pin();assert rect()==saved
+        p.set_viewport_size({'width':390,'height':700});rect()
+        p.locator('[id="+"]').click();rect();shot('placement-narrow')
+        p.set_viewport_size({'width':1366,'height':768});rect()
+        drag(-2000,2000);rect()
+        handle.press('Home');assert rect()==orig
+        p.evaluate("localStorage.previewPlacement='{broken'")
+        enter();pin();assert rect()==orig
+        click('settings');rect();click('closeDrawer')
+        click('lock');expect(p.locator('#p')).to_be_visible();expect(card).to_have_count(0)
+        assert not p.evaluate('hits.length')
+        print('PASS Auto, nine anchors, threshold, drag, keyboard, reload, narrow, reset, invalid and lock')
+        return
     if 'edges' in sys.argv:
         from geometry import names
         p.evaluate("""()=>localStorage.rows=JSON.stringify(['a','b','c'].map((title,i)=>({id:String(i+2),index:i,parentId:'1',title,dateAdded:1700000000000,url:'https://www.'+(i===2?'x'.repeat(60)+'.'+'y'.repeat(60):'atlas')+'.example.org/'+i})))""")

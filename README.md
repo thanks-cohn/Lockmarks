@@ -7,6 +7,8 @@ Use Node 24, npm, zip, unzip and Python with Playwright and /usr/bin/chromium. R
 
 Use Filters in either search. Try `folder:"Field notes" -title:old`, `tag:music tag:guitar`, `website:example.org` or `date:last7days layer:1`. Saved dates use local days. From and Through are inclusive. Arrow keys and Enter choose a suggestion. Enter again submits the drawer. All resets filters. Both tiers have the same controls.
 
+Settings → Graph previews → Preview position offers Auto, nine anchors and Custom. Drag the grip or focus it and use arrows (Shift for larger steps). Home or Reset position restores Auto. Only the dashboard card moves.
+
 ## Historical 1.2 handoff
 
 [Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)

@@ -170,3 +170,10 @@ Prior verified tip [8da5dab515612a9aa2a7374a459a30b02e5a7010](https://github.com
 A3/A4. The prior search reframed and expanded the graph. Keep coordinates and folds, count collapsed matches, reorder within SVG layers and remove faded hit targets. First dense run expected 500 while only 456 intersected after opening the drawer. Fit before matched captures and compare every visible rectangle independently. Next position dashboard previews.
 
 PASS check, lint, build, python tests/management.py edges and python tests/graph_ui.py dense exit 0. Verified corners, partial and invisible boundaries, controls, 500 paired hosts, overlap clicks and clear. Installed BLOCKED.
+
+## D05 · WIP dashboard preview placement
+Prior verified tip [d8cd7a90a303ed15005c9d7a574d5f3651bdc7c3](https://github.com/thanks-cohn/Lockmarks/commit/d8cd7a90a303ed15005c9d7a574d5f3651bdc7c3).
+
+A2/R5. placement.ts handles only the dashboard card. Use remaining travel fractions so viewport changes do not overwrite custom placement. A dedicated grip separates movement from Open. Inspected desktop, drawer and narrow screenshots. Next test stale sessions.
+
+PASS node --test tests/placement.test.mjs 1/1, check, lint, build and python tests/management.py placement exit 0. Auto, nine anchors, drag, keyboard, bounds, reload, corrupt values, reset and lock. Installed BLOCKED.

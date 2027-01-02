@@ -925,3 +925,27 @@ body:has(.searchbar .tokens:not(:empty)) .caption {
 .leaf.picked .outer {
   display: block;
 }
+#preview,
+#preview.upper {
+  transform: none;
+  bottom: auto;
+}
+#preview header {
+  align-items: flex-start;
+  gap: 5px;
+}
+#preview header b {
+  min-width: 0;
+  flex: 1;
+}
+#preview #grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  padding: 2px 6px;
+  font-size: 19px;
+  color: #647770;
+}
+#preview #grip:active {
+  cursor: grabbing;
+}

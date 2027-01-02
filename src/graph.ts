@@ -730,6 +730,7 @@ export function graph(
   return {
     preferencesChanged,
     dismiss: preview.clear,
+    drawer: preview.interrupt,
     resize,
     search,
     command,

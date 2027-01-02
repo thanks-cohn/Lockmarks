@@ -570,7 +570,8 @@ async function home() {
     opener = id;
     drawer.hidden = false;
     nav.classList.remove("visible");
-    controller?.dismiss();
+    if (innerWidth > 760) controller?.drawer();
+    else controller?.dismiss();
     controller?.resize();
     $("closeDrawer").focus();
   }
