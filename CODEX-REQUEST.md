@@ -63,7 +63,14 @@ Extend the previous unified search addendum; all prior operators remain supporte
 - has:tag, has:folder, is:untagged, is:unfiled only where metadata semantics are reliable; document missing vs unknown folder metadata and do not misclassify unknown as unfiled. Reject unsupported recognized values clearly. Support minus prefix on every supported operator and optionally plain terms with documented semantics. Quoted values and escaped quotes must parse predictably; ordinary hyphenated words and URLs remain literal. No arbitrary regex. AND all positive clauses and extra terms, exclude negative matches. No hidden OR semantics.
 - Add discoverable compact search help with copyable examples, active removable filter chips, authorized autocomplete, and clear-all. History and Layer controls must remain responsive without overcrowding drawer. Do not introduce new permissions, remote indexing, search history, cloud services or dependencies without necessity.
 - Add tests for date precision, local timezone/DST, leap days, inclusive boundaries, unknown dates, relative presets, invalid/reversed ranges, repeated filters, negation, mixed operators, has/is, layer authorization including typed layer:2 while locked, relock during suggestions, downgrade and 500/1000-record responsiveness. Ensure all graph/drawer actions still use authorized filtered scope. Update documentation and screenshots; both previous Phase 1.3 tasks and this expansion are mandatory.
-- Future ideas (not implementation scope): named saved searches/smart collections, duplicate discovery, graph relationship exploration and optional local search ranking. Do not begin these or Phase 2 without explicit approval.
+## Phase 1.3 required graph search highlighting
+
+Use the shared search engine's current authorized matches for every valid graph query, including pills, combined operators and exclusions. Keep the drawer independent. Its Enter search filters the list only.
+
+- Keep the authorized graph in place. Fade nonmatching nodes, labels and edges to pale versions of their original hues (start around 20% opacity). Draw matched nodes last, in full color with a contrasting outline. Prioritize their labels and hit targets over faded neighbors. Emphasize paths to their group hubs without highlighting unrelated siblings. Keep the search bar and active menus above the graph.
+- Foreground means paint and pointer priority. Preserve coordinates, sizes, camera, collapse state and saved layouts. Mark collapsed groups with the authorized match count. Expanding shows the same highlighting. Never persist emphasis as a layout edit.
+- Only matching eligible records count toward filtered selection and bulk actions. Revalidate before execution. Zero matches fades the entire authorized graph and shows a compact empty state. Invalid or locked queries clear stale highlights and disable filtered actions. Unauthorized records must disappear completely, including edges, labels and hit targets.
+- Clearing restores normal styling immediately. Ignore stale asynchronous results. Test overlapping nodes, mixed groups, rapid typing, drawer independence, relock, downgrade, zero hits and reset with 500 and 1,000 records. Capture before, during and after screenshots. Confirm stable coordinates and measure interaction latency.
 
 ## Phase 1.3 privacy acceptance criteria
 
@@ -77,9 +84,25 @@ Design for everyday privacy on a shared computer. Explain both locks in Settings
 
 Use synthetic bookmarks to test prompt removal, direct invocation of locked actions, incorrect passwords, Password 1 alone, private relock, full lock during pending work and reopening after restart. Verify that removing the prompt reveals no bookmarks and that stale actions neither disclose nor modify data. Record results separately for simulated and installed Chrome. These checks are part of the Phase 1.3 completion gate.
 
-## Approved next-phase roadmap and permanent storage architecture direction
+## Required next-phase implementation and portability
 
-Owner approves Smart Collections, Relationship Discovery, Duplicate Discovery, Graph Workspaces, Timeline Exploration, Encrypted Cloud Portability and Command Palette for the next Codex implementation request after Phase 1.3 qualification. Record as approved roadmap, not permission to prematurely begin Phase 2 or alter the current release. At next phase kickoff create a dedicated branch from qualified Phase 1.3 and a scoped request with incremental gates.
+After Phase 1.3 qualification and explicit kickoff, branch from the qualified checkpoint and carry all eleven requirements below into the implementation request. Each is a delivery gate for that phase. Keep Phase 1.3 local and preserve its existing scope.
+
+| Capability | Required durable behavior |
+| --- | --- |
+| Smart Collections | Save names and dynamic queries. Recompute results against authorized records on each device using the same graph highlighting. |
+| Relationship Discovery | Restore chosen relationship types, filters and display settings. Recompute links locally. |
+| Duplicate Discovery | Propagate confirmed merges and organization edits, preserving retained tags, folders and reviewed deletions. Never auto-merge candidates. |
+| Graph Workspaces | Create, rename, switch and restore named layouts with grouping, camera and collapse state. |
+| Manual node positioning | Drag, resize, pin and reset individual nodes per workspace. Preserve edits across regrouping, search, restarts and viewport changes. |
+| Timeline Exploration | Preserve original bookmark creation dates and unknown values across transfers and restores. |
+| Command Palette | Restore user preferences and shortcuts. Resolve conflicts on the destination device and exclude command history. |
+| Bookmark hierarchy | Preserve nested folders, parent relationships, sibling order and moves using stable IDs. Reject cycles and handle missing parents explicitly. |
+| Tags | Preserve names, assignments and colors across renames and merges. Keep private assignments protected. |
+| Layer 2 | Restore encrypted private bookmarks and associated metadata. Require independent vault unlock on the destination. |
+| Settings | Restore portable workspace preferences including preview placement. Keep permissions, credentials, entitlements and session state device-local. |
+
+For each row, test local restart without an account and opt-in Plus AppData sync from device A to a clean device B, then edit on B and verify on A. Include offline conflicts, interrupted writes and repeat imports without duplication. Preserve both versions on unresolved conflicts. Use synthetic data and document per-row evidence, implementation files, migrations and recovery steps. Mark untested live sync as unverified. No simulated pass substitutes for a real cross-device test.
 
 Permanent architecture: local-first by default, optional Plus Google Drive AppData portability (not public Drive folders). No Google account required for local use. Design every new persistent workspace feature against a versioned storage abstraction with local and future AppData adapters, portable stable IDs and explicit schema migrations. Do not add OAuth permissions, production payment changes or deploy cloud integration during Phase 1.3. Keep current implementation compatible; document adapter boundaries and migration plan rather than unnecessary refactoring.
 
