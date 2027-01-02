@@ -351,3 +351,7 @@ E20 remote baseline a5438fa1b619785aa4340a8b9ccdfc1f8ccec682. Use process CPU an
 ## E22 · Rehearse upgrade and rollback
 
 E21 baseline fd0cfe3b97499c13371412cd6ebad997fae6126f. Serve the archived 1.3 and Store 1.4 bundles at the same simulated origin. Verify private authorization and native identities, then return to 1.3 with edits made on 1.4. Initiation and abort counters in the image harness survive the page lock reload as test-only state.
+
+## E23 · Owner preview recovery amendment
+
+Previous verified E22 SHA 5c36a9b9d9f9a94a50ffe6bb350a2ef2cd328664. E18–E22 reproduced the E17 runtime. E23 stores discovered hosts and opaque identities in the existing revision-guarded consent state. Private review is encrypted. Body discovery accepts bounded editorial candidates and omits obvious ads and tracking assets. URL policy, permission checks, session checks and storage constraints still apply.

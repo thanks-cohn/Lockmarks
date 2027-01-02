@@ -7,6 +7,8 @@ from package_check import extract
 historical='baseline' in sys.argv
 private='private' in sys.argv
 layer='1' if private else '0'
+focused='focused-review' in sys.argv
+fixture_ids=[0,120,440,441,470] if focused else list(range(500))
 
 def test(p,base):
     p.set_default_timeout(30000)
@@ -16,7 +18,7 @@ def test(p,base):
         p.fill('#p','fixture-only')
         if p.locator('#again').count(): p.fill('#again','fixture-only')
         p.locator('button.primary').click()
-        expect(p.locator('#bookmarks')).to_be_visible()
+        expect(p.locator('#bookmarks')).to_be_visible(timeout=30000)
         if private:
             if first:
                 p.click('#settings');p.select_option('#tier','plus')
@@ -25,26 +27,26 @@ def test(p,base):
             p.fill('#second','private-fixture')
             if p.locator('#repeat').count():p.fill('#repeat','private-fixture')
             p.click('#privateForm button.primary')
-            expect(p.locator('.vaultline')).to_be_visible()
+            expect(p.locator('.vaultline')).to_be_visible(timeout=30000)
             if not first:p.click('#closeDrawer')
     login(True)
     if not private:p.click('#bookmarks')
     p.click('#manage')
     if private:p.fill('#privatePath','Field notes')
     else:p.select_option('#destination','1')
-    html=p.evaluate('''()=>Array.from({length:500},(_,i)=>
+    html=p.evaluate('''ids=>ids.map(i=>
     '<a href="'+(i>=470?'http':'https')+'://atlas.example.org/'+i+(i>=280&&i<330?'.png':'')+'"'+
-    (i>=370&&i<410?' ICON="'+picture(i,32).toDataURL()+'"':'')+'>Record '+i+'</a>').join('')''')
+    (i>=370&&i<410?' ICON="'+picture(i,32).toDataURL()+'"':'')+'>Record '+i+'</a>').join('')''',fixture_ids)
     p.set_input_files('#importFile',dict(name='fixture.html',mimeType='text/html',buffer=html.encode()))
     p.click('#importPrivate' if private else '#import')
-    expect(p.locator('.leaf')).to_have_count(500,timeout=90000)
+    expect(p.locator('.leaf')).to_have_count(len(fixture_ids),timeout=90000)
     print('receipt',p.get_by_text('Get preview images',exact=True).count(),flush=True)
     assert not p.evaluate('hits.length')
     if 'offline' in sys.argv:
         p.wait_for_timeout(5000)
         assert not p.evaluate("hits.length")
         login()
-        expect(p.locator('.leaf')).to_have_count(500)
+        expect(p.locator('.leaf')).to_have_count(len(fixture_ids))
         p.evaluate("""()=>[...document.querySelectorAll('.leaf')].find(e=>e.__data__.point.title==='Record 370').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))""")
         expect(p.locator('#preview .constellation')).to_be_visible()
         expect(p.locator('#preview img')).to_be_visible()
@@ -70,14 +72,40 @@ def test(p,base):
     assert not p.evaluate("hits.some(x=>x.startsWith('http:'))")
     if not historical:
         assert not p.evaluate("hits.some(x=>x.includes('cdn.'))")
+        if 'reload-review' in sys.argv or focused:
+            login()
+            if p.locator('#drawer').is_visible(): p.click('#closeDrawer')
+            p.click('#settings')
+            assert not p.evaluate('hits.length'), 'Reload contacted a publisher without a new action'
+            assert p.evaluate("JSON.parse(localStorage.grants).includes('https://atlas.example.org/*')")
+        expect(p.locator('#hosts'+layer)).to_be_visible()
         p.click('#hosts'+layer);p.click('#selectSites');p.click('#approve')
-        expect(p.locator('#progress'+layer)).to_contain_text('100 saved',timeout=300000)
-        expect(p.locator('#coverage'+layer)).to_contain_text('370 full · 70 icons · 30 unavailable · 0 pending · 30 excluded',timeout=20000)
+        expect(p.locator('#progress'+layer)).to_contain_text('1 saved' if focused else '100 saved',timeout=300000)
+        expected='3 full · 0 icons · 1 unavailable · 0 pending · 1 excluded' if focused else '370 full · 70 icons · 30 unavailable · 0 pending · 30 excluded'
+        expect(p.locator('#coverage'+layer)).to_contain_text(expected,timeout=20000)
+        if focused:
+            p.evaluate('hits=[]')
+            p.select_option('#batch'+layer,'generated')
+            p.click('#refresh'+layer);p.click('#approve')
+            expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 1 failed')
+            assert p.evaluate("hits.length===1 && hits[0].endsWith('/440')")
+            p.select_option('#previewSource','artwork')
+            p.click('#closeDrawer')
+            p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
+            expect(p.locator('#preview .constellation')).to_be_visible()
+            expect(p.locator('#preview img')).to_have_count(0)
+            p.keyboard.press('Escape')
+            p.click('#settings');p.select_option('#previewSource','website');p.click('#closeDrawer')
+            p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
+            expect(p.locator('#preview img')).to_be_visible()
+            assert p.eval_on_selector('#preview img','i=>i.naturalWidth')==320
+            print('PASS durable host review, editorial discovery, targeted retry and preference')
+            return
         print('review',p.inner_text('#progress'+layer),flush=True)
     for offline in [False,True]:
         if offline:
             login()
-            expect(p.locator('.leaf')).to_have_count(500)
+            expect(p.locator('.leaf')).to_have_count(len(fixture_ids))
         else:p.click('#closeDrawer')
         stats=p.evaluate('''async historical=>{
           let visible=0,wrong=0,art=0,instant=0,firstVisual=0,firstImage=0,start=performance.now()
@@ -144,13 +172,17 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
       hits.push(url)
       const i=parseInt(new URL(url).pathname.slice(1))
       if(url.endsWith('bad.png'))return new Response('',{status:404})
-      if(url.endsWith('.png'))return new Response(await new Promise(r=>picture(i,i>=370?32:320).toBlob(r)))
+      if(url.endsWith('.png'))return new Response(await new Promise(r=>picture(i,i>=370&&i<440?32:320).toBlob(r)))
       const meta='<meta property="og:image" content="'+(i>=120&&i<220?'https://cdn.example.org':'')+'/'+i+'.png">'
+      if(i===441 && window.focusedReview)return new Response(
+        '<head></head><main><img alt="Ad" src="/999.png" width="640" height="480"><img width="320" height="180" src="/441.png"></main>',
+        {headers:{'Content-Type':'text/html'}})
       const html='<head>'+(i<370?((i>=330?'<meta property="og:image" content="/bad.png">':'')+meta):i>=410&&i<440?'<link rel="icon" href="/'+i+'.png">':'')+'</head>'
       const big=i>=220&&i<280
       return new Response(html+(big?' '.repeat(600000):''),{headers:{'Content-Type':'text/html','Content-Length':String(html.length+(big?600000:0))}})
     }
     """)
+    if focused: p.add_init_script('window.focusedReview=true')
     errors=[];net=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.route('https://**/*',lambda r:(net.append(r.request.url),r.abort())[-1])

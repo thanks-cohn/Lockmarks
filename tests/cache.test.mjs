@@ -12,6 +12,9 @@ import {
   storeImage,
   cached,
   budget,
+  loadReview,
+  saveReview,
+  stopBatch,
 } from "../src/cache.ts";
 const guard = () => {};
 test("decimal budget defaults, precision, GB and invalid input", async () => {
@@ -184,4 +187,36 @@ test("interrupted scope requires original private key, cancel invalidates stale 
   await assert.rejects(checkpoint(k, r.revision, ["c"], guard));
   await stopBatch(1, true, guard);
   assert.equal((await interrupted(k)).size, 0);
+});
+
+test("pending image-host review survives renewed consent without crossing vault boundaries", async () => {
+  const makeKey = () =>
+    crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+      "encrypt",
+      "decrypt",
+    ]);
+  const key = await makeKey();
+  const protection = await cacheKeys(key);
+  const hosts = ["https://publisher.example.org/*"];
+  await consent(protection, hosts, guard);
+  const { revision } = await rule(protection);
+  const review = new Map([
+    ["https://cdn.example.org/*", new Set(["fixture-image"])],
+  ]);
+  await saveReview(protection, revision, review, guard);
+  assert.deepEqual(await loadReview(await cacheKeys(key)), review);
+  assert.equal((await loadReview()).size, 0);
+  await assert.rejects(loadReview(await cacheKeys(await makeKey())));
+  await consent(
+    protection,
+    hosts,
+    guard,
+    false,
+    ["https://cdn.example.org/*"],
+    revision,
+  );
+  assert.deepEqual(await loadReview(protection), review);
+  await assert.rejects(saveReview(protection, revision, new Map(), guard));
+  await stopBatch(1, true, guard);
+  assert.equal((await loadReview(protection)).size, 0);
 });

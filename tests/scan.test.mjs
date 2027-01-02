@@ -93,3 +93,15 @@ test("decompressed stream, lowered budget and abort", async () => {
   await assert.rejects(blocked);
   assert.ok(canceled);
 });
+
+test("missing metadata finds editorial imagery but ignores ads and tiny images", async () => {
+  const page = `<head><link rel="icon" href="/favicon.png"></head>
+    <main><img alt="Ad" width="640" height="480" src="/ad.png">
+    <img class="hero" width="1" height="1" src="/tracking.png">
+    <img width="640" height="480" src="/story.png">
+    <img src="/unlabelled.png"></main>`;
+  assert.deepEqual((await probe(page)).candidates, [
+    { raw: "/story.png", icon: false, body: true },
+    { raw: "/favicon.png", icon: true },
+  ]);
+});

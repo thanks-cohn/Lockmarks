@@ -7,6 +7,8 @@ import { constellation } from "./art.ts";
 import type { Entry, Draft } from "./model.ts";
 import type { Point } from "./layout.ts";
 const bus = new BroadcastChannel("thumbnail-control");
+const previewSource = "previewSource";
+const artworkOnly = () => localStorage.getItem(previewSource) === "artwork";
 const $ = (id: string) =>
   document.getElementById(id) as HTMLInputElement | null;
 const say = (id: string, s: string) => {
@@ -147,7 +149,14 @@ class Queue {
         c.newly +
         " added this session · " +
         c.evicted +
-        " no longer cached.",
+        " no longer cached. " +
+        "Website pictures " +
+        c.full +
+        " · Webpage thumbnails 0 · Favicons " +
+        c.icon +
+        " · Generated artwork fallback " +
+        (new Set(ids).size - c.full) +
+        ".",
     );
   }
   report(s: string) {
@@ -178,17 +187,30 @@ class Queue {
       const rows = this.rows,
         ids = await Promise.all(rows.map((r) => cache.imageID(r, k)));
       await cache.reconcile(this.l, new Set(ids), guard);
+      const eligible = new Set(
+        ids.filter((_, i) =>
+          scope.origins.includes(pattern(rows[i].url) ?? ""),
+        ),
+      );
+      const pending = await cache.loadReview(k);
+      guard();
+      this.pending = new Map(
+        [...pending].flatMap(([host, records]) => {
+          const current = new Set(
+            [...records].filter((id) => eligible.has(id)),
+          );
+          return current.size ? [[host, current]] : [];
+        }),
+      );
       if (!manual) {
         if (this.l)
           this.report(rows.length + " skipped · Manual download only");
+        notify(this.l);
         return;
       }
       const retry = new Set(
         selected?.flatMap((h) => Array.from(this.pending.get(h) ?? [])),
       );
-      if (mode === "hosts")
-        for (const h of selected ?? []) this.pending.delete(h);
-      else this.pending.clear();
       const groups = new Map<string, number[]>();
       const failures = new Map<string, number>();
       const note = (stage: string) =>
@@ -196,23 +218,35 @@ class Queue {
       let done = 0,
         failed = 0,
         skip = 0,
+        excluded = 0,
+        unapproved = 0,
+        outsideBatch = 0,
+        cached = 0,
         finished = 0,
         paused = "";
       const allowed = new Set(scope.origins);
       const chosen = new Set(selected);
       const previous = new Set(this.failed);
-      this.failed.clear();
       for (const [i, r] of rows.entries()) {
         const origin = pattern(r.url),
           id = ids[i];
+        if (!origin) {
+          excluded++;
+          skip++;
+          continue;
+        }
+        if (!allowed.has(origin)) {
+          unapproved++;
+          skip++;
+          continue;
+        }
         if (
-          !origin ||
-          !allowed.has(origin) ||
           (mode === "recent" && this.recent.get(r.id) !== r.url) ||
           (resumed && !resumed.has(id)) ||
           (mode === "retry" && !previous.has(id)) ||
           (mode === "hosts" ? !retry.has(id) : selected && !chosen.has(origin))
         ) {
+          outsideBatch++;
           skip++;
           continue;
         }
@@ -244,16 +278,24 @@ class Queue {
           if (paused) return;
           const waiting: number[] = [];
           for (const i of indexes) {
-            if (
-              mode !== "all" &&
-              mode !== "hosts" &&
-              (await cache.cached(ids[i], k, guard, false))
-            ) {
+            const saved =
+              mode !== "all" && mode !== "hosts"
+                ? await cache.cached(ids[i], k, guard, false)
+                : undefined;
+            if (saved && (mode !== "generated" || saved.kind === "full")) {
+              cached++;
               skip++;
               finished++;
             } else waiting.push(i);
           }
           if (!waiting.length) continue;
+          for (const i of waiting) {
+            this.failed.delete(ids[i]);
+            for (const [site, records] of this.pending) {
+              records.delete(ids[i]);
+              if (!records.size) this.pending.delete(site);
+            }
+          }
           const first = rows[waiting[0]];
           const hint = this.hints.get(first.id);
           const remaining = await estimate();
@@ -301,7 +343,10 @@ class Queue {
                   this.fresh.add(id);
                   bus.postMessage({ image: id, l: this.l });
                   changed(r, this.l);
-                } else skip++;
+                } else {
+                  cached++;
+                  skip++;
+                }
               } catch (error) {
                 guard();
                 if ((error as Error).name === "QuotaExceededError")
@@ -334,6 +379,7 @@ class Queue {
       await Promise.all(Array.from({ length: Math.min(4, groups.size) }, work));
       guard();
       this.running.clear();
+      await cache.saveReview(k, scope.revision, this.pending, guard);
       if (!paused) await cache.checkpoint(k, scope.revision, [], guard);
       guard();
       this.report(
@@ -348,7 +394,15 @@ class Queue {
             Array.from(
               failures,
               ([reason, n]) => " · " + reason + " " + n,
-            ).join(""),
+            ).join("") +
+            " · Skipped by policy " +
+            excluded +
+            " · Site approval missing " +
+            unapproved +
+            " · Outside batch " +
+            outsideBatch +
+            " · Kept cached " +
+            cached,
       );
       notify();
     });
@@ -382,6 +436,7 @@ export function thumbnail(p: Point, box: HTMLElement) {
     frame.remove();
     if (url) URL.revokeObjectURL(url);
   };
+  if (artworkOnly()) return;
   void (async () => {
     guard();
     const k = await q.keys(),
@@ -577,7 +632,8 @@ export function completion(
         }
       }
       guard();
-      if (rule.auto) void q.start(true, "recent", rule.origins).catch(() => {});
+      if (rule.auto && !artworkOnly())
+        void q.start(true, "recent", rule.origins).catch(() => {});
     })().catch(() => {});
   }
   action("later", async () => panel.replaceChildren());
@@ -587,6 +643,10 @@ export function completion(
   });
 }
 async function configure(q: Queue, mode = "all") {
+  if (artworkOnly()) {
+    q.report("Choose Prefer website images to recover previews.");
+    return;
+  }
   const guard = q.guard(),
     k = await q.keys(),
     scope = await cache.rule(k),
@@ -695,7 +755,9 @@ async function configure(q: Queue, mode = "all") {
 export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
   panel.insertAdjacentHTML(
     "beforeend",
-    `<section id="imageSettings"><h3>Bookmark preview images</h3><label class="switch"><input id="textOnly" type="checkbox">Text-only cards</label>
+    `<section id="imageSettings"><h3>Bookmark preview images</h3>
+ <label>Preview source<select id="previewSource"><option value="website">Prefer website images</option><option value="artwork">Generated artwork only</option></select></label>
+ <small>Artwork-only hides cached images and pauses automatic retrieval. Manual recovery is available when you switch back.</small><label class="switch"><input id="textOnly" type="checkbox">Text-only cards</label>
  <small id="usage"></small><label>Combined image cache limit</label><div class="amount"><input aria-label="Cache size" id="amount" inputmode="decimal"><select aria-label="Units" id="unit"><option>MB</option><option>GB</option></select></div>
  <small>Chrome limits how much storage this extension can use. Your cache limit is a maximum, not reserved space. Available space varies by device and is shared with other LockMarks data. Chrome may clear stored data. Keep an encrypted backup of your private bookmarks.</small>
  <p>Reducing the limit may remove older images.</p><button id="applyLimit">Apply</button><button id="resetLimit">Reset to 100 MB</button><div id="warning"></div><div role="alert" id="imageError"></div>
@@ -705,7 +767,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
  <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="generated">Retry generated cards</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small>`,
    )
    .join("")}</section>`,
   );
@@ -716,6 +778,12 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
     redraw();
   };
   scanSettings($("imageSettings")!);
+  const source = $(previewSource)!;
+  source.value = artworkOnly() ? "artwork" : "website";
+  source.onchange = () => {
+    localStorage.setItem(previewSource, source.value);
+    redraw();
+  };
   if ($("unlockImages")) action("unlockImages", unlock);
   for (const id of ["applyLimit", "resetLimit"])
     action(id, async () => {
@@ -771,7 +839,11 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       );
       action("clear" + l, () => clear(true));
       action("refresh" + l, () => configure(q, $("batch" + l)!.value));
-      action("retry" + l, () => q.start(true, "retry"));
+      action("retry" + l, async () => {
+        if (artworkOnly())
+          q.report("Choose Prefer website images to recover previews.");
+        else await q.start(true, "retry");
+      });
       action("hosts" + l, () => configure(q, "hosts"));
       action("resume" + l, () => configure(q, "resume"));
       for (const stop of [false, true])
@@ -796,8 +868,11 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
 function redraw() {
   if ($("textOnly"))
     $("textOnly")!.checked = localStorage.getItem("textOnly") === "true";
+  if ($(previewSource))
+    $(previewSource)!.value = artworkOnly() ? "artwork" : "website";
   if (current) thumbnail(current.p, current.box);
 }
 window.addEventListener("storage", (e) => {
-  if (e.key === "textOnly") redraw();
+  if (e.key === "textOnly" || e.key === previewSource || e.key === null)
+    redraw();
 });

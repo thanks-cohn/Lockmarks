@@ -1,3 +1,6 @@
 import { collector } from "./metadata.ts";
-const parse = collector();
-self.onmessage = (e) => self.postMessage(parse(e.data));
+let parse: ReturnType<typeof collector> | undefined;
+self.onmessage = (e) => {
+  parse ??= collector(e.data.lookBeyondHead);
+  self.postMessage(parse(e.data.text));
+};

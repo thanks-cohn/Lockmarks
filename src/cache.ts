@@ -96,6 +96,7 @@ type Row = {
 type Rule = {
   batch?: Uint8Array;
   hosts?: Uint8Array;
+  review?: Uint8Array;
   auto?: boolean;
   revision: string;
   scope?: Uint8Array;
@@ -234,6 +235,7 @@ export async function consent(
       throw Error("Consent changed");
     s.rules[l] = {
       hosts: payload,
+      review: prior.review,
       auto,
       scope,
       revision: crypto.randomUUID(),
@@ -379,12 +381,40 @@ export async function interrupted(k: Protection) {
     throw Error("Invalid checkpoint");
   return new Set<string>(values);
 }
+export async function saveReview(
+  k: Protection,
+  revision: string,
+  pending: Map<string, Set<string>>,
+  guard: () => void,
+) {
+  const entries = [...pending].map(([host, ids]) => [host, [...ids]]);
+  const review = entries.length
+    ? await protect(utf.encode(JSON.stringify(entries)), "review", k)
+    : undefined;
+  return transaction((s) => {
+    guard();
+    const rule = s.rules[k ? 1 : 0];
+    if (rule.revision !== revision) throw Error("Consent changed");
+    rule.review = review;
+  });
+}
+export async function loadReview(k: Protection) {
+  const bytes = await transaction((s) => s.rules[k ? 1 : 0].review, false);
+  if (!bytes) return new Map<string, Set<string>>();
+  const entries: [string, string[]][] = JSON.parse(
+    new TextDecoder().decode(await reveal(bytes, "review", k)),
+  );
+  return new Map(entries.map(([host, ids]) => [host, new Set(ids)]));
+}
 export function stopBatch(l: LayerIndex, forget: boolean, guard: () => void) {
   return transaction((s) => {
     guard();
     const r = s.rules[l];
     r.revision = crypto.randomUUID();
-    if (forget) delete r.batch;
+    if (forget) {
+      delete r.batch;
+      delete r.review;
+    }
   });
 }
 

@@ -34,3 +34,5 @@ Extract the release ZIP and load it in a permitted disposable Chrome profile wit
 Use the bundled icon from `src/icon.png`. Capture listing screenshots with synthetic data in the exact installed candidate. Final screenshots, promotional art, support contact, public privacy policy URL and distribution settings are pending.
 
 [Publishing instructions](https://developer.chrome.com/docs/webstore/publish) · [Program policies](https://developer.chrome.com/docs/webstore/program-policies/policies)
+
+The candidate includes ambient motion controls and defaults to Off. Enabled motion currently exceeds the renderer CPU budget in Phase 1.4 testing. Treat the current listing as an internal draft while this and the installed-browser gates remain open.

@@ -59,12 +59,13 @@ export async function scan(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
   limit = budget,
+  lookBeyondHead = false,
 ) {
   const reader = body.getReader(),
     decoder = new TextDecoder();
   const worker =
     typeof Worker === "undefined" ? undefined : new Worker("scanner.js");
-  const local = worker ? undefined : collector();
+  const local = worker ? undefined : collector(lookBeyondHead);
   type Result = ReturnType<ReturnType<typeof collector>>;
   let result: Result = { candidates: [], stop: false },
     used = 0,
@@ -97,10 +98,11 @@ export async function scan(
               resolve(e.data);
             };
             worker.onerror = () => reject(Error("Scan failed"));
-            worker.postMessage(text);
+            worker.postMessage({ text, lookBeyondHead });
           });
         else result = local!(text);
-        if (used > limit()) return { candidates: [], used, limited: true };
+        if (used > limit())
+          return { candidates: [], stop: false, used, limited: true };
         if (result.stop || used >= cap)
           return { ...result, used, limited: !result.stop };
       }

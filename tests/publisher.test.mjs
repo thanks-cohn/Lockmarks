@@ -141,3 +141,30 @@ test("backoff respects Retry-After and cancels pending waits", async () => {
   c.abort();
   await assert.rejects(p);
 });
+
+test("relative metadata resolves against the verified redirect destination", async () => {
+  const hits = [];
+  globalThis.chrome = { permissions: { contains: async () => true } };
+  globalThis.fetch = async (target) => {
+    hits.push(target);
+    if (target === url)
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/article/page" },
+      });
+    if (target.endsWith("/article/page"))
+      return new Response(
+        '<head><meta property="og:image" content="hero.png"></head>',
+        {
+          headers: { "content-type": "text/html" },
+        },
+      );
+    return new Response(null, { status: 404 });
+  };
+  await assert.rejects(
+    download(url, new AbortController().signal, async () => {}),
+    /HTTP 404/,
+  );
+  assert(hits.includes("https://atlas.example.org/article/hero.png"));
+  assert(!hits.includes("https://atlas.example.org/hero.png"));
+});

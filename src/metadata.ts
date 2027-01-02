@@ -1,10 +1,12 @@
 import { Tokenizer, TokenizerMode } from "parse5";
-export type Candidate = { raw: string; icon: boolean };
-export function collector() {
+export type Candidate = { raw: string; icon: boolean; body?: true };
+export function collector(lookBeyondHead = false) {
   const pictures: Candidate[] = [],
     icons: Candidate[] = [];
+  const bodyPictures: Candidate[] = [];
   let head = false,
     article = false,
+    main = false,
     json: string | undefined;
   function add(value: unknown, icon = false) {
     const list = icon ? icons : pictures;
@@ -35,6 +37,7 @@ export function collector() {
           attrs.find((a) => a.name === n)?.value || "";
         if (t === "body") head = true;
         if (t === "article") article = true;
+        if (t === "main") main = true;
         if (t === "script") {
           tokens.state = TokenizerMode.SCRIPT_DATA;
           if (attr("type").toLowerCase() === "application/ld+json") json = "";
@@ -54,15 +57,34 @@ export function collector() {
           if (rel.includes("icon") || rel.includes("apple-touch-icon"))
             add(attr("href"), true);
         }
-        if (
-          article &&
-          t === "img" &&
-          /\bhero\b/i.test(attr("class") + " " + attr("id"))
-        )
-          add(attr("src"));
+        if (t === "img" && bodyPictures.length < 4) {
+          const classes = attr("class") + " " + attr("id");
+          const raw = attr("data-src") || attr("src");
+          const width = Number(attr("width")),
+            height = Number(attr("height"));
+          const editorial = /\b(hero|featured|lead|article-image)\b/i.test(
+            classes,
+          );
+          const size = width >= 320 && height >= 180;
+          if (
+            (article || main) &&
+            (editorial || size) &&
+            raw &&
+            raw.length <= 2048 &&
+            (!width || width >= 240) &&
+            (!height || height >= 120) &&
+            !/\b(ad|ads|advert|advertisement|sponsor|sponsored|tracking|pixel|beacon|avatar|logo|icon|banner)\b/i.test(
+              classes + " " + raw + " " + attr("alt"),
+            ) &&
+            !pictures.some((item) => item.raw === raw) &&
+            !bodyPictures.some((item) => item.raw === raw)
+          )
+            bodyPictures.push({ raw, icon: false, body: true });
+        }
       },
       onEndTag({ tagName: t }) {
         if (t === "article") article = false;
+        if (t === "main") main = false;
         if (t === "head") head = true;
         if (t === "script" && json !== undefined) {
           try {
@@ -80,8 +102,10 @@ export function collector() {
   return (text: string) => {
     tokens.write(text, false);
     return {
-      candidates: [...pictures, ...icons],
-      stop: (head && pictures.length > 0) || pictures.length >= 6,
+      candidates: [...pictures, ...bodyPictures, ...icons],
+      stop:
+        (!lookBeyondHead && head && pictures.length > 0) ||
+        bodyPictures.length >= 4,
     };
   };
 }

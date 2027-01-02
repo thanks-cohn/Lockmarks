@@ -405,3 +405,7 @@ Use `LOCKMARKS_PERF_SIZE=500 python tests/graph_ui.py idle-cpu` and repeat with 
 Both coverage.py invocations completed with exit 0. The private fixture rendered 440 correct pictures and icons and 500 immediate visuals before and after reload, matching the ordinary fixture. Zero requests to excluded URLs. The management.py races retry passed with all outstanding mock requests accounted for after move, private lock, tier change and page lock. The fixture uses sessionStorage to retain the abort count across full page reload. All 14 local management scenarios passed after the privacy and race retries. The live sample was not run.
 
 Run python tests/upgrade.py from the repository root. Exit 0 on Chromium 156.0.8078.79 with the archived 1.3 developer and E17 Store 1.4 bundles. Same-origin simulation preserved native identity, private access, search tags and new edits through rollback. The installed profile and extension identity are still untested.
+
+## E23 · Owner comparison candidate
+
+Run python tests/coverage.py focused-review and python tests/coverage.py focused-review private. The fixture checks no request before secondary approval, host review after reload, native editorial pixels, a retry that skips successful pictures, and artwork-only display. Full fixture reruns use reload-review. See QUALIFICATION.md for full CPU samples and the distinction between genuine pictures and icons.

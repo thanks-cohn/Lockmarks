@@ -1,6 +1,6 @@
 import { limited, retryDelay, delay } from "./jobs.ts";
-import { scan } from "./scan.ts";
-import { collector } from "./metadata.ts";
+import { budget, scan } from "./scan.ts";
+import { collector, type Candidate } from "./metadata.ts";
 // Host permissions cannot narrow ports. Accept only default-port public-looking DNS names.
 export function pattern(url: string) {
   try {
@@ -109,8 +109,13 @@ export async function download(
   if (!origin) return reject();
   const cancel = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
   let remaining = 8000000;
+  let needsApproval = false;
   const contacted = new Set<string>();
-  type Resource = { type: string; body: ReadableStream<Uint8Array> };
+  type Resource = {
+    url: string;
+    type: string;
+    body: ReadableStream<Uint8Array>;
+  };
   let retries = 0;
   async function get<T>(
     url: string,
@@ -120,6 +125,7 @@ export async function download(
     const site = pattern(url);
     if (!site) throw Error("Unsafe URL");
     if (site !== origin && !hosts.includes(site)) {
+      needsApproval = true;
       discover(site);
       throw Error("Approval needed");
     }
@@ -168,7 +174,7 @@ export async function download(
         await response.body?.cancel();
         throw Error("HTTP " + response.status);
       }
-      return { value: await consume({ type, body: response.body }) };
+      return { value: await consume({ url, type, body: response.body }) };
     });
     if (result.next) return get(result.next, consume, depth + 1);
     if (result.wait !== undefined) {
@@ -178,7 +184,7 @@ export async function download(
     }
     return result.value as T;
   }
-  async function raster({ type, body }: Resource) {
+  async function raster({ type, body }: Resource, bodyCandidate = false) {
     const reader = body.getReader(),
       chunks: Uint8Array[] = [];
     let size = 0;
@@ -203,30 +209,87 @@ export async function download(
       bytes.set(part, offset);
       offset += part.length;
     }
+    if (bodyCandidate) {
+      const { w, h } = dimensions(type, bytes);
+      if (w < 240 || h < 120 || w > 5 * h || h > 4 * w) throw Error("Format");
+    }
     return thumbnail(type, bytes, cancel);
   }
   const result = await get(page, async (response) =>
     response.type === "text/html"
-      ? scan(response.body, cancel)
-      : { blob: await raster(response) },
+      ? {
+          format: "html" as const,
+          ...(await scan(response.body, cancel)),
+          documentURL: response.url,
+        }
+      : { format: "image" as const, blob: await raster(response) },
   );
-  if ("blob" in result) return { blob: result.blob, icon: false, contacted };
+  if (result.format === "image")
+    return { blob: result.blob, icon: false, contacted };
   let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
-  const candidates = [...result.candidates];
-  if (uri) candidates.push({ raw: uri, icon: true });
   const seen = new Set([page]);
-  for (const { raw, icon } of candidates) {
-    const url = resolve(raw, page);
-    if (!url || seen.has(url) || remaining <= 0) continue;
-    seen.add(url);
-    try {
-      return { blob: await get(url, raster), icon, contacted };
-    } catch (error) {
-      cancel.throwIfAborted();
-      failure = error;
+  async function tryCandidates(
+    candidates: Candidate[],
+    base = page,
+  ): Promise<
+    { blob: Blob; icon: boolean; contacted: Set<string> } | undefined
+  > {
+    for (const { raw, icon, body } of candidates) {
+      const url = resolve(raw, base);
+      if (!url || seen.has(url) || remaining <= 0) continue;
+      seen.add(url);
+      try {
+        return {
+          blob: await get(url, (response) => raster(response, body)),
+          icon,
+          contacted,
+        };
+      } catch (error) {
+        cancel.throwIfAborted();
+        failure = error;
+      }
     }
   }
-  throw failure;
+  const pictures = await tryCandidates(
+    result.candidates.filter((candidate) => !candidate.icon),
+    result.documentURL,
+  );
+  if (pictures) return pictures;
+  // An early head match can fail at download time. Spend only the unread
+  // portion of the HTML budget on a second, bounded editorial-image scan.
+  const icons = result.candidates.filter((candidate) => candidate.icon);
+  if (
+    result.stop &&
+    result.used < budget() / 2 &&
+    !result.candidates.some((candidate) => candidate.body)
+  ) {
+    try {
+      const extra = await get(page, async ({ url, type, body }) => {
+        if (type !== "text/html") throw Error("Format");
+        return {
+          ...(await scan(
+            body,
+            cancel,
+            () => Math.max(0, budget() - result.used),
+            true,
+          )),
+          documentURL: url,
+        };
+      });
+      const editorial = await tryCandidates(
+        extra.candidates.filter((candidate) => candidate.body),
+        extra.documentURL,
+      );
+      if (editorial) return editorial;
+    } catch {
+      cancel.throwIfAborted();
+    }
+  }
+  const fallback = await tryCandidates(icons, result.documentURL);
+  if (fallback) return fallback;
+  const importedIcon = uri && (await tryCandidates([{ raw: uri, icon: true }]));
+  if (importedIcon) return importedIcon;
+  throw needsApproval ? Error("Approval needed") : failure;
 }
 export async function thumbnail(
   type: string,

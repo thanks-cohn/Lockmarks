@@ -4,21 +4,27 @@
 
 | Gate | Result and evidence | Remaining acceptance |
 |---|---|---|
-| A/B Audit and scope | PASS checkpoint and branch recovery. E01–E02 audit and isolated builds recorded. | Preserve historical artifacts and deferred scope. |
-| P1 Receipt | PASS simulated confirmed-record receipt and embedded icon smoke on both layers. | Installed import and restore grant prompts. |
-| P2–P4 Preview coverage | Historical E12 synthetic pass. E17 ordinary inventory reached the expected 440 cached pictures and icons (93.6% of eligible) after separate host approval. Both layers rendered 440 of 470 eligible pictures and icons (93.6%) before and after simulated offline reload, with zero wrong identities and zero excluded requests. | Verify 370 full, 70 icons, 30 unavailable, 30 excluded on both layers, with exact rendered identity and offline results. Consented external sample unavailable. |
+| A Audit | PASS checkpoint recovery and action inventory. | Continue reconciling documented acceptance gaps with the code. |
+| B Boundaries | PASS separate local developer and Store builds. Phase 2 stays design-only. | Owner must complete release acceptance before any submission. |
+| P0 Baseline | PASS reproduced historical test evidence in E03. 120/470 cached on 1.3 and 107/470 appeared after reload in the short display window. | Historical timing cannot establish the cause on an owner's real library. |
+| P1 Receipt | PASS simulated confirmed-record import and restore receipt, Later and embedded icon smoke on both layers. | Installed import and restore grant prompts. |
+| P2 Picture selection | PASS synthetic same-origin, CDN review, direct image, large HTML, broken first choice and icon cases on both layers. | Consented external sample unavailable. Hidden redirect destinations remain unsupported. |
+| P3 Queue | PASS simulated pause, resume, cancel, scope review and held-request abort across record move, vault lock, tier change and page lock. | Installed permission behavior and broader concurrent-dashboard scheduling validation. |
+| P4 Coverage | PASS both simulated layers showed 440 of 470 eligible pictures and icons (93.6%) before and after reload. Each reached 370 full, 70 icons, 30 unavailable and 30 excluded. Zero wrong identities and no requests to excluded URLs. | Verify identical coverage evidence after an installed Chrome process restart with adequate entitlement and storage. |
 | P5 Larger pages | Scan limit and scan behavior covered in the Node suite. | Browser cancellation, 500/1,000-row performance and native permission checks. |
 | P6 Offline visuals | PASS simulated embedded icon, generated fallback and text-only smoke on both layers. | Verify full rendered fixture offline after browser restart. |
-| C Graph | Simulated motion smoke, all 32 combinations on 36 records, 500 paired domains and 500/1,000-record search passed. | Full graph matrix and interaction results, eligible hardware and 100 lock transitions. |
+| C Graph layouts and grouping | Simulated motion smoke, all 32 combinations on 36 records, 500 paired domains and 500/1,000-record search passed. | Full graph matrix and interaction results, eligible hardware and 100 lock transitions. |
 | D1 Installed offline | BLOCKED by administrator policy for unpacked extensions. | Install exact Store ZIP in permitted unsynced Chrome with network disabled and exercise toolbar, context menu, graph, transfer and worker restart. |
 | D2 Privacy | Node service denial and stale session tests and simulated privacy canary passed. | Installed canary and accessibility inspection after lock. |
 | D3 Transfers | Node restart, reverse transfer, quotas and competing edits passed. Simulated concurrent fetch cancellation on move, vault lock, tier change and page lock passed. | Every documented fault boundary and installed Chrome behavior. |
 | D4 Recovery | Node encrypted export, corruption, replacement, password rotation and restore passed. Archived 1.3 to Store 1.4 simulated upgrade and rollback preserved tagged records and new edits. | Clean offline Chrome restore and rollback rehearsal preserving newer edits. |
 | D5 Network | Synthetic two-layer coverage, isolated consents and concurrent cancellation passed. | Installed platform permission, revoke and late-write tests. |
 | D6 Performance | FAIL concurrent diagnostic exceeded the 200 ms investigation threshold (533.3 ms at 500 rows and 766.6 ms at 1,000 rows). A short CPU diagnostic also exceeded budget for both enabled modes. Attribution and controlled comparison pending. | 500/1,000 rows, same-fixture layout and motion baselines, CPU, memory, 100 cycles and comparable low-end hardware. |
-| E1–E2 Packaging | PASS build, archive checks and two independent clean reproductions of both E17 archives. | Both ZIPs independently matched the fetched E19 branch artifacts. Installed checks remain blocked. |
+| E1 Store packaging | PASS separate DEV false candidate, MV3/1.4.0, root entries, local code, license file, CRCs and no required host access. | Install exact Store candidate. |
+| E2 Reproducibility | PASS package checks, two independent clean reproductions and digest agreement with both fetched E19 archives. | Complete remaining performance and installed suites. |
 | E3 Installed Store build | BLOCKED by managed browser policy. | Fresh install, same-identity upgrade, recovery and rollback on permitted Chrome. |
 | E4 Listing | [Draft](STORE.md). Official publishing and policy pages reviewed. | Owner support contact, public privacy policy URL, distribution choices and qualified synthetic assets. |
+| E5 Handoff | PARTIAL report and checksums delivered. | All red and blocked gates must clear before submission. |
 | Appendix 7–8 | Phase 2 design remains in [PHASE-2-DESIGN.md](docs/PHASE-2-DESIGN.md). | Keep live services out of Phase 1.4. |
 
 ## Reproduced packages
@@ -41,3 +47,35 @@ In two separate directories extracted with `git archive`, run `npm ci`, `npm run
 4. Export and verify recovery into a clean offline profile. Compare exact restored records, including hidden entries. Try wrong passwords, damaged backups and canceled replacement against a populated destination. Preserve a fresh backup before rehearsal. Rehearse same-identity upgrade and rollback as described in the [engineering appendix](docs/LockMarks-Phase-1-Completion.md#rollback-rehearsal). Preserve edits made after initial upgrade.
 5. With network available, approve a single synthetic source, deny the secondary host, then approve it separately. Revoke it and clear private images while a download is held. Inspect actual requests and verify no late writes. Return offline, restart Chrome and verify cached pictures for both layers with fallback and text-only behavior.
 6. Retain proof of the exact installed package, synthetic input, pass or failure and recovery result. Keep the candidate on hold while any required gate remains open.
+
+## E23 owner feedback and authentic image recovery
+
+The E17 owner collection reported 30 saved, 292 failed, and 177 skipped. The 199 approval-needed failures are a failure reason within that run. The receipt did not separate full pictures from icons among the 30 saves or enumerate the reasons for the 177 skips. E18–E22 changed checks and documentation. Their packages reproduced E17, so those checkpoints did not repair the owner-observed preview behavior.
+
+E23 retains discovered image hosts for explicit later review and encrypts the private layer's review under its existing vault keys. Review still requires the bookmarked origin to be authorized and the additional host to be approved separately. Reports distinguish policy exclusions, missing site approval, outside-batch rows and retained cache entries. For already completed collections, retry generated cards to preserve existing full pictures while attempting icon-only or artwork cards again.
+
+The previous 500-record synthetic figure of 440/470 included 70 icons. The genuine website-picture count was 370/470 (78.7%). The fixture deliberately includes 30 unavailable pages and 70 icon-only bookmarks. Report the denominator and those categories separately for every owner run. A representative real-library 80% result remains unverified.
+
+Safe page-body discovery evaluates bounded editorial candidates and checks actual decoded dimensions before storing. Inspected redirects resolve relative links against the verified final page. Hidden redirect targets, login, server denials, missing content, unsupported formats and resource limits can still prevent recovery. Background screenshots are unavailable under the approved extension workflow. No capture or manual-image selection UI is present. Existing full pictures survive failed refresh and icon fallbacks. The settings preference controls what the card displays and pauses automatic retrieval while showing only artwork.
+
+For a comparison, back up any private vault first. Install the E23 developer ZIP in a permitted test profile, choose Prefer website images, then Settings → Bookmark preview images → Retry generated cards → Review sites. Review the proposed first-party sites, then separately use Review additional image hosts. Record the per-layer website picture, webpage thumbnail, favicon and artwork figures and the skip breakdown. Reload and repeat the host review if you deferred it. Use the same collection and record policy exclusions separately.
+
+## Ambient motion CPU evidence
+
+60-second renderer CPU, normalized to one core
+
+| Bookmarks | Off | Subtle | Relaxed |
+|---:|---:|---:|---:|
+| 500 | 1.31% | 157.48% | 148.87% |
+| 1,000 | 2.88% | 149.92% | 181.95% |
+
+Both enabled modes failed the allowed increase of five percentage points. A five-trial 500-record run also produced frames above 200 ms. Off is the default. Per-layout comparisons, low-end hardware, stall attribution and installed Chrome qualification remain open.
+
+## E23 owner comparison packages
+
+These are the E23 developer and Store candidates. The original E17 archives remain available from their earlier commit and delivery directory. The E23 type check, lint, package verification and 58 Node tests passed. Installed Chrome and a representative genuine-coverage result are pending.
+
+```
+3ebd3736470b1bd109e5bec4e163463e84587e48772a816995de8c7acc01f129  LockMarks-dev-1.4.zip
+3ebdac41ec684e2ca3ff0d558416d692d3f2bb275d5d5992840e969479593c88  LockMarks-1.4.0-Chrome-Store.zip
+```
