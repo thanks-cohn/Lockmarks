@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E09 · Preserve resumable scope across interruption. PASS check, lint, builds, package checks, seven cache tests and management.py resume. E07 private offline reload also rendered 440 with 0 wrong samples and 130 canvases. Both E07 fixtures exited successfully. Installed BLOCKED.
+E10 · Distinguish coverage from download attempts. PASS 44/44 Node tests, type check, lint, both builds, package checks and historical hashes. Rerunning both 500-card scripts on ce7713cd6c7b211e666aa50f571614bd283d4df6041035717e3684e9a65b3fb3. Installed BLOCKED.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

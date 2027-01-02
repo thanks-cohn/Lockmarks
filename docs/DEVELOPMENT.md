@@ -275,3 +275,10 @@ Previous verified tip b1352a93f6d8c9bf7aa2108f2d6746bde485c381.
 P3 WIP. Encrypt private batch identity, rotate revision on pause, discard on cancel and require explicit resume. P4 current coverage counters and rerun after scheduler changes next.
 
 PASS check, lint, builds, package checks, seven cache tests and management.py resume. E07 private offline reload also rendered 440 with 0 wrong samples and 130 canvases. Both E07 fixtures exited successfully. Installed BLOCKED.
+
+## E10 · Distinguish coverage from download attempts
+Previous verified tip 3cd6b8d49833659f1c29396c5e942f4210182fdf.
+
+P4 WIP. Report current authorized inventory outcomes separately from attempts and refresh matching cards on other dashboards. Directory totals alone do not certify rendered pixels.
+
+PASS 44/44 Node tests, type check, lint, both builds, package checks and historical hashes. Rerunning both 500-card scripts on ce7713cd6c7b211e666aa50f571614bd283d4df6041035717e3684e9a65b3fb3. Installed BLOCKED.

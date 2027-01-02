@@ -1,3 +1,4 @@
+import { coverage } from "./coverage.ts";
 import { scanSettings } from "./scan.ts";
 import * as cache from "./cache.ts";
 import { pattern, download, permitted, embedded } from "./publisher.ts";
@@ -47,6 +48,8 @@ class Queue {
   recent = new Map<string, string>();
   status = "";
   signature = "";
+  fresh = new Set<string>();
+  running = new Set<string>();
   failed = new Set<string>();
   l: cache.LayerIndex;
   constructor(l: cache.LayerIndex) {
@@ -61,6 +64,8 @@ class Queue {
   lock() {
     this.cancel();
     this.activeOrigins = [];
+    this.fresh.clear();
+    this.running.clear();
     this.hints.clear();
     this.pending.clear();
     this.recent.clear();
@@ -101,6 +106,49 @@ class Queue {
       )
     )
       throw Error("Changed");
+  }
+  async summarize() {
+    const guard = this.guard(),
+      k = await this.keys();
+    const ids = await Promise.all(this.rows.map((r) => cache.imageID(r, k)));
+    const [stored, scope, interrupted] = await Promise.all([
+      cache.directory(this.l),
+      cache.rule(k),
+      cache.interrupted(k),
+    ]);
+    guard();
+    const eligible = new Set<string>();
+    for (const [i, row] of this.rows.entries()) {
+      const origin = pattern(row.url);
+      if (origin && scope.origins.includes(origin)) eligible.add(ids[i]);
+      else if (stored.get(ids[i]) !== "embedded") stored.delete(ids[i]);
+    }
+    const pending = new Set([
+      ...this.running,
+      ...interrupted,
+      ...[...this.pending.values()].flatMap((s) => [...s]),
+    ]);
+    const c = coverage(ids, stored, eligible, pending, this.fresh);
+    say(
+      "coverage" + this.l,
+      "Authorized collection · " +
+        c.full +
+        " full · " +
+        c.icon +
+        " icons · " +
+        c.missing +
+        " unavailable · " +
+        c.waiting +
+        " pending · " +
+        c.excluded +
+        " excluded. " +
+        c.existing +
+        " existing · " +
+        c.newly +
+        " added this session · " +
+        c.evicted +
+        " no longer cached.",
+    );
   }
   report(s: string) {
     this.status = s;
@@ -178,6 +226,10 @@ class Queue {
         guard,
       );
       guard();
+      this.running = new Set(
+        [...groups.values()].flatMap((g) => g.map((i) => ids[i])),
+      );
+      void this.summarize().catch(() => {});
       const total = rows.length - skip;
       const batches = groups.values();
       const check = async (r: Entry) => {
@@ -246,6 +298,8 @@ class Queue {
                   )
                 ) {
                   done++;
+                  this.fresh.add(id);
+                  bus.postMessage({ image: id, l: this.l });
                   changed(r, this.l);
                 } else skip++;
               } catch (error) {
@@ -279,11 +333,13 @@ class Queue {
       };
       await Promise.all(Array.from({ length: Math.min(4, groups.size) }, work));
       guard();
+      this.running.clear();
       if (!paused) await cache.checkpoint(k, scope.revision, [], guard);
       guard();
       this.report(
         paused ||
-          done +
+          "Download attempts · " +
+            done +
             " saved · " +
             failed +
             " failed · " +
@@ -345,7 +401,16 @@ export function thumbnail(p: Point, box: HTMLElement) {
     img.alt = hit.kind === "full" ? "Publisher preview" : "Bookmark icon";
     img.src = url = URL.createObjectURL(hit.blob);
     caption.textContent = "Cached " + new Date(hit.date).toLocaleDateString();
-    await img.decode();
+    try {
+      await img.decode();
+    } catch {
+      if (active) {
+        URL.revokeObjectURL(url);
+        url = "";
+        q.report("Image decode failed. Refresh to retry.");
+      }
+      return;
+    }
     guard();
     if (active && (await cache.rule(k)).revision === scope.revision) {
       guard();
@@ -362,6 +427,18 @@ function notify(l?: number) {
   void meter();
 }
 bus.onmessage = (e) => {
+  if (e.data?.image) {
+    const active = current;
+    if (active && Number(active.p.private) === e.data.l)
+      void (async () => {
+        const q = queues[e.data.l],
+          guard = q.guard();
+        const id = await cache.imageID(active.p, await q.keys());
+        guard();
+        if (active === current && e.data.image === id) changed(active.p, q.l);
+      })().catch(() => {});
+    return;
+  }
   queues[e.data]?.cancel();
   void meter();
 };
@@ -389,7 +466,7 @@ async function meter() {
     const open = !!queues[1].session;
     say(
       "usage",
-      cache.format(total) +
+      cache.format(open ? total : ordinary) +
         " of " +
         cache.format(limit) +
         (open
@@ -422,6 +499,7 @@ async function meter() {
         $("resume" + q.l)!.hidden = !pending.size;
         $("cache" + q.l)!.checked = !!s.origins.length;
         q.report(q.status);
+        await q.summarize();
       }
   } catch {
     if (root.isConnected)
@@ -478,18 +556,22 @@ export function completion(
         if (!data?.icon || imported.drafts[i].url !== r.url) continue;
         try {
           const blob = await embedded(data.icon, signal);
+          const id = await cache.imageID(r, k);
           await q.check(r, guard);
           if (
             await cache.storeImage(
-              await cache.imageID(r, k),
+              id,
               k,
               blob,
               rule.revision,
               guard,
               "embedded",
             )
-          )
+          ) {
+            q.fresh.add(id);
+            bus.postMessage({ image: id, l: q.l });
             changed(r, q.l);
+          }
         } catch {
           guard();
         }
@@ -623,7 +705,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
  <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small>`,
    )
    .join("")}</section>`,
   );
@@ -671,6 +753,9 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
           const unused = await cache.clearLayer(l, disable, q.guard());
           if (disable) {
             q.activeOrigins = [];
+            q.fresh.clear();
+            q.running.clear();
+            q.pending.clear();
             q.failed.clear();
           }
           notify(l);
@@ -692,6 +777,8 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       for (const stop of [false, true])
         action((stop ? "stop" : "pause") + l, async () => {
           q.cancel();
+          q.running.clear();
+          if (stop) q.pending.clear();
           const guard = q.guard();
           await cache.stopBatch(l, stop, guard);
           guard();

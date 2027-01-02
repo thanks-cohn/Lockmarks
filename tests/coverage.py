@@ -72,6 +72,7 @@ def test(p,base):
         assert not p.evaluate("hits.some(x=>x.includes('cdn.'))")
         p.click('#hosts'+layer);p.click('#selectSites');p.click('#approve')
         expect(p.locator('#progress'+layer)).to_contain_text('100 saved',timeout=300000)
+        expect(p.locator('#coverage'+layer)).to_contain_text('370 full · 70 icons · 30 unavailable · 0 pending · 30 excluded',timeout=20000)
         print('review',p.inner_text('#progress'+layer),flush=True)
     for offline in [False,True]:
         if offline:
@@ -79,26 +80,27 @@ def test(p,base):
             expect(p.locator('.leaf')).to_have_count(500)
         else:p.click('#closeDrawer')
         stats=p.evaluate('''async historical=>{
-          let visible=0,wrong=0,art=0
+          let visible=0,wrong=0,art=0,instant=0,firstVisual=0,firstImage=0,start=performance.now()
           const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
           for(const el of document.querySelectorAll('.leaf')){
             const i=Number(el.__data__.point.url.split('/').pop().split('.')[0])
             el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+            if(document.querySelector('#preview .constellation')){instant++;firstVisual||=performance.now()-start}
             for(let k=0;k<(historical||i>=440?8:400)&&!document.querySelector('#preview img');k++)await new Promise(r=>setTimeout(r,5))
             const img=document.querySelector('#preview img')
             if(img&&img.getBoundingClientRect().width){
               ctx.drawImage(img,0,0)
               const [r,g]=ctx.getImageData(0,0,1,1).data
               if(i>=440||Math.abs(r-i%25*10)>5||Math.abs(g-Math.floor(i/25)*12)>5||img.naturalWidth!==(i>=370?32:320))wrong++
-              visible++
+              visible++;firstImage||=performance.now()-start
             }
             if(document.querySelector('#preview .constellation'))art++
           }
-          return {visible,wrong,art,reads}
+          return {visible,wrong,art,reads,instant,firstVisual,firstImage}
         }''',historical)
         print('offline',offline,stats,flush=True)
         if not historical:
-            assert stats['visible']==440 and stats['art']==130 and stats['wrong']==0
+            assert stats['instant']==500 and stats['visible']==440 and stats['art']==130 and stats['wrong']==0
         if offline:assert not p.evaluate('hits.length')
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     if historical:

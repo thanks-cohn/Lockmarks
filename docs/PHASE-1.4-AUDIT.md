@@ -43,3 +43,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E07** · P2 WIP. Keep additional approvals separate because a CDN grant should never authorize a bookmark visit. Inspect redirects before following and retry only mapped rows. Dual fixture measurements underway.
 **E08** · P3 WIP. Request permits cover body consumption. Group jobs per URL, recheck each destination, cap backoff, expose sanitized failure stages and explicit retry. Durable pause and resume next.
 **E09** · P3 WIP. Encrypt private batch identity, rotate revision on pause, discard on cancel and require explicit resume. P4 current coverage counters and rerun after scheduler changes next.
+**E10** · P4 WIP. Report current authorized inventory outcomes separately from attempts and refresh matching cards on other dashboards. Directory totals alone do not certify rendered pixels.

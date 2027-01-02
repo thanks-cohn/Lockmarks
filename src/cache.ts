@@ -387,3 +387,16 @@ export function stopBatch(l: LayerIndex, forget: boolean, guard: () => void) {
     if (forget) delete r.batch;
   });
 }
+
+// Never return inventory across layers. The caller intersects with its projection.
+export function directory(l: LayerIndex) {
+  return transaction(
+    (s) =>
+      new Map(
+        s.rows
+          .filter((row) => row.l === l)
+          .map((row) => [row.id, row.kind ?? "full"]),
+      ),
+    false,
+  );
+}
