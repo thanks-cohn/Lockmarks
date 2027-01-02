@@ -155,7 +155,10 @@ def test(p,base):
             click('closeDrawer')
             target=p.locator('.hub[aria-label^="atlas"]').first if mode=='Website' else p.locator('.hub').first
             context(target);command('Move ')
+            expect(p.locator("#members input").first).to_be_visible()
             p.locator('#members input').evaluate_all("a=>a.slice(1).forEach(i=>i.click())")
+            expect(p.locator("#reviewCount")).to_have_text("1")
+            expect(p.locator("#members input:checked")).to_have_count(1)
             click('confirmReview');expect(p.locator('#status')).to_contain_text('1 Chrome removals')
             click('closeDrawer')
         context(p.locator('.hub.secret').first);command('Assign tags')

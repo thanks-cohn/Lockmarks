@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P15 · Package the reproducible 1.2 developer archive. See docs/TESTING.md for qualification.
+P16 · Synchronize review deselection with the visible list. See docs/TESTING.md for qualification.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

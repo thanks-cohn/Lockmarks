@@ -134,3 +134,7 @@ PASS median targets, 100 mode and drawer cycles and two seconds idle without gra
 ## 2027-01-02 · P15 · Package the reproducible 1.2 developer archive
 
 PASS git archive of 7c8633033226334e21da975a3d40b28833410206, npm ci, check, lint, 27 Node tests, audit (zero reported vulnerabilities), two byte-identical builds, unzip integrity, root file comparison and release selector exclusion. SHA-256 97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65. Older ZIP checksums unchanged. Installed BLOCKED. Final UI replays ongoing.
+
+## 2027-01-02 · P16 · Synchronize review deselection with the visible list
+
+A fast test could query zero checkboxes before asynchronous review creation, leaving all three synthetic rows checked. Wait for the list and require one checked row and one displayed member before confirmation. PASS corrected menus replay, images, races and dense on the exact 97117110 archive. No runtime or archive change. Installed BLOCKED.
