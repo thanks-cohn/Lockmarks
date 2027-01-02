@@ -377,3 +377,5 @@ Additional checks on this package
 **E15** · PASS check, lint, both builds, package checks and python tests/graph_ui.py views on development ZIP b251e89c. 32 simulated combinations, retained query, 36 exact IDs, five keyboard focus returns and reload. Narrow screenshots inspected. Full interactive matrix NOT RUN.
 
 **E16** · PASS check, lint, builds, package checks, five chart tests and simulated graph_ui.py views after narrowing an overbroad picker selector that counted the map. Reviewed radial, picker, pulse overview, focused and narrow screenshots.
+
+**E17** · PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.

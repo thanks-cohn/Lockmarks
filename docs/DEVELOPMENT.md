@@ -324,3 +324,10 @@ Previous verified tip 52e90310e99cddfb06268e16fadc0af2944b7cdc.
 C visual correction. Use outer rails, branch-aware labels, aggregated Pulsar marks, smaller focused views and a wider picker. Dense single-date mobile lanes still suppress colliding labels.
 
 PASS check, lint, builds, package checks, five chart tests and simulated graph_ui.py views after narrowing an overbroad picker selector that counted the map. Reviewed radial, picker, pulse overview, focused and narrow screenshots.
+
+## E17 · Add bounded ambient motion with reduced-motion override
+Previous verified tip c743e1fa8e4a602f7301bfc35caf5ef6bbaaf767.
+
+C motion WIP. Move projected groups together without restarting physics. Keep ordered geometry still. CPU and frame qualification pending. Migration default remains Off.
+
+PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.

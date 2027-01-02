@@ -9,6 +9,7 @@ Keep the dashboard open while downloading. After a pause or interrupted session,
 [Optional Drive design and recovery protocol](docs/PHASE-2-DESIGN.md) is a proposal only. The current extension has no live cloud or billing service.
 Use Folder to group by containing folder. History shows saved days or months in the local time zone. Undated items do not match calendar predicates.
 Choose Layout to switch among eight maps. Group by Website, Folder, Tags or History independently. Select a cluster, orbit, sector or pulse to inspect it. In Synapse select a bookmark. Use Back for the overview. Layout and grouping sync locally across open dashboards.
+Settings → Graph → Ambient Motion defaults to Off. Subtle floats 2–5 pixels, Relaxed moves more slowly over 1–3 pixels. Reduced motion takes priority.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

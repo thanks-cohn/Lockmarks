@@ -1,4 +1,9 @@
-import { chooser, modes, preferences as graphPrefs } from "./graphPrefs.ts";
+import {
+  motionControl,
+  chooser,
+  modes,
+  preferences as graphPrefs,
+} from "./graphPrefs.ts";
 import { saved } from "./calendar.ts";
 import { filters } from "./filters.ts";
 import { queryFor } from "./search.ts";
@@ -956,6 +961,7 @@ async function settings() {
  ${session.open ? btn("change2", "Change Password 2") + btn("deleteVault", "Delete private vault") : "<p>Unlock Private to download, change Password 2 or delete.</p>"}
  <section id="credentials"></section>`;
   preferences($("panel"), () => controller?.preferencesChanged());
+  motionControl($("panel"), (p) => controller?.configure(p));
   imageSettings($("panel"), auth);
   developer();
   click("restore", () => restoreForm(exists));

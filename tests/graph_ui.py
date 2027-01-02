@@ -27,6 +27,43 @@ def run(p,base):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'motion' in sys.argv:
+        load(collection(60))
+        def pos():return p.locator('.hub').first.get_attribute('transform')
+        def rest():
+            a=pos();p.wait_for_timeout(290);assert pos()==a
+        def motion(value):
+            click('settings')
+            p.select_option('#ambient',value)
+            click('closeDrawer');p.mouse.move(3,3)
+        rest()
+        for value in ['Subtle','Relaxed']:
+            motion(value)
+            p.wait_for_timeout(300)
+            a=pos();p.wait_for_timeout(420);assert a!=pos(),value
+            p.locator('.hub .core').first.hover(force=True)
+            p.wait_for_timeout(100);rest()
+            p.mouse.move(3,3)
+            p.emulate_media(reduced_motion='reduce')
+            p.wait_for_timeout(200);rest()
+            p.emulate_media(reduced_motion='no-preference')
+        p.evaluate("""()=>{
+          const native=Object.getOwnPropertyDescriptor(Document.prototype,'hidden')
+          for(let i=0;i<100;i++){
+            Object.defineProperty(document,'hidden',{configurable:true,value:i%2===0})
+            document.dispatchEvent(new Event('visibilitychange'))
+          }
+          Object.defineProperty(document,'hidden',{configurable:true,value:true})
+          document.dispatchEvent(new Event('visibilitychange'))
+        }""")
+        rest()
+        p.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+        load(collection(60))
+        click('settings');expect(p.locator('#ambient')).to_have_value('Relaxed')
+        p.select_option('#ambient','Off');click('closeDrawer');rest()
+        click('lock');expect(p.locator('.world')).to_have_count(0)
+        print('PASS motion settings, freeze, reduced motion, 100 visibility events, reload, Off and lock')
+        return
     if 'views' in sys.argv:
         rows=collection(36)
         load(rows)

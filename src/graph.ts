@@ -1,3 +1,4 @@
+import { offset } from "./motion.ts";
 import { chartFor, layouts, type Chart } from "./charts.ts";
 import {
   preferences as graphPrefs,
@@ -111,6 +112,93 @@ export function graph(
     }),
     (h) => fit([h], 7),
   );
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  let floating = 0,
+    last = 0,
+    elapsed = 0;
+  const shifts = new Map<Hub, XY>();
+  const dx = (h: Hub) => h.x + (shifts.get(h)?.x ?? 0);
+  const dy = (h: Hub) => h.y + (shifts.get(h)?.y ?? 0);
+  function anchored() {
+    return (
+      kind.includes("Tree") ||
+      kind === "Pulsar" ||
+      kind === "Hierarchical Radial"
+    );
+  }
+  function canFloat() {
+    return (
+      !dead &&
+      initialized &&
+      prefsState.motion !== "Off" &&
+      !media.matches &&
+      !document.hidden &&
+      !blocked &&
+      hubs.length > 0
+    );
+  }
+  function suspend() {
+    cancelAnimationFrame(floating);
+    floating = last = 0;
+  }
+  function animate(now: number) {
+    floating = 0;
+    if (!canFloat()) return;
+    if (!last || now - last >= 65) {
+      const dt = last ? Math.min(100, now - last) : 0;
+      last = now;
+      if (
+        !gesture &&
+        !active &&
+        !focus &&
+        !animation &&
+        !menu.busy() &&
+        !document.querySelector(
+          ".picked,dialog[open],#drawer:not([hidden]),#preview:not([hidden]),.leaf:hover,.hub:hover,input:focus,textarea:focus",
+        )
+      ) {
+        elapsed += dt;
+        if (anchored()) {
+          islands
+            .selectAll<SVGCircleElement, Hub>(".glint")
+            .attr("transform", (h) =>
+              move(offset(h.id, elapsed, prefsState.motion, camera.k)),
+            );
+        } else {
+          for (const h of hubs)
+            shifts.set(h, offset(h.id, elapsed, prefsState.motion, camera.k));
+          render();
+        }
+      }
+    }
+    floating = requestAnimationFrame(animate);
+  }
+  function syncMotion() {
+    suspend();
+    if (!canFloat()) {
+      if (shifts.size && !dead) {
+        shifts.clear();
+        render();
+      }
+      islands.selectAll(".glint").remove();
+      return;
+    }
+    islands
+      .selectAll<SVGGElement, Hub>(".hub")
+      .selectAll<SVGCircleElement, Hub>(".glint")
+      .data((h) => (anchored() ? [h] : []))
+      .join("circle")
+      .attr("class", "glint")
+      .attr("cx", (h) => h.core + 3)
+      .attr("r", 1.8)
+      .attr("fill", "#c79037")
+      .attr("pointer-events", "none");
+    floating = requestAnimationFrame(animate);
+  }
+  media.addEventListener("change", syncMotion, { signal: abort.signal });
+  document.addEventListener("visibilitychange", syncMotion, {
+    signal: abort.signal,
+  });
   const behavior = zoom<HTMLElement, unknown>()
     .scaleExtent([0.025, 16])
     .clickDistance(4)
@@ -170,7 +258,9 @@ export function graph(
     measure = requestAnimationFrame(() => {
       measure = 0;
       const next = bounds();
+      const priorBlocked = blocked;
       blocked = next.w < 90 || next.h < 60;
+      if (blocked !== priorBlocked) syncMotion();
       root.inert = blocked;
       if (blocked) return;
       if (view) {
@@ -273,7 +363,7 @@ export function graph(
             (h) =>
               !concealed(h) &&
               Math.sign(h.x || 1) === side &&
-              visible(camera.applyX(h.x), camera.applyY(h.y), 3, right),
+              visible(camera.applyX(dx(h)), camera.applyY(dy(h)), 3, right),
           )
           .sort((a, b) => priority(b) - priority(a))
           .slice(0, Math.max(1, Math.floor(room.h / 25)))
@@ -304,8 +394,8 @@ export function graph(
     for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
       if (rails || concealed(h)) continue;
       if (allParents) {
-        const x = camera.applyX(h.x),
-          y = camera.applyY(h.y);
+        const x = camera.applyX(dx(h)),
+          y = camera.applyY(dy(h));
         if (visible(x, y, h.r * camera.k, right))
           texts.push({
             id: h.id,
@@ -318,8 +408,8 @@ export function graph(
         continue;
       }
 
-      const x = camera.applyX(h.x),
-        y = camera.applyY(h.y);
+      const x = camera.applyX(dx(h)),
+        y = camera.applyY(dy(h));
       if (
         h.r * camera.k < 40 &&
         texts.length >= (innerWidth < 600 ? 7 : 16) &&
@@ -344,8 +434,8 @@ export function graph(
           add(
             key(l.point),
             title(l.point),
-            camera.applyX(l.home.x + l.x),
-            camera.applyY(l.home.y + l.y) + 14,
+            camera.applyX(dx(l.home) + l.x),
+            camera.applyY(dy(l.home) + l.y) + 14,
             l.point.private,
           );
     if (query)
@@ -534,6 +624,7 @@ export function graph(
       sim.tick(2);
       render();
       if (sim.alpha() > 0.004) animation = requestAnimationFrame(settle);
+      else animation = 0;
     }
     sim?.alpha(0.24);
     settle();
@@ -747,9 +838,16 @@ export function graph(
     edges.attr("data-order", (_, i) => i);
     render = (movingLeaves = false) => {
       if (dead) return;
-      groups.attr("transform", move);
+      groups.attr("transform", (h) => move({ x: dx(h), y: dy(h) }));
+      if (kind === "Orbital")
+        guides
+          .selectAll<SVGEllipseElement, unknown>("ellipse")
+          .attr("transform", (_, i) =>
+            move(shifts.get(hubs[Math.floor(i / 4)]) ?? { x: 0, y: 0 }),
+          );
+
       satellites.attr("transform", (l) =>
-        move({ x: l.home.x + l.x, y: l.home.y + l.y }),
+        move({ x: dx(l.home) + l.x, y: dy(l.home) + l.y }),
       );
       if (movingLeaves)
         spokes
@@ -766,10 +864,10 @@ export function graph(
               Math.max(0, 1 - l.home.core / Math.max(1, Math.hypot(l.x, l.y))),
           );
       edges
-        .attr("x1", (d) => d.l.home.x + d.l.x)
-        .attr("y1", (d) => d.l.home.y + d.l.y)
-        .attr("x2", (d) => d.h.x)
-        .attr("y2", (d) => d.h.y);
+        .attr("x1", (d) => dx(d.l.home) + d.l.x)
+        .attr("y1", (d) => dy(d.l.home) + d.l.y)
+        .attr("x2", (d) => dx(d.h))
+        .attr("y2", (d) => dy(d.h));
       requestLabels();
     };
     hitSizes();
@@ -782,6 +880,8 @@ export function graph(
     }
     preview.clear();
     layoutNeeded = false;
+    suspend();
+    shifts.clear();
     cancelGesture();
     stop();
     const old = new Map(
@@ -848,6 +948,7 @@ export function graph(
     render(true);
     if (reset || !initialized) fit();
     initialized = true;
+    syncMotion();
     search(query, true);
     if (animate && kind === "Free Map" && !reduced()) {
       const targets = leaves.map((l) => ({
@@ -866,7 +967,10 @@ export function graph(
             l.y = y + (start.y - l.home.y - y) * a;
           }
         render(true);
-        if (!a) completeRegroup = undefined;
+        if (!a) {
+          animation = 0;
+          completeRegroup = undefined;
+        }
         if (a > 0) animation = requestAnimationFrame(step);
       }
       completeRegroup = () => step(start + 330);
@@ -998,6 +1102,11 @@ export function graph(
   }
   function configure(p: GraphPrefs) {
     if (dead) return;
+    if (kind === p.layout && mode === p.mode && day === p.day) {
+      prefsState = p;
+      syncMotion();
+      return;
+    }
     if (!scope && initialized) cameras.set(kind, camera);
     folds.set(kind, folded);
     const switched = kind !== p.layout;
@@ -1061,6 +1170,8 @@ export function graph(
     dispose() {
       if (dead) return;
       dead = true;
+      suspend();
+      shifts.clear();
       menu.reset();
       menu.set(() => {});
       preview.dispose();

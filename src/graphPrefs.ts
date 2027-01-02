@@ -125,6 +125,8 @@ export function chooser(signal: AbortSignal, change: (p: GraphPrefs) => void) {
   const button = document.getElementById("layoutPicker")!,
     dialog = document.getElementById("layouts") as HTMLDialogElement;
   const render = (p: GraphPrefs) => {
+    const control = document.querySelector<HTMLSelectElement>("#ambient");
+    if (control) control.value = p.motion;
     button.textContent = p.layout + " ▾";
     dialog.innerHTML =
       "<h2>Layout</h2><section>" +
@@ -165,4 +167,25 @@ export function chooser(signal: AbortSignal, change: (p: GraphPrefs) => void) {
   );
   render(preferences());
   return save;
+}
+
+export function motionControl(
+  root: HTMLElement,
+  change: (p: GraphPrefs) => void,
+) {
+  root.insertAdjacentHTML(
+    "afterbegin",
+    '<h3>Graph</h3><label>Ambient Motion<select id="ambient">' +
+      motion.map((m) => "<option>" + m + "</option>").join("") +
+      "</select></label><small>Pauses during interaction. Your device’s reduced motion setting takes priority.</small>",
+  );
+  const control = root.querySelector<HTMLSelectElement>("#ambient")!;
+  control.value = preferences().motion;
+  control.onchange = () => {
+    const next = preferences(
+      JSON.stringify({ ...preferences(), motion: control.value }),
+    );
+    localStorage.setItem(key, JSON.stringify(next));
+    change(next);
+  };
 }
