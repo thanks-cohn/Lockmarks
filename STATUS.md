@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P11 · Prevent cross-layer grant revival and stale cache actions. PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.
+P12 · Cover image cancellation and locked storage pressure. See docs/TESTING.md for qualification.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 

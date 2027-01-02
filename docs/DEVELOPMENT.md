@@ -118,3 +118,7 @@ PASS python tests/graph_ui.py in Chromium 156 with simulated APIs including 0, 1
 A Chrome grant can be shared but the two application approvals must remain independent. Worker and document removal listeners invalidate matching fingerprints and rotate revisions. Guard clear at transaction time, recheck before decryption and attachment, and bound automatic attempts per unlocked session. Next run packaged race scenarios.
 
 PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.
+
+## 2027-01-02 · P12 · Cover image cancellation and locked storage pressure
+
+PASS python tests/management.py races on 97117110 with simulated permissions and network. Held requests aborted on transfer, private relock and tier change. Missing and low estimates, excluded new publisher, locked trimming and full-page lock passed. The harness now uses Manage while the drawer is visible. Installed BLOCKED. Next qualify performance and the final archive.

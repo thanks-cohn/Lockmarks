@@ -23,7 +23,7 @@ A native write rechecks the captured session immediately before dispatch. Once d
 
 ## Operational limits and recovery
 
-Only extension pages call the storage and mutation services. There is no message handler accepting commands from web pages. The worker only launches the context-menu flow. A session uses in-memory CryptoKeys. The application never saves plaintext passwords or keys. Extension-origin IndexedDB contains the gate verifier, ordinary tag metadata, the encrypted vault and a separate developer tier flag. The raw backup consists of format, id, revision, kdf, salt, wrapIV, dataIV, wrapped and data. Payload fields and operation identities are inside the ciphertext. Unknown versions and invalid KDF parameters fail closed.
+Only extension pages call the storage and mutation services. There is no message handler accepting commands from web pages. The worker launches the context-menu flow and invalidates removed grants. A session uses in-memory CryptoKeys. The application never saves plaintext passwords or keys. Extension-origin IndexedDB contains the gate verifier, ordinary tag metadata, the encrypted vault and a separate developer tier flag. The raw backup consists of format, id, revision, kdf, salt, wrapIV, dataIV, wrapped and data. Payload fields and operation identities are inside the ciphertext. Unknown versions and invalid KDF parameters fail closed.
 
 New private saves never call the Chrome bookmark creation API. Native saves validate the destination before a Chrome write and commit tags afterward. A native write can succeed even when its tag write fails. Inspect the existing Chrome ID before editing tags. A private transfer with hidden tags is blocked until all its associations can be carried over. Native metadata is reconciled on page rebuild. Reopen the manager after external edits. Previously synced copies, history and exported files can persist.
 
@@ -69,3 +69,17 @@ Session.moveOutBatch validates private slots, visible tags, unique IDs, current 
 - Preflight failures leave the review available for corrections. If execution stops after a verified write, examine pending transfers before moving anything else. Never assume a Chrome error means a native write did not happen.
 
 The permission removal event reaches worker.ts even when no graph is open in an installed extension (expected API behavior, installed test BLOCKED). cache.revoke subtracts grant fingerprints and rotates revisions without decrypting the vault. rule intersects decrypted approvals with remaining grants. Open documents also abort affected queues. Fresh permission in the other layer cannot restore an invalidated approval. Failed or oversize downloads wait for explicit refresh or the next private session.
+
+## Maintenance guide
+
+Start at STATUS.md for per-feature evidence, then read AGENTS.md, CODEX-REQUEST.md and docs/CODEX-LATEST-REQUEST.md. The P-series in docs/DEVELOPMENT.md follows the historical reports. Production distribution, subscriptions and cloud remain outside this branch.
+
+|Boundary|Owner and reason|
+|---|---|
+|Page, popup, idle lock and recovery|src/ui.ts owns DOM lifecycle and authorization. The toolbar can save under its own session without opening a full graph. src/worker.ts only stages an invoked target in chrome.storage.session, opens the popup and processes permission removals.|
+|Identity and persistence|src/native.ts maps Chrome IDs and writable paths. src/store.ts supplies strict compare-and-swap commits. src/service.ts validates current entitlements and runs Session commands under a shared Web Lock to avoid two tabs spending the last slot.|
+|Passwords|src/password.ts and crypto.ts use bundled hash-wasm for Argon2id, which Web Crypto lacks. Web Crypto provides authenticated encryption and key derivation. Never log inputs or decrypted snapshots.|
+|Free and Plus (Premium)|src/model.ts project and eligible restrict reads. apply, remove and rename guard mutations. New installs default to Free. Only developer builds read the local plus flag. The preview settings and clearing controls have no paid gate.|
+|Map and drawer|src/layout.ts uses d3-force for cluster spacing. src/graph.ts uses d3-selection for keyed SVG updates, d3-zoom for the camera and d3-drag for hub movement. src/menu.ts has no storage authority. src/style.css controls responsive layout.|
+|Images|src/preview.ts schedules text and attaches local thumbnails through images.ts. Only the latter schedules publisher.ts downloads. parse5 and its entities dependency handle inert HTML. Browser storage estimates are advisory. The dedicated cache can fail independently of bookmark writes.|
+|Import and distribution|src/import.ts reads local bookmark HTML. build.mjs bundles local modules with esbuild, creates the MV3 manifest, and collects licenses. TypeScript, Chrome/D3 types, ESLint and Prettier support development. fake-indexeddb and Playwright exercise disposable storage and UI. Runtime dependencies are pinned by package-lock.json.|

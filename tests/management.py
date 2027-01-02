@@ -24,6 +24,62 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'races' in sys.argv:
+        def until(expr):
+            for _ in range(100):
+                if p.evaluate(expr):return
+                p.wait_for_timeout(60)
+            raise AssertionError(expr)
+        def start(l):
+            p.evaluate('hits=[];allow=true;hold=true')
+            click('refresh'+l);click('approve')
+            until('hits.length===1')
+        p.on('dialog',lambda d:d.accept())
+        unlock();click('settings')
+        p.evaluate("navigator.storage.estimate=async()=>({quota:50000,usage:1000});allow=true")
+        click('cache0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('Storage low')
+        assert not p.evaluate('hits.length')
+        p.evaluate("navigator.storage.estimate=undefined")
+        start('0')
+        p.fill('#amount','0.000001');click('applyLimit')
+        expect(p.locator('#usage')).to_contain_text('0.000001 MB')
+        click('closeDrawer');a.click(button='right')
+        p.locator('#context button').filter(has_text='Move 1').click()
+        click('confirmReview')
+        expect(p.locator('#status')).to_contain_text('1 Chrome removals')
+        until('aborts===1')
+        click('settings');click('resetLimit')
+        expect(p.locator('#amount')).to_have_value('100')
+        start('1')
+        click('unlock');expect(p.locator('.leaf')).to_have_count(2)
+        until('aborts===2')
+        click('settings')
+        expect(p.locator('#clear1')).to_have_count(0)
+        expect(p.locator('#usage')).not_to_contain_text('Layer 2')
+        p.evaluate('hold=false;hits=[]')
+        unlock();click('settings')
+        expect(p.locator('#progress1')).to_contain_text('1 saved')
+        click('manage');click('addPrivate')
+        p.fill('#title','New publisher');p.fill('#url','https://new.example.org/no')
+        click('edit button.primary');expect(p.locator('#edit')).to_have_count(0)
+        click('settings')
+        expect(p.locator('#progress1')).to_contain_text('2 skipped')
+        assert p.evaluate("hits.every(u=>!u.includes('new.example.org'))")
+        start('1')
+        p.select_option('#tier','plus')
+        expect(p.locator('.leaf')).to_have_count(2)
+        until('aborts===3')
+        click('settings')
+        p.fill('#amount','0.000001');click('applyLimit')
+        expect(p.locator('#usage')).to_have_text('0 MB of 0.000001 MB')
+        expect(p.locator('#cache0')).to_be_checked()
+        click('resetLimit');expect(p.locator('#amount')).to_have_value('100')
+        start('0')
+        click('lock');expect(p.locator('#p')).to_be_visible()
+        assert not p.evaluate('hits.length')
+        print('PASS low/missing estimates, move, lock and tier aborts, new origins, locked trim')
+        return
     if 'menus' in sys.argv:
         unlock();click('unlock');expect(p.locator('.vaultline')).to_have_count(0)
         expect(p.locator('#map .leaf')).to_have_count(3)
@@ -215,14 +271,14 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     window.chrome.bookmarks={getTree:async()=>[{id:'0',title:'',children:[{id:'1',title:'Field notes',parentId:'0',children:rows()}]}],
     remove:async id=>write(rows().filter(r=>r.id!==id)),create:async o=>{const a=rows(),r={...o,id:crypto.randomUUID(),dateAdded:Date.now(),index:a.length};write([...a,r]);return r}}
     window.chrome.tabs={create:()=>{throw Error('Unexpected navigation')}}
-    window.allow=false;window.hits=[];window.hold=false;window.broken=false
+    window.aborts=0;window.allow=false;window.hits=[];window.hold=false;window.broken=false
     const openDB=indexedDB.open.bind(indexedDB)
     indexedDB.open=(name,...a)=>{if(broken&&name==='lockmarks-thumbnails')throw Error('mock');return openDB(name,...a)}
     const grants=()=>JSON.parse(localStorage.grants||'[]')
     chrome.permissions={contains:async({origins})=>origins.every(o=>grants().includes(o)),request:async({origins})=>{if(!allow)return false;localStorage.grants=JSON.stringify([...new Set([...grants(),...origins])]);return true},getAll:async()=>({origins:grants()}),remove:async({origins})=>{localStorage.grants=JSON.stringify(grants().filter(o=>!origins.includes(o)));return true}}
     window.fetch=async(url,opts)=>{
       hits.push(url)
-      if(hold)return new Promise((_,reject)=>opts.signal.addEventListener('abort',()=>reject(Error('aborted'))))
+      if(hold)return new Promise((_,reject)=>opts.signal.addEventListener('abort',()=>{aborts++;reject(Error('aborted'))}))
       if(!url.endsWith('.png'))return new Response(url.endsWith('/c')?'': '<meta property="og:image" content="/image.png">',{headers:{'Content-Type':'text/html'}})
       const c=document.createElement('canvas');c.width=320;c.height=180
       const g=c.getContext('2d');g.fillStyle='#244452';g.fillRect(0,0,320,180);g.fillStyle='#e6c283';g.font='40px serif';g.fillText('Atlas',110,100)
