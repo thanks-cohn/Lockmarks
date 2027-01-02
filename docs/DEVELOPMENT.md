@@ -303,3 +303,10 @@ Previous verified tip d02add7e14a35dcd837105186127044bc7f095ea.
 C foundation. Introduce folder identity paths and separate membership from Free Map coordinates. Use local calendar display to match date predicates. New layouts and interactive folder qualification pending.
 
 PASS check, lint, both builds and package checks, 48/48 Node tests covering repeated folder names, invalid ancestors, local midnight, DST, unknown dates and existing regressions.
+
+## E14 · Generate structured and scientific geometry
+Previous verified tip 7318bb4c46f3334eeddcf6eb290a72a209499ba4.
+
+C WIP. Pure chart model consumes authorized membership and computes branches, age bands, bounded neighbor rankings, clusters and time bins. Dashboard integration pending.
+
+PASS check, lint, node --test tests/charts.test.mjs 5/5. ID and coordinate checks across 32 combinations at 0, 1, 12 and 1000 items. Browser layout interactions NOT RUN.

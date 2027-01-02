@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E13 · Separate grouping from geometry and align saved dates. PASS check, lint, both builds and package checks, 48/48 Node tests covering repeated folder names, invalid ancestors, local midnight, DST, unknown dates and existing regressions.
+E14 · Generate structured and scientific geometry. PASS check, lint, node --test tests/charts.test.mjs 5/5. ID and coordinate checks across 32 combinations at 0, 1, 12 and 1000 items. Browser layout interactions NOT RUN.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 
