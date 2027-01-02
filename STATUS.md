@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E26 handoff · See [what remains](whats-missing.md). E25 packages are reproducible and remain on production hold.
 E25 · Review only origins relevant to generated-card retries. Existing genuine pictures remain cached after refresh failures. Production hold remains.
 E24 · Responsive editorial candidates and bounded structured graph discovery. Both candidate archives pass package checks. Real-library comparison pending.
 E23 · Persist explicit host review, expose skip reasons and recover bounded editorial imagery ahead of generated artwork. Owner comparison pending.

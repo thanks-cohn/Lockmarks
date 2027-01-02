@@ -67,3 +67,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E24** · Added responsive image and structured graph discovery within existing limits. No real-library coverage result inferred from parser tests.
 
 **E25** · Limit retry consent to the unresolved generated-card subset. Keep full-picture checks in the cache directory and avoid cross-dashboard cancellation during passive review hydration.
+
+**E26** · See [what remains](../whats-missing.md) for outstanding implementation, qualification and owner-only requirements.

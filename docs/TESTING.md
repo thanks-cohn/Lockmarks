@@ -419,3 +419,9 @@ The 21 focused cache, scan and publisher tests passed, including bounded JSON-LD
 Run python tests/coverage.py focused-review and the private variant. The generated-card review proposes one eligible record in the focused fixture, excludes one unsafe URL, and issues exactly one request. A subsequent forced HTTP 410 refresh keeps the three full pictures.
 
 E25 passed all 59 Node tests, TypeScript, ESLint and both archive checks. E23 ordinary full-fixture rerun passed after persisted host review and offline reload. The first E23 private attempt timed out at the short authentication assertion. Retried with the same authentication checks and a longer observation window.
+
+## E26 · Handoff verification
+
+Two independent clean E25 exports reproduced both packages byte for byte. The exact E25 Store bundle passed the simulated archived upgrade/rollback harness. See [what remains](../whats-missing.md).
+
+E23 ordinary and private full fixtures completed with exit 0 after durable host review and simulated offline reload. Both rendered 440 correctly identified pictures or icons before and after reload. E25 privacy, cross-dashboard and race cases also returned exit 0.
