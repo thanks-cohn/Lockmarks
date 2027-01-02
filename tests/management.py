@@ -24,6 +24,32 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'preview' in sys.argv:
+        p.evaluate("""()=>{
+          let data=JSON.parse(localStorage.rows||'null')||[...document.querySelectorAll('.leaf')].map((e,i)=>({id:String(i+2),parentId:'1',dateAdded:1700000000000,index:i,url:'https://www.atlas.example.org/'+i,title:'Page '+i}))
+          data[0].title="Long synthetic title · "+"A".repeat(70)
+          data[0].url='https://www.atlas.example.org/'+('x'.repeat(240))
+          localStorage.rows=JSON.stringify(data)
+        }""")
+        enter()
+        leaf=p.locator('[data-key="chrome:2"]')
+        p.locator('[id="+"]').click()
+        leaf.focus()
+        expect(hint.locator('span')).to_have_text('https://www.atlas.example.org/'+'x'*240)
+        expect(hint.locator('b')).to_have_text('Long synthetic title · '+'A'*70)
+        assert hint.evaluate('e=>{const b=e.getBoundingClientRect();return b.x>=0&&b.y>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth}')
+        leaf.press('Space');expect(p.locator('#visit')).to_be_focused()
+        p.keyboard.press('Escape');expect(leaf).to_be_focused()
+        expect(card).to_be_hidden()
+        p.focus('#query')
+        p.evaluate("""()=>{document.querySelector('.leaf').focus();document.querySelector('#Tags').click()}""")
+        p.wait_for_timeout(430);expect(hint).to_be_hidden();expect(card).to_be_hidden()
+        p.evaluate("""()=>{document.querySelector('.leaf').focus();document.querySelector('#lock').click()}""")
+        expect(p.locator('#p')).to_be_visible();p.wait_for_timeout(450)
+        expect(p.locator('#preview,.node-hint')).to_have_count(0)
+        assert not p.evaluate('hits.length')
+        print('PASS long wrapped hint, zoom, keyboard restoration, pending timer on mode and lock')
+        return
     if 'races' in sys.argv:
         def until(expr):
             for _ in range(100):

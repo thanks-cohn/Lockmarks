@@ -122,3 +122,7 @@ PASS four cache unit tests including partial grant loss, independent reapproval,
 ## 2027-01-02 · P12 · Cover image cancellation and locked storage pressure
 
 PASS python tests/management.py races on 97117110 with simulated permissions and network. Held requests aborted on transfer, private relock and tier change. Missing and low estimates, excluded new publisher, locked trimming and full-page lock passed. The harness now uses Manage while the drawer is visible. Installed BLOCKED. Next qualify performance and the final archive.
+
+## 2027-01-02 · P13 · Verify long URL wrapping and delayed preview dismissal
+
+PASS python tests/management.py preview on the extracted 97117110 archive with simulated bookmarks. Checked title and 240-character path at zoom, bounds, Space and Escape focus restoration, then suppressed pending previews on mode change and full lock. Installed BLOCKED. Final regression replay underway.

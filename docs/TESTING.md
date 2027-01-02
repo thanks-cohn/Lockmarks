@@ -181,3 +181,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **P11** · PASS four cache unit tests including partial grant loss, independent reapproval, late writes and lock during clear. Types, lint and build PASS. Installed event delivery BLOCKED.
 
 **P12** · PASS python tests/management.py races on 97117110 with simulated permissions and network. Held requests aborted on transfer, private relock and tier change. Missing and low estimates, excluded new publisher, locked trimming and full-page lock passed. The harness now uses Manage while the drawer is visible. Installed BLOCKED. Next qualify performance and the final archive.
+
+**P13** · PASS python tests/management.py preview on the extracted 97117110 archive with simulated bookmarks. Checked title and 240-character path at zoom, bounds, Space and Escape focus restoration, then suppressed pending previews on mode change and full lock. Installed BLOCKED. Final regression replay underway.

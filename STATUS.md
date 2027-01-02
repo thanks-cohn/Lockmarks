@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P12 · Cover image cancellation and locked storage pressure. See docs/TESTING.md for qualification.
+P13 · Verify long URL wrapping and delayed preview dismissal. See docs/TESTING.md for qualification.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
