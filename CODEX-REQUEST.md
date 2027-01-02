@@ -1,14 +1,14 @@
-# LockMarks! Phase 1.3 — Search, graph readability, privacy and launcher feasibility
+# LockMarks! Phase 1.3 — Search, graph readability, privacy and dashboard preview positioning
 
 ## Starting point and scope
 
-Work **only** on `phase-1.3-floating-preview-position`, cloned from the final Phase 1.2 checkpoint `4a346ba69535a0ab7b35051b4dc0d80b128565ea`. Read `AGENTS.md`, `STATUS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and relevant website/page pop-out implementation before editing. Phase 1.2 is delivered and is a regression baseline, not unfinished Phase 1.3 scope. Preserve the source branch, all archives and private data compatibility. No merges, publishing, deployment, live billing, cloud integration or Phase 2.
+Work **only** on `phase-1.3-floating-preview-position`, cloned from the final Phase 1.2 checkpoint `4a346ba69535a0ab7b35051b4dc0d80b128565ea`. Read `AGENTS.md`, `STATUS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and relevant dashboard preview implementation before editing. Phase 1.2 is delivered and is a regression baseline, not unfinished Phase 1.3 scope. Preserve the source branch, all archives and private data compatibility. No merges, publishing, deployment, live billing, cloud integration or Phase 2.
 
 ## Execution order and verified checkpoints
 
 Read [the audit and decision log](docs/PHASE-1.3-AUDIT.md) before running any commands that can write artifacts. Its decisions and this section govern conflicting older assumptions. Apply the AGENTS.md checkpoint rules at every step. A blocked gate does not stop independent work.
 
-1. Inventory source, manifest, permissions, archive hashes and baseline failures in isolation. Resolve A1 before any in-place build. Record A2 feasibility and proposal separately.
+1. Inventory source, manifest, permissions, archive hashes and baseline failures in isolation. Resolve A1 before any in-place build. Record A2 as removed by owner decision.
 2. Implement and test the shared parser, matching and authorized projections.
 3. Integrate both searches, pills, help, suggestions and reviewed action scope.
 4. Fix edge labels and foreground rendering. Capture comparable synthetic screenshots.
@@ -23,50 +23,26 @@ Split large steps into smaller verified pushes. For each gate record acceptance 
 - Apply A3 and A4 together. Foreground rendering may prioritize matched labels but cannot hide other authorized parent hostnames when the setting is on. Determine visibility by hub intersection with the exposed graph, including partial hubs. Clamp using actual rendered dimensions. During zoom and drag coalesce updates per frame and remeasure on layout changes without a resize loop.
 - Apply R1–R4 to both input methods. Keep the submitted drawer query separate from draft edits. Require a fresh review if scope changes and never move, delete or select a faded nonmatch in a filtered bulk operation. Deduplicate matching records by layer and stable record ID across multiple tags. Keep existing transfer safeguards.
 - For website filters match the exact normalized hostname ignoring only a leading www. Avoid substring matching unrelated hosts. Free text remains broader. Define same-name folder paths and escaped separators using real ancestor segments. Test quoted colons, Unicode and repeated operators. A contradictory valid query yields zero matches. Invalid input never falls back to all records.
-- Verify every required gate in STATUS.md with links to evidence. Record the installed-browser and launcher gates separately. Preserve the Phase 1.2 baseline when a measurement cannot be reproduced. Do not treat missing evidence as a pass.
+- Verify every required gate in STATUS.md with links to evidence. Record the installed-browser gate separately. Preserve the Phase 1.2 baseline when a measurement cannot be reproduced. Do not treat missing evidence as a pass.
 
-## Conditional website launcher specification — currently BLOCKED by A2
+## Dashboard bookmark preview positioning
 
-The following placement and website interaction requirements apply only once an authorized website launcher exists. Preserve them for implementation after clearance. Until then, leave website injection and permissions unchanged, document the blocker and run every independent test. Do not represent the launcher as available.
-
-**Target behavior:** Let the user drag the floating website preview/launcher button to a preferred location, and provide a setting that fixes its default location across websites and future sessions, while keeping existing placement behavior as the default for everyone until changed. This refers to the on-website floating button (content-script/page overlay), **not** the Chrome toolbar action popup, graph-node previews or bookmark drawer.
-
-## Settings → Website Preview → Button Position
-
-Provide three clearly labeled modes, available to Free and Plus:
-
-1. **Default position (current behavior)** — default for existing and new users; preserve the current placement and activation of the website floating button, no surprise migration or new required permissions.
-2. **Fixed position across websites** — nine selectable viewport anchors (top-left, top-center, top-right; middle-left, center, middle-right; bottom-left, bottom-center, bottom-right), with sensible edge offsets and an accessible preview of the chosen anchor. The chosen anchor follows the viewport across sites, tabs and browser sessions.
-3. **Remember my dragged position** — allow the user to drag the on-page floating button to a location; persist a normalized, viewport-relative position (and any necessary anchor/offset) so it is restored across websites, new tabs, browser restarts and monitor/window changes. This is a single global preference unless the implementation already has an explicit per-site position model; do not silently store URL/domain-specific browsing history.
-
-Allow dragging while in custom mode and a straightforward deliberate way to enter/move or save the position from the website itself. In fixed/default modes, avoid silently changing the persisted chosen setting through incidental pointer movement. If a drag is permitted before selecting custom mode, explicitly switch to custom only through an understandable gesture or prompt; do not introduce an invisible mode change.
-
-Offer **Reset to default** that restores the original mode and placement, and clearly indicate when settings are saved. Persist only non-sensitive positioning settings through the existing local settings mechanism and synchronize open tabs and the Settings UI. No network or cloud required.
-
-## Interaction and rendering
-
-- Clearly distinguish click/tap, drag, touch scroll and keyboard activation with a deliberate drag threshold; a completed drag must never inadvertently open the pop-out, navigate, toggle the vault or trigger page controls. Preserve normal click, touch and keyboard activation in all modes.
-- Keep the button visible and operable in the current visual viewport; clamp/reposition on resize, orientation changes, browser zoom, viewport changes and mobile-scale layouts where relevant. Do not allow offscreen inaccessible coordinates. Provide a keyboard-accessible alternative to pointer dragging, e.g. anchor selection or move commands.
-- Position the **expanded preview/panel** separately and intelligently: flip/reposition near edges, remain within the available viewport, and avoid large layout shifts or clipping. Do not confuse relocating the launcher button with moving the actual browser extension toolbar popup (Chrome controls that popup).
-- Avoid fighting host-page CSS: use existing encapsulation/Shadow DOM patterns when available, safe z-index, minimal event capture, no unwanted document scroll or text-selection during drag, no lingering pointer listeners, and no interfering with webpage drag, scroll or normal navigation. Maintain lightweight performance and remove listeners on disposal.
-- Obey the website pop-out's existing enable/disable and privacy/lock rules. No private titles, URLs, images or vault state leaked through position storage or while locked; no new host permissions, third-party requests or page tracking. Keep any website-specific visibility rules unchanged.
-- Define reliable fallback if persisted values are invalid, stale, corrupted or beyond viewport bounds. Restore to default safely. Do not place the button directly over its own close or unlock affordances.
-- Preserve the current aesthetic, compact display, accessibility, keyboard focus, contrast, tooltips, responsive positioning and all existing Phase 1.2 functionality.
+The owner removed the external website launcher from the roadmap. Do not implement website injection, content scripts, new host permissions or a floating external-site button. Retain customizable positioning of the existing bookmark preview card inside the LockMarks dashboard only. Preserve default behavior; offer fixed nine-anchor placement and remembered draggable placement, with reset, local persistence across dashboard restarts, keyboard alternative, drag threshold, viewport clamping and responsive drawer-aware placement. Inspect existing hover/click behavior and preserve it; dragging must not open a bookmark or change graph coordinates. Store only non-sensitive positioning preferences. Test all modes, resize, zoom, restart, lock cleanup and invalid settings. Do not reposition Chrome's toolbar popup.
 
 ## Validation and acceptance for the whole phase
 
-Mark launcher-only tests BLOCKED while A2 applies. All independent requirements below remain mandatory.
+All applicable dashboard, search, label and privacy requirements remain mandatory.
 
 - Inspect the actual implementation and document architectural choices, touched files and settings schema/defaults. Do not claim the floating control exists or behaves in a particular way without inspecting the source.
-- Test default unchanged; all nine fixed anchors; desktop narrow/wide windows; scroll/resize/browser zoom; different viewport aspect ratios; mouse, touch/pointer and keyboard; drag-threshold click suppression; panel edge flipping; persistence across two tabs, distinct domains and browser restarts; settings synchronization; reset; corrupt/legacy stored preferences.
-- Verify no accidental activation at drag end; no interference with host page; no offscreen launcher or panel; no privileged content exposure across lock and private session changes; no additional permissions/network. Simulate installed content-script behavior and make manual tests for real Chrome when administrator policy blocks unpacked extension loading.
+- Test dashboard preview default unchanged, nine anchors, custom persistence, reset, keyboard and pointer interaction, resize, zoom, drawer transitions, restart and corrupt settings.
+- Verify no accidental activation at drag end, no offscreen dashboard preview, no private exposure on lock and no new permissions or network access. Record real Chrome tests separately from simulated UI tests.
 - Rerun the Phase 1.2 Node, UI, graph, privacy, management, 500/1,000 record, performance and packaging regressions where applicable. Keep the existing one-off 105.9 ms pointer sample documented as a known baseline rather than silently claiming fixed.
 - Update `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `README.md` and other relevant docs with actual behavior, decisions, tests, known issues and manual test instructions. Distinguish PASS / FAIL / BLOCKED / NOT RUN; do not claim real installed Chrome was tested when it was not.
 - Incrementally validate, document, commit, **push and remotely verify** every coherent checkpoint. Never accumulate substantial unpushed work. No force pushes. A blocked or interrupted state must be recorded honestly. Subject to the safety gate below, deliver a reproducible, checked `LockMarks-dev-1.3.zip` while preserving `LockMarks-dev-1.2.zip` and prior releases unchanged. Record SHA-256, exact GitHub commit and limits. Do not merge, deploy or enter Phase 2.
 
 ## Completion gate
 
-Full qualification requires the search, label, privacy and evidence gates below as well as launcher clearance. Phase 1.3 is complete only when each of the three modes works, original defaults remain compatible, the fixed and dragged global positions survive restart, expanded pop-outs stay visible, privacy/permissions stay unchanged, regression evidence is recorded and the source + ZIP are pushed and verified. If any gate is blocked, state it explicitly and ship an accurately labeled development checkpoint, not a falsely qualified release.
+Full qualification requires dashboard preview positioning, search, label, privacy, regression and packaging gates. The removed external launcher is not a blocker or future requirement. Report genuine remaining blockers and label partial checkpoints accurately.
 
 ## Additional Phase 1.3 scope — unified advanced bookmark search
 
@@ -79,7 +55,7 @@ Implement in both graph search and alphabetical bookmark drawer search, preservi
 - Search locally only; no network, additional permissions or new dependencies unless justified. Suggestions, results, counts, filter chips and query-derived private metadata must never reveal locked or tier-ineligible private records. On relock/full-page lock/downgrade invalidate pending search work, clear private-derived suggestions/chips/results and any sensitive query state as necessary. Do not persist search history or private query text. Render untrusted text safely.
 - Preserve graph camera, grouping, selection semantics, collapsed hubs and independent drawer filtering. Graph-filtered group actions continue to target only eligible matching members; drawer filtering never changes graph action scope. Recompute on authorized data changes without needless graph rebuilds.
 - Add parser and matcher unit tests and packaged UI tests for all pills/operators, combined and quoted queries, extra terms, nested folders, duplicate names, full paths, renames/moves, empty/malformed queries, URLs with colons, unknown prefixes, keyboard/autocomplete, independent searches, lock during pending work, tier changes and 500/1,000-record responsiveness. Verify no private suggestions/counts while locked. Capture synthetic screenshots and document actual behavior, known limits and installed Chrome manual tests.
-- This is additive to floating website preview positioning; both features are required for Phase 1.3 completion. Preserve Phase 1.2 behavior, archives and all checkpoint/qualification rules. After running applicable regressions, deliver one development ZIP if package integrity, data protection and archive preservation checks pass. Label it PARTIAL when a gate remains blocked or failed. If unsafe, push source and diagnostics only.
+- This is additive to dashboard bookmark preview positioning; both features are required for Phase 1.3 completion. Preserve Phase 1.2 behavior, archives and all checkpoint/qualification rules. After running applicable regressions, deliver one development ZIP if package integrity, data protection and archive preservation checks pass. Label it PARTIAL when a gate remains blocked or failed. If unsafe, push source and diagnostics only.
 
 ## Advanced search expansion — approved date, layer, metadata and exclusion operators
 
@@ -89,7 +65,7 @@ Extend the previous unified search addendum; all prior operators remain supporte
 - layer:1 and layer:2. Layer 2 operator, pill choice, autocomplete and results are available only after Password 2 unlock and current tier authorization. While locked a manually typed layer:2 query must yield a generic unlock-required state without private counts, metadata, existence checks or automatic unlock; do not evaluate it against vault data. Negative filters cannot bypass authorization. On relock remove private-derived suggestions, chips, results, counts and sensitive query state; cancel stale work. Full-page lock supersedes all searches. Layer 1 remains searchable when otherwise authorized.
 - has:tag, has:folder, is:untagged, is:unfiled only where metadata semantics are reliable; document missing vs unknown folder metadata and do not misclassify unknown as unfiled. Reject unsupported recognized values clearly. Support minus prefix on every supported operator and optionally plain terms with documented semantics. Quoted values and escaped quotes must parse predictably; ordinary hyphenated words and URLs remain literal. No arbitrary regex. AND all positive clauses and extra terms, exclude negative matches. No hidden OR semantics.
 - Add discoverable compact search help with copyable examples, active removable filter chips, authorized autocomplete, and clear-all. History and Layer controls must remain responsive without overcrowding drawer. Do not introduce new permissions, remote indexing, search history, cloud services or dependencies without necessity.
-- Add tests for date precision, local timezone/DST, leap days, inclusive boundaries, unknown dates, relative presets, invalid/reversed ranges, repeated filters, negation, mixed operators, has/is, layer authorization including typed layer:2 while locked, relock during suggestions, downgrade and 500/1000-record responsiveness. Ensure all graph/drawer actions still use authorized filtered scope. Update documentation and screenshots; both previous Phase 1.3 tasks and this expansion are mandatory.
+- Add tests for date precision, local timezone/DST, leap days, inclusive boundaries, unknown dates, relative presets, invalid/reversed ranges, repeated filters, negation, mixed operators, has/is, layer authorization including typed layer:2 while locked, relock during suggestions, downgrade and 500/1000-record responsiveness. Ensure all graph/drawer actions still use authorized filtered scope. Update documentation and screenshots; all retained Phase 1.3 tasks and this expansion are mandatory.
 ## Phase 1.3 required fix — Show parent hostnames at the edges
 
 In Website view with Show parent hostnames on, display one full hostname without leading www. for EVERY visible authorized parent hub, including single-bookmark, collapsed and partially visible hubs. No hover or click required. Keep normal automatic label selection when off. Leave child labels and other views unchanged.
