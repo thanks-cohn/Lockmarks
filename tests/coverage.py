@@ -1,0 +1,117 @@
+"""Controlled publisher fixture. No external network, real packaged renderer."""
+import tempfile,functools,http.server,threading,json,sys,zipfile,hashlib
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from package_check import extract
+
+historical='baseline' in sys.argv
+
+def test(p,base):
+    p.set_default_timeout(30000)
+    p.on('dialog',lambda d:d.accept())
+    def login():
+        p.goto(base+'page.html')
+        p.fill('#p','fixture-only')
+        if p.locator('#again').count(): p.fill('#again','fixture-only')
+        p.locator('button.primary').click()
+        expect(p.locator('#bookmarks')).to_be_visible()
+    login()
+    p.click('#bookmarks');p.click('#manage')
+    p.select_option('#destination','1')
+    html=p.evaluate('''()=>Array.from({length:500},(_,i)=>
+    '<a href="'+(i>=470?'http':'https')+'://atlas.example.org/'+i+(i>=280&&i<330?'.png':'')+'"'+
+    (i>=370&&i<410?' ICON="'+picture(i,32).toDataURL()+'"':'')+'>Record '+i+'</a>').join('')''')
+    p.set_input_files('#importFile',dict(name='fixture.html',mimeType='text/html',buffer=html.encode()))
+    p.click('#import')
+    expect(p.locator('.leaf')).to_have_count(500,timeout=90000)
+    print('receipt',p.get_by_text('Get preview images',exact=True).count(),flush=True)
+    assert not p.evaluate('hits.length')
+    p.click('#settings')
+    p.click('#cache0')
+    print(p.inner_text('#imageConsent h3'),flush=True)
+    p.click('#approve')
+    expect(p.locator('#progress0')).to_contain_text('saved',timeout=180000)
+    print(p.inner_text('#progress0'),p.evaluate('''()=>[hits.filter(x=>!x.endsWith('.png')).length,hits.filter(x=>x.endsWith('.png')).length,JSON.parse(localStorage.grants).length,writes,deletes]'''),flush=True)
+    assert not p.evaluate("hits.some(x=>x.startsWith('http:'))")
+    for offline in [False,True]:
+        if offline:
+            login()
+            expect(p.locator('.leaf')).to_have_count(500)
+        else:p.click('#closeDrawer')
+        print('offline',offline,p.evaluate('''async()=>{
+          let visible=0,wrong=0,art=0
+          const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+          for(const el of document.querySelectorAll('.leaf')){
+            const i=Number(el.__data__.point.url.split('/').pop().split('.')[0])
+            el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+            for(let k=0;k<8&&!document.querySelector('#preview img');k++)await new Promise(r=>setTimeout(r,5))
+            const img=document.querySelector('#preview img')
+            if(img&&img.getBoundingClientRect().width){
+              ctx.drawImage(img,0,0)
+              const [r,g]=ctx.getImageData(0,0,1,1).data
+              if(Math.abs(r-i%25*10)>5||Math.abs(g-Math.floor(i/25)*12)>5||img.naturalWidth!==(i>=370?32:320))wrong++
+              visible++
+            }
+            if(document.querySelector('#preview .constellation'))art++
+          }
+          return {visible,wrong,art,reads}
+        }'''),flush=True)
+        if offline:assert not p.evaluate('hits.length')
+with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
+    if historical:
+        path=Path("LockMarks-dev-1.3.zip")
+        assert hashlib.sha256(path.read_bytes()).hexdigest()=="7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232"
+        with zipfile.ZipFile(path) as archive:archive.extractall(d)
+    else:extract(d)
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def end_headers(self):
+            self.send_header('Content-Security-Policy',json.loads(Path(d,'manifest.json').read_text())['content_security_policy']['extension_pages'])
+            super().end_headers()
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=d))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    p=browser.new_context(viewport={'width':1366,'height':768},has_touch=True).new_page()
+    p.set_default_timeout(7000)
+    p.add_init_script("""
+    const rows=()=>JSON.parse(localStorage.rows||"[]")
+    const write=a=>localStorage.rows=JSON.stringify(a)
+    window.chrome.bookmarks={getTree:async()=>[{id:'0',title:'',children:[{id:'1',title:'Field notes',parentId:'0',children:rows()}]}],
+    remove:async id=>write(rows().filter(r=>r.id!==id)),create:async o=>{const a=rows(),r={...o,id:crypto.randomUUID(),dateAdded:Date.now(),index:a.length};write([...a,r]);return r}}
+    window.chrome.tabs={create:()=>{throw Error('Unexpected navigation')}}
+    window.aborts=0;window.allow=false;window.hits=[];window.hold=false;window.broken=false
+    const openDB=indexedDB.open.bind(indexedDB)
+    indexedDB.open=(name,...a)=>{if(broken&&name==='lockmarks-thumbnails')throw Error('mock');return openDB(name,...a)}
+    const grants=()=>JSON.parse(localStorage.grants||'[]')
+    chrome.permissions={contains:async({origins})=>origins.every(o=>grants().includes(o)),request:async({origins})=>{if(!allow)return false;localStorage.grants=JSON.stringify([...new Set([...grants(),...origins])]);return true},getAll:async()=>({origins:grants()}),remove:async({origins})=>{localStorage.grants=JSON.stringify(grants().filter(o=>!origins.includes(o)));return true}}
+    window.allow=true
+    window.writes=window.reads=window.deletes=0
+    for(const [method,counter] of [['get','reads'],['put','writes'],['delete','deletes']]){
+      const orig=IDBObjectStore.prototype[method]
+      IDBObjectStore.prototype[method]=function(...args){if(this.name==='images')window[counter]++;return orig.apply(this,args)}
+    }
+    window.picture=function(i,n){
+      const c=document.createElement('canvas');c.width=n;c.height=n===32?32:180
+      const g=c.getContext('2d');g.fillStyle='rgb('+i%25*10+','+Math.floor(i/25)*12+',100)';g.fillRect(0,0,n,n)
+      return c
+    }
+    window.fetch=async url=>{
+      hits.push(url)
+      const i=parseInt(new URL(url).pathname.slice(1))
+      if(url.endsWith('bad.png'))return new Response('',{status:404})
+      if(url.endsWith('.png'))return new Response(await new Promise(r=>picture(i,i>=370?32:320).toBlob(r)))
+      const meta='<meta property="og:image" content="'+(i>=120&&i<220?'https://cdn.example.org':'')+'/'+i+'.png">'
+      const html='<head>'+(i<370?((i>=330?'<meta property="og:image" content="/bad.png">':'')+meta):i>=410&&i<440?'<link rel="icon" href="/'+i+'.png">':'')+'</head>'
+      const big=i>=220&&i<280
+      return new Response(html+(big?' '.repeat(600000):''),{headers:{'Content-Type':'text/html','Content-Length':String(html.length+(big?600000:0))}})
+    }
+    """)
+    errors=[];net=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.route('https://**/*',lambda r:(net.append(r.request.url),r.abort())[-1])
+    try:
+        test(p,f'http://127.0.0.1:{server.server_port}/')
+        assert not net and not errors,(len(net),errors)
+    except Exception:
+        print(errors);p.screenshot(path='/tmp/check.png');raise
+    finally:browser.close();server.shutdown()

@@ -226,3 +226,10 @@ Previous verified tip bf222ed4a2f72a8ebfda1cb24b48777cf3bb3e06.
 Moved package, lockfile, manifest and archive checks together. Separate screenshot output protects historical evidence. Next measure P0.
 
 PASS npm ci --no-audit, check, lint, build, release, python tests/package_check.py with STORE unset and STORE=1. Eight files per ZIP, permission and CSP checks passed. Full qualification NOT RUN.
+
+## E03 · Measure archived preview baseline
+Previous verified tip 4e4c7691e4d0c3d1e9edf7ac9e91e2cd6a6124cf.
+
+P0 synthetic HTML import. No receipt. One origin approved. Of 470 eligible, 420 HTML and 50 direct requests, 160 metadata image attempts including 40 broken first choices. Same-origin policy excluded 100 CDN candidates. Length rejected 60. No icon fallback for 70. 30 genuinely missing. No proof of an owner-specific cause.
+
+PASS python tests/coverage.py baseline simulated ordinary harness. Coverage FAIL against P4. 120 saves, 350 failures, 30 excluded, zero excluded hits or deletes. 242 IDB puts including directory. At eight 5 ms polls 101 visible then 107 after page reload without requests, no wrong pixels, no art. IDB reads including directory 2081 then 1204. Timing dependent. Private and installed NOT RUN.
