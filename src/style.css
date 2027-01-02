@@ -787,3 +787,96 @@ dialog input[type="checkbox"] {
 #review select {
   max-width: 100%;
 }
+.searchbar {
+  z-index: 2;
+}
+.tray {
+  position: relative;
+  min-width: 0;
+}
+.searchbar .tray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+}
+#draftFilters,
+#queryFilters,
+.tray button {
+  font-size: 12px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  border-radius: 18px;
+  background: #eeeee6;
+}
+.tray button:hover,
+.tray button.active {
+  background: #214f45;
+  color: #fff;
+}
+.filterPanel,
+.options:not(:empty) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  background: #fffef8;
+  border: 1px solid #dbd9cd;
+  padding: 10px;
+  border-radius: 15px;
+  box-shadow: 0 10px 28px #362d221a;
+  max-height: 45vh;
+  overflow: auto;
+}
+.options button {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pills,
+.tokens,
+.period {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.tokens {
+  overflow: auto;
+  flex-wrap: nowrap;
+}
+.tokens button {
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.period label {
+  flex: 1;
+  min-width: 115px;
+}
+.filterPanel details,
+.period {
+  margin-top: 10px;
+}
+.searchError:not(:empty) {
+  background: #fff8ed;
+  color: #8c321c;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+#drawer
+  > .tray:has(.tokens:empty):has(.searchError:empty):has(
+    .filterPanel[hidden]
+  ):has(.options:empty) {
+  display: none;
+}
+#drawer > .tray {
+  z-index: 4;
+  flex-shrink: 0;
+}
+#query {
+  min-width: 0;
+}
+body:has(.searchbar .tokens:not(:empty)) .caption {
+  top: 112px;
+}

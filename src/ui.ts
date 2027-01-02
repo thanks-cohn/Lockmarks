@@ -1,3 +1,5 @@
+import { filters } from "./filters.ts";
+import { queryFor } from "./search.ts";
 import { mount, shutdown, imageSettings } from "./images.ts";
 import { preferences } from "./preview.ts";
 import { native, verify, safe } from "./native.ts";
@@ -15,7 +17,7 @@ import {
 import { split, rename, remove, type Entry } from "./model.ts";
 import type { Link } from "./native.ts";
 import { graph } from "./graph.ts";
-import { alphabet, key, filter, host, title, type Point } from "./layout.ts";
+import { alphabet, key, host, title, type Point } from "./layout.ts";
 import { limit } from "./crypto.ts";
 import { bookmarks } from "./import.ts";
 const main = document.querySelector("main")!;
@@ -391,20 +393,32 @@ async function review(
   name: string,
   rows: Point[],
   matching = false,
+  scope?: () => string,
+  expected = scope?.(),
 ): Promise<void> {
   const token = generation;
   if (!rows.length) throw Error("Select bookmarks.");
   if (name === "move" && !session.open)
-    return auth(() => review(name, rows, matching));
+    return auth(() => review(name, rows, matching, scope, expected));
   const v = await session.view();
   guard(token);
-  for (const r of rows) {
-    const current = (r.private ? v.secret : v.normal).find(
-      (x) => x.id === r.id,
-    );
-    if (!current || !same(r, current))
-      throw Error("Selection changed. Review again.");
-  }
+  const checkScope = (snapshot: View) => {
+    if (scope && expected !== scope())
+      throw Error("Search changed. Review again.");
+    const query = queryFor(expected || "", session.open);
+    for (const r of rows) {
+      const current = (r.private ? snapshot.secret : snapshot.normal).find(
+        (x) => x.id === r.id,
+      );
+      if (
+        !current ||
+        !same(r, current) ||
+        !query.matches({ ...current, private: r.private })
+      )
+        throw Error("Selection changed. Review again.");
+    }
+  };
+  checkScope(v);
   const out = rows[0].private,
     move = name === "move",
     tags = name === "tags",
@@ -465,6 +479,8 @@ async function review(
     dialog.oncancel = (e) => e.preventDefault();
     let note = "";
     try {
+      checkScope(await session.view());
+      guard(token);
       if (tags) {
         await session.assign(selected, split(value("batchTags")));
         note = "Tags assigned to " + items.length + ".";
@@ -627,6 +643,8 @@ async function home() {
     review(
       "move",
       points.filter((p) => !p.private && selected.has(p.id)),
+      !!submitted,
+      () => submitted,
     ),
   );
   function count() {
@@ -647,13 +665,12 @@ async function home() {
     b.parentElement!.append(box);
     actions(p, v);
     click("open" + i, () => openBookmark(p));
-    click("back" + i, () => review("move", [p]));
+    click("back" + i, () => review("move", [p], !!submitted, () => submitted));
     $("open" + i).focus();
   }
   function renderList() {
-    const rows = submitted
-      ? points.filter((p) => filter(p, submitted))
-      : points;
+    const compiled = queryFor(submitted, session.open);
+    const rows = submitted ? points.filter(compiled.matches) : points;
     const groups = alphabet(rows);
     const visible = groups.flatMap(([letter, items]) =>
       expanded.has(letter) ? items : [],
@@ -666,13 +683,16 @@ async function home() {
     for (const id of selected) if (!allowed.has(id)) selected.delete(id);
     count();
     $("results").innerHTML = submitted
-      ? (rows.length
-          ? rows.length + " results"
-          : "No bookmarks found. Try another search.") + btn("clear", "Clear")
+      ? (compiled.error
+          ? esc(compiled.error)
+          : rows.length
+            ? rows.length + " results"
+            : "No bookmarks found. Try another search.") + btn("clear", "Clear")
       : "";
     if ($("clear"))
       $("clear").onclick = () => {
         $("draft").value = "";
+        redrawDraft();
         submit();
       };
     list.innerHTML =
@@ -729,7 +749,9 @@ async function home() {
     if (q) {
       before ??= { groups: new Set(expanded), scroll: list.scrollTop };
       expanded = new Set(
-        alphabet(points.filter((p) => filter(p, q))).map(([l]) => l),
+        alphabet(points.filter(queryFor(q, session.open).matches)).map(
+          ([l]) => l,
+        ),
       );
     } else if (before) expanded = before.groups;
     submitted = q;
@@ -774,11 +796,27 @@ async function home() {
     }
     $("Days / months").hidden = mode !== "History";
   }
-  $("query").oninput = () => controller?.search(value("query"));
+  const redrawQuery = filters(
+    $("query"),
+    points,
+    session.open,
+    abort.signal,
+    () => controller?.search(value("query")),
+  );
+  const redrawDraft = filters(
+    $("draft"),
+    points,
+    session.open,
+    abort.signal,
+    submit,
+  );
   for (const id of [...modes, "Days / months", "Fit", "Reset", "+", "−"])
     $(id).onclick = () => {
       if (modes.includes(id)) mode = id;
-      if (!["Fit", "+", "−"].includes(id)) $("query").value = "";
+      if (!["Fit", "+", "−"].includes(id)) {
+        $("query").value = "";
+        redrawQuery();
+      }
       controller?.command(id);
       buttons();
       nav.classList.remove("visible");
@@ -806,7 +844,7 @@ async function home() {
         if (name === "Open") return openBookmark(rows[0]);
         show("bookmarks");
         if (["move", "view", "tags"].includes(name))
-          return review(name, rows, matching);
+          return review(name, rows, matching, () => value("query"));
         const r = rows[0],
           token = generation,
           current = await session.view();
@@ -819,6 +857,7 @@ async function home() {
         if (name === "Edit") return editor(v, r.private, r);
         return changeRecord(name, r, v);
       })(),
+    session.open,
   );
 
   v.pending.forEach((j, i) => {

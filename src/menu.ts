@@ -1,10 +1,15 @@
-import { key, filter, type Point, type Hub } from "./layout.ts";
+import { key, type Point, type Hub } from "./layout.ts";
 export type Action = (name: string, rows: Point[], filtered: boolean) => void;
 export function controls(
   root: HTMLElement,
   signal: AbortSignal,
   hide: () => void,
-  state: () => { points: Point[]; hubs: Hub[]; query: string },
+  state: () => {
+    points: Point[];
+    hubs: Hub[];
+    query: string;
+    matching: Set<string>;
+  },
   fit: (h: Hub) => void,
 ) {
   const selected = new Set<string>();
@@ -44,7 +49,7 @@ export function controls(
     close();
     const target = e.target as Element,
       node = target.closest<SVGGElement>(".leaf,.hub") || root;
-    const { points, hubs, query } = state(),
+    const { points, hubs, query, matching } = state(),
       h = node.dataset.hub && hubs.find((x) => x.id === node.dataset.hub),
       p = points.find((x) => key(x) === node.dataset.key);
     const group = !!h || !!(p && selected.has(key(p)));
@@ -56,7 +61,7 @@ export function controls(
             ? points.filter((x) => selected.has(key(x)))
             : [p]
           : []
-    ).filter((x) => !query || filter(x, query));
+    ).filter((x) => !query || matching.has(key(x)));
     const el = (menu = document.createElement("section"));
     el.id = "context";
     el.setAttribute("role", "menu");
@@ -173,6 +178,7 @@ export function controls(
     e.preventDefault();
     e.stopPropagation();
     hide();
+    if (state().query && !state().matching.has(id)) return;
     if (!selected.delete(id)) selected.add(id);
     paint();
   }

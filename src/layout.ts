@@ -6,23 +6,13 @@ import {
   forceY,
   type SimulationNodeDatum,
 } from "d3-force";
-import { norm, type Entry } from "./model.ts";
+import { hostname, queryFor } from "./search.ts";
+import { type Entry } from "./model.ts";
 export type Point = Entry & { private: boolean; index: number };
 export const key = (r: Point) => (r.private ? "private:" : "chrome:") + r.id;
-export function host(p: Point) {
-  try {
-    return (
-      new URL(p.url).hostname.toLowerCase().replace(/^www\./, "") || "Local"
-    );
-  } catch {
-    return "Other";
-  }
-}
+export const host = hostname;
 export const title = (p: Point) => p.title.trim() || host(p);
-export const filter = (p: Point, q: string) =>
-  q.startsWith("#")
-    ? p.tags.some((t) => t.includes(norm(q.slice(1))))
-    : norm([title(p), p.url, ...p.tags].join(" ")).includes(norm(q));
+export const filter = (p: Point, q: string) => queryFor(q, false).matches(p);
 const natural = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",

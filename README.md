@@ -5,6 +5,8 @@ Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](do
 
 Use Node 24, npm, zip, unzip and Python with Playwright and /usr/bin/chromium. Run `npm ci` then `npm run build` to produce LockMarks-dev-1.3.zip. Preserve older archives. Back up and verify recovery in a separate test profile before switching installations.
 
+Use Filters in either search. Try `folder:"Field notes" -title:old`, `tag:music tag:guitar`, `website:example.org` or `date:last7days layer:1`. Saved dates use local days. From and Through are inclusive. Arrow keys and Enter choose a suggestion. Enter again submits the drawer. All resets filters. Both tiers have the same controls.
+
 ## Historical 1.2 handoff
 
 [Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)

@@ -156,3 +156,10 @@ Prior verified tip [9fcf075ec17c7ef318f55326ece4bb6a48d2d26a](https://github.com
 R2–R4. search.ts parses before evaluation so invalid or locked input cannot broaden scope. Preserve real folder segments on new transfers, leave old vaults readable. Next connect the dashboard.
 
 PASS node --test tests/search.test.mjs 4/4, npm run check and lint exit 0. Packaged search NOT RUN.
+
+## D03 · WIP integrate independent searches and reviewed scope
+Prior verified tip [6575cdb3fbf7be0b3f1b29c979a9d8c2dae3fe20](https://github.com/thanks-cohn/Lockmarks/commit/6575cdb3fbf7be0b3f1b29c979a9d8c2dae3fe20).
+
+R1–R4. filters.ts edits visible syntax so pills and typing cannot disagree. UI submits drawer drafts separately. graph.ts supplies matched IDs to menu.ts. Review checks source and query again. First test failed because an open filter panel intercepted Clear. Dismiss it on input. Next address graph order and geometry.
+
+PASS npm run check, lint, build and python tests/management.py search (exit 0 after panel fix). Synthetic capture dashboard/search.png. Installed BLOCKED.

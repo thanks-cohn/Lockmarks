@@ -24,6 +24,38 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'search' in sys.argv:
+        q=p.locator('#query');d=p.locator('#draft')
+        for field in ['Folder','Website','Tags','Title','URL','Layer 1']:
+            q.fill('');click('queryFilters')
+            p.locator('.searchbar .pills').get_by_text(field,exact=True).click()
+            assert q.input_value().startswith({'Tags':'tag:','Layer 1':'layer:1'}.get(field,field.lower()+':'))
+        q.fill('');click('queryFilters')
+        p.locator('.searchbar .pills').get_by_text('History').click()
+        p.locator('.searchbar .period button').first.click()
+        expect(q).to_have_value('date:today ')
+        for s,n in [('folder:"Field notes" -title:Coast',2),('date:2023-11 layer:1 has:folder is:untagged',3),('url:atlas -website:atlas.example.org',0),('tag:no',0),('website:atlas.example.org bridges',1),('after:2024-03-10 before:2024-02-01',0),('-layer:2',0)]:
+            q.fill(s);expect(p.locator('.leaf:not(.dim)')).to_have_count(n)
+        expect(p.locator('.searchbar .searchError')).to_contain_text('Unlock Private')
+        q.fill('website:at');q.press('ArrowDown');q.press('Enter')
+        expect(p.locator('.leaf:not(.dim)')).to_have_count(2)
+        click('bookmarks');d.fill('folder:Fi');d.press('ArrowDown');d.press('Enter')
+        expect(p.locator('#list article')).to_have_count(0)
+        d.press('Enter');expect(p.locator('#list article')).to_have_count(3)
+        d.fill('title:Coast');expect(p.locator('#list article')).to_have_count(3)
+        d.press('Enter');expect(p.locator('#list article')).to_have_count(1)
+        expect(p.locator('.leaf:not(.dim)')).to_have_count(2)
+        click('draftFilters');shot('search')
+        d.fill('layer:2');d.press('Enter');expect(p.locator('#results')).to_contain_text('Unlock Private')
+        expect(p.locator('#list article')).to_have_count(0)
+        click('clear')
+        q.fill('title:Atlas');p.locator('.hub[aria-label^="atlas"]').press('Shift+F10')
+        expect(p.locator('#context')).to_contain_text('Move 1 matching')
+        p.keyboard.press('Escape')
+        p.locator('[data-key="chrome:3"]').press('Control+Space');expect(p.locator('.picked')).to_have_count(0)
+        assert not p.evaluate('hits.length')
+        print('PASS pills, operators, autocomplete, pending draft, scope, locked denial')
+        return
     if 'preview' in sys.argv:
         p.evaluate("""()=>{
           let data=JSON.parse(localStorage.rows||'null')||[...document.querySelectorAll('.leaf')].map((e,i)=>({id:String(i+2),parentId:'1',dateAdded:1700000000000,index:i,url:'https://www.atlas.example.org/'+i,title:'Page '+i}))

@@ -32,3 +32,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D01** · A1/A2/R5. Preserve tracked archives and screenshot fixtures by changing only output paths, versions and checks. Prior baseline reproduced in isolation. Launcher canceled. Next implement search. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D02** · R2–R4. search.ts parses before evaluation so invalid or locked input cannot broaden scope. Preserve real folder segments on new transfers, leave old vaults readable. Next connect the dashboard. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D03** · R1–R4. filters.ts edits visible syntax so pills and typing cannot disagree. UI submits drawer drafts separately. graph.ts supplies matched IDs to menu.ts. Review checks source and query again. First test failed because an open filter panel intercepted Clear. Dismiss it on input. Next address graph order and geometry. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

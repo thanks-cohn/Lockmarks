@@ -1,3 +1,4 @@
+import { queryFor } from "./search.ts";
 import { controls, type Action } from "./menu.ts";
 import { prefs, previews } from "./preview.ts";
 import { select } from "d3-selection";
@@ -7,7 +8,6 @@ import {
   arrange,
   physics,
   key,
-  filter,
   title,
   host,
   type Hub,
@@ -63,6 +63,7 @@ export function graph(
   let view: Box | undefined,
     camera = zoomIdentity,
     saved: ZoomTransform | undefined;
+  let unlocked = false;
   let points: Point[] = [],
     hubs: Hub[] = [],
     leaves: Leaf[] = [],
@@ -84,7 +85,7 @@ export function graph(
       preview.clear();
       highlight();
     },
-    () => ({ points, hubs, query }),
+    () => ({ points, hubs, query, matching }),
     (h) => fit([h], 7),
   );
   const behavior = zoom<HTMLElement, unknown>()
@@ -590,9 +591,10 @@ export function graph(
     query = s.trim();
     if (query && !saved) saved = camera;
     matching.clear();
+    const result = queryFor(query, unlocked);
     let count = 0;
     for (const l of leaves)
-      if (query && filter(l.point, query)) {
+      if (query && result.matches(l.point)) {
         count++;
         matching.add(key(l.point));
         for (const h of l.links) {
@@ -610,13 +612,15 @@ export function graph(
       .selectAll<SVGLineElement, { l: Leaf }>("line")
       .classed("dim", (d) => !!query && !matching.has(key(d.l.point)));
     caption.text(
-      query
-        ? count
-          ? count + " matches"
-          : "No matching bookmarks"
-        : points.length
-          ? ""
-          : "Save a bookmark to start your map",
+      result.error
+        ? ""
+        : query
+          ? count
+            ? count + " matches"
+            : "No matching bookmarks"
+          : points.length
+            ? ""
+            : "Save a bookmark to start your map",
     );
     if (query && count && frameResults)
       fit(
@@ -669,7 +673,8 @@ export function graph(
     resize,
     search,
     command,
-    update(data: Point[], fn: Action) {
+    update(data: Point[], fn: Action, open: boolean) {
+      unlocked = open;
       menu.set(fn);
       menu.reset();
       if (dead) return;
