@@ -57,3 +57,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E19** · Added ZIP integrity, entry point, icon signature and developer UI isolation checks. Retained the byte-identical E17 candidates on this branch.
 
 **E20** · Packaged graph motion, views, advanced and dense simulations passed. Parallel diagnostic exceeded the frame threshold. Added explicit vault form and release tier assertions to the core harness.
+
+**E21** · Added repeatable renderer CPU measurement and 1,000-record frame diagnostics. Ordinary fixture passed 440 rendered pictures before and after simulated offline reload. Enabled motion is unqualified after the short CPU check.

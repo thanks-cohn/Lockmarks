@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright,expect
 from package_check import extract
 from collection import collection
 
-def run(p,base):
+def run(p,base,browser):
     def load(data):
         p.goto(base+'page.html')
         p.evaluate('rows=>localStorage.tree=JSON.stringify(rows)',data)
@@ -151,6 +151,10 @@ def run(p,base):
         click('Website');expect(labels).to_have_count(500)
         print('PASS 500 paired domains, camera, collapse, zoom and mode scope')
         return
+    if 'idle-cpu' in sys.argv:
+        from perf import idle_cpu
+        idle_cpu(p, load, browser)
+        return
     if 'perf' in sys.argv:
         from perf import benchmark
         benchmark(p,load)
@@ -277,7 +281,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.set_default_timeout(6500)
     try:
-        run(p,f'http://127.0.0.1:{server.server_port}/')
+        run(p,f'http://127.0.0.1:{server.server_port}/',browser)
         assert not errors,errors
     except Exception:
         print(errors)

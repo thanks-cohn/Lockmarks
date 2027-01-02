@@ -6,7 +6,7 @@
 |---|---|---|
 | A/B Audit and scope | PASS checkpoint and branch recovery. E01–E02 audit and isolated builds recorded. | Preserve historical artifacts and deferred scope. |
 | P1 Receipt | PASS simulated confirmed-record receipt and embedded icon smoke on both layers. | Installed import and restore grant prompts. |
-| P2–P4 Preview coverage | Historical E12 synthetic pass. E17 ordinary inventory reached the expected 440 cached pictures and icons (93.6% of eligible) after separate host approval. Full rendered and private results pending. | Verify 370 full, 70 icons, 30 unavailable, 30 excluded on both layers, with exact rendered identity and offline results. Consented external sample unavailable. |
+| P2–P4 Preview coverage | Historical E12 synthetic pass. E17 ordinary inventory reached the expected 440 cached pictures and icons (93.6% of eligible) after separate host approval. Ordinary rendered 440 before and after simulated offline reload. Private rendered 440 before reload. Private offline result pending. | Verify 370 full, 70 icons, 30 unavailable, 30 excluded on both layers, with exact rendered identity and offline results. Consented external sample unavailable. |
 | P5 Larger pages | Scan limit and scan behavior covered in the Node suite. | Browser cancellation, 500/1,000-row performance and native permission checks. |
 | P6 Offline visuals | PASS simulated embedded icon, generated fallback and text-only smoke on both layers. | Verify full rendered fixture offline after browser restart. |
 | C Graph | Simulated motion smoke, all 32 combinations on 36 records, 500 paired domains and 500/1,000-record search passed. | Full graph matrix and interaction results, eligible hardware and 100 lock transitions. |
@@ -15,7 +15,7 @@
 | D3 Transfers | Node restart, reverse transfer, quotas and competing edits passed. | Every documented fault boundary and installed Chrome behavior. |
 | D4 Recovery | Node encrypted export, corruption, replacement, password rotation and restore passed. | Clean offline Chrome restore and rollback rehearsal preserving newer edits. |
 | D5 Network | Synthetic offline and consent smoke only. | Installed platform permission, revoke and late-write tests. |
-| D6 Performance | FAIL concurrent diagnostic exceeded the 200 ms investigation threshold (533.3 ms maximum). Attribution and controlled comparison pending. | 500/1,000 rows, same-fixture layout and motion baselines, CPU, memory, 100 cycles and comparable low-end hardware. |
+| D6 Performance | FAIL concurrent diagnostic exceeded the 200 ms investigation threshold (533.3 ms at 500 rows and 766.6 ms at 1,000 rows). A short CPU diagnostic also exceeded budget for both enabled modes. Attribution and controlled comparison pending. | 500/1,000 rows, same-fixture layout and motion baselines, CPU, memory, 100 cycles and comparable low-end hardware. |
 | E1–E2 Packaging | PASS build, archive checks and two independent clean reproductions of both E17 archives. | Both ZIPs independently matched the fetched E19 branch artifacts. Installed checks remain blocked. |
 | E3 Installed Store build | BLOCKED by managed browser policy. | Fresh install, same-identity upgrade, recovery and rollback on permitted Chrome. |
 | E4 Listing | [Draft](STORE.md). Official publishing and policy pages reviewed. | Owner support contact, public privacy policy URL, distribution choices and qualified synthetic assets. |

@@ -1,8 +1,13 @@
 """No instrumentation in the extension. Sample the extracted page through Playwright."""
 from collection import collection
-import statistics,json
+import os,statistics,json
 
 def benchmark(p,load):
+    size = int(os.getenv('LOCKMARKS_PERF_SIZE', '500'))
+    trials = int(os.getenv('LOCKMARKS_PERF_TRIALS', '3'))
+    if size not in (500, 1000) or trials < 1:
+        raise ValueError('Choose 500 or 1000 records and at least one trial')
+    print('workload', size, 'trials', trials)
     p.add_init_script("""
     const mo=new MutationObserver(()=>{
       if(document.querySelector('#map .world[style*="transform"]')&&document.querySelector('#map [data-key]')){
@@ -11,14 +16,14 @@ def benchmark(p,load):
       }
     })
     mo.observe(document,{childList:true,subtree:true})""")
-    load(collection())
+    load(collection(size))
     print('rAF baseline ms',p.evaluate("""async()=>{
       let samples=[]; for(let i=0;i<31;i++)samples.push(await new Promise(requestAnimationFrame))
       return (samples[30]-samples[0])/30
     }"""))
     runs=[]
-    for i in range(3):
-        load(collection())
+    for i in range(trials):
+        load(collection(size))
         p.wait_for_function('window.usable>0')
         metrics=p.evaluate("""async()=>{
           const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -63,8 +68,9 @@ def benchmark(p,load):
           }
           mouse(window,'mouseup',320,220)
           const intervals=times.slice(1).map((v,i)=>v-times[i]).sort((a,b)=>a-b)
-          return {usable,search,drawer,feedback,settle,fps:1000*intervals.length/(times.at(-1)-times[0]),medianFrame:intervals[Math.floor(intervals.length/2)],p95:intervals[Math.floor(.95*intervals.length)],max:intervals.at(-1),stalls50:intervals.filter(v=>v>50).length}
+          return {usable,search,drawer,feedback,settle,fps:1000*intervals.length/(times.at(-1)-times[0]),medianFrame:intervals[Math.floor(intervals.length/2)],p95:intervals[Math.floor(.95*intervals.length)],max:intervals.at(-1),stalls50:intervals.filter(v=>v>50).length,outliers:intervals.filter(v=>v>50)}
         }""")
+        print('frames over 50 ms', json.dumps(metrics.pop('outliers')))
         runs.append(metrics)
         print('warm',i+1,json.dumps({k:round(v,2) for k,v in metrics.items()}))
     print('medians',json.dumps({k:round(statistics.median(m[k] for m in runs),2) for k in runs[0]}))
@@ -100,3 +106,52 @@ def benchmark(p,load):
     }""")
     print('idle 2s',idle)
     assert idle==dict(changes=0,frames=0,worlds=1)
+
+
+def idle_cpu(p, load, browser):
+    """Measure summed renderer CPU in a dedicated browser, normalized to one core."""
+    import time
+
+    size = int(os.getenv('LOCKMARKS_PERF_SIZE', '500'))
+    seconds = int(os.getenv('LOCKMARKS_IDLE_SECONDS', '60'))
+    if size not in (500, 1000) or seconds < 1:
+        raise ValueError('Choose 500 or 1000 records and a positive sample duration')
+    load(collection(size))
+    cdp = browser.new_browser_cdp_session()
+
+    def renderers():
+        return {info['id']: info['cpuTime']
+                for info in cdp.send('SystemInfo.getProcessInfo')['processInfo']
+                if info['type'] == 'renderer'}
+
+    def measure(label):
+        p.wait_for_timeout(1000)
+        start = time.monotonic()
+        initial = renderers()
+        p.wait_for_timeout(seconds * 1000)
+        final = renderers()
+        elapsed = time.monotonic() - start
+        if not initial or initial.keys() != final.keys():
+            raise RuntimeError('Renderer process set changed while measuring CPU')
+        cpu = 100 * sum(final[pid] - initial[pid] for pid in initial) / elapsed
+        print('idle CPU', json.dumps(dict(
+            workload=size, state=label, seconds=round(elapsed, 2),
+            cpu_percent=round(cpu, 2),
+        )))
+        return cpu
+
+    def set_mode(mode):
+        p.click('#settings')
+        p.select_option('#ambient', mode)
+        p.click('#closeDrawer')
+        p.mouse.move(3, 3)
+
+    set_mode('Off')
+    baseline = measure('Off')
+    order = ('Subtle', 'Relaxed') if size == 500 else ('Relaxed', 'Subtle')
+    results = {}
+    for mode in order:
+        set_mode(mode)
+        results[mode] = measure(mode) - baseline
+    print('enabled CPU increase in percentage points', json.dumps(results))
+    assert all(extra <= 5 for extra in results.values()), results

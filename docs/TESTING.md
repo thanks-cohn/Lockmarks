@@ -389,3 +389,13 @@ E19 added checks for ZIP CRC, PNG header, popup and worker entry points, and the
 ## E20 · Packaged browser diagnostics
 
 Chromium 156.0.8078.79. Run graph_ui.py with motion, views, advanced and dense as separate invocations. All four passed. The concurrent 500-record perf diagnostic recorded 200, 533.3 and 316.6 ms maximum frames. It cannot establish the cause or satisfy the controlled comparator requirement. The developer core run and privacy canary run first timed out while authenticating. The Store core run reached popup authentication and timed out before backup became available. Rerun with scoped authentication selectors and explicit waits.
+
+## E21 · Coverage and performance diagnostics
+
+The ordinary packaged fixture reached 370 full pictures and 70 icons. It displayed all 440 expected pictures and icons before and after simulated offline reload, with zero wrong identities and no excluded URL requests. The private fixture reached the same inventory and rendered all 440 before reload. Both fixtures use synthetic publisher responses with real browser rendering and storage. These checks do not cover a Chrome process restart or traffic to real publishers.
+
+The recovered developer core run and the Store-specific rerun passed. The developer run found zero retained retired private node and hub references after disposal. The privacy canary passed on retry. The 500-record performance script completed 100 mode/drawer cycles with one document and 3,734 listeners both before and after. The two-second idle sample showed zero mutations or frame requests. This is shorter than the required 60-second idle check.
+
+Use `LOCKMARKS_PERF_SIZE=1000 LOCKMARKS_PERF_TRIALS=5 python tests/graph_ui.py perf` to retain every interval above 50 ms. The one-trial 1,000-record diagnostic recorded a maximum 766.6 ms frame and 683.3 ms p95 while other suites were active. Keep the outliers and rerun without overlapping suites before assigning a cause.
+
+Use `LOCKMARKS_PERF_SIZE=500 python tests/graph_ui.py idle-cpu` and repeat with 1000. The default 60-second window sums renderer process CPU normalized to one core. A preliminary three-second 500-record run measured Off 0.66%, Subtle 86.79% and Relaxed 64.76%. Both enabled modes exceeded the five-percentage-point budget in the short diagnostic. The modes remain unqualified.

@@ -343,3 +343,7 @@ E18 verified baseline fa03928db92d27a713744bc2a354052938d7bdb7. Added the two ma
 ## E20 · Packaged browser diagnostics
 
 E19 remote baseline 185fe0642299048eae264f15b0c2988c03271a. Kept the developer simulation checks confined to the developer bundle. Both builds still exercise ordinary and private scenarios. Scope the vault form submission explicitly and record authentication timeouts separately from privacy failures.
+
+## E21 · Measure CPU and preserve coverage evidence
+
+E20 remote baseline a5438fa1b619785aa4340a8b9ccdfc1f8ccec682. Use process CPU and retain all slow frame intervals. The race harness now counts concurrent held requests across origins and verifies each is canceled. Generated screenshots remain outside tracked source.
