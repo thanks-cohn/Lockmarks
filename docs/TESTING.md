@@ -356,3 +356,5 @@ Run python tests/coverage.py and python tests/coverage.py private on the develop
 **E09** · PASS check, lint, builds, package checks, seven cache tests and management.py resume. E07 private offline reload also rendered 440 with 0 wrong samples and 130 canvases. Both E07 fixtures exited successfully. Installed BLOCKED.
 
 **E10** · PASS 44/44 Node tests, type check, lint, both builds, package checks and historical hashes. Rerunning both 500-card scripts on ce7713cd6c7b211e666aa50f571614bd283d4df6041035717e3684e9a65b3fb3. Installed BLOCKED.
+
+**E11** · PASS structural review of eleven feature rows, ten safety steps and four credential boundaries after correcting the row-count assertion. No runtime diff. All proposed cloud tests NOT RUN.

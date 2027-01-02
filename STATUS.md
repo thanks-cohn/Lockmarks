@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E10 · Distinguish coverage from download attempts. PASS 44/44 Node tests, type check, lint, both builds, package checks and historical hashes. Rerunning both 500-card scripts on ce7713cd6c7b211e666aa50f571614bd283d4df6041035717e3684e9a65b3fb3. Installed BLOCKED.
+E11 · Record design-only AppData recovery proposal. PASS structural review of eleven feature rows, ten safety steps and four credential boundaries after correcting the row-count assertion. No runtime diff. All proposed cloud tests NOT RUN.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

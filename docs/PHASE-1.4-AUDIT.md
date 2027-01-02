@@ -44,3 +44,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E08** · P3 WIP. Request permits cover body consumption. Group jobs per URL, recheck each destination, cap backoff, expose sanitized failure stages and explicit retry. Durable pause and resume next.
 **E09** · P3 WIP. Encrypt private batch identity, rotate revision on pause, discard on cancel and require explicit resume. P4 current coverage counters and rerun after scheduler changes next.
 **E10** · P4 WIP. Report current authorized inventory outcomes separately from attempts and refresh matching cards on other dashboards. Directory totals alone do not certify rendered pixels.
+**E11** · Appendix 7 and 8. Separate dashboard, vault, account and recovery authority. Require explicit review and protected journal before any future evacuation. No live services or permission changes.

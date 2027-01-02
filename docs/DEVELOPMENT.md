@@ -282,3 +282,10 @@ Previous verified tip 3cd6b8d49833659f1c29396c5e942f4210182fdf.
 P4 WIP. Report current authorized inventory outcomes separately from attempts and refresh matching cards on other dashboards. Directory totals alone do not certify rendered pixels.
 
 PASS 44/44 Node tests, type check, lint, both builds, package checks and historical hashes. Rerunning both 500-card scripts on ce7713cd6c7b211e666aa50f571614bd283d4df6041035717e3684e9a65b3fb3. Installed BLOCKED.
+
+## E11 · Record design-only AppData recovery proposal
+Previous verified tip fe36104c5b0b2ffc8e8060d824afe13186e9cd48.
+
+Appendix 7 and 8. Separate dashboard, vault, account and recovery authority. Require explicit review and protected journal before any future evacuation. No live services or permission changes.
+
+PASS structural review of eleven feature rows, ten safety steps and four credential boundaries after correcting the row-count assertion. No runtime diff. All proposed cloud tests NOT RUN.
