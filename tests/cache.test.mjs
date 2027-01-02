@@ -162,3 +162,26 @@ test("separate image-only approval cannot authorize page visits or race Clear", 
   );
   assert.deepEqual((await rule()).hosts, []);
 });
+
+test("interrupted scope requires original private key, cancel invalidates stale writes", async () => {
+  const { checkpoint, interrupted, stopBatch } =
+    await import("../src/cache.ts");
+  const keys = async () =>
+    cacheKeys(
+      await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+        "encrypt",
+        "decrypt",
+      ]),
+    );
+  const k = await keys();
+  await clearLayer(1, true);
+  await consent(k, ["https://atlas.example.org/*"], guard);
+  const r = await rule(k);
+  await checkpoint(k, r.revision, ["a", "b"], guard);
+  await stopBatch(1, false, guard);
+  assert.deepEqual([...(await interrupted(k))], ["a", "b"]);
+  await assert.rejects(interrupted(await keys()));
+  await assert.rejects(checkpoint(k, r.revision, ["c"], guard));
+  await stopBatch(1, true, guard);
+  assert.equal((await interrupted(k)).size, 0);
+});

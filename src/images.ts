@@ -112,7 +112,12 @@ class Queue {
         "Review additional image hosts (" + this.pending.size + ")";
     }
   }
-  async start(manual: boolean, mode = "all", selected?: string[]) {
+  async start(
+    manual: boolean,
+    mode = "all",
+    selected?: string[],
+    resumed?: Set<string>,
+  ) {
     const guard = this.guard(),
       signal = this.stop.signal,
       k = await this.keys(),
@@ -156,6 +161,7 @@ class Queue {
           !origin ||
           !allowed.has(origin) ||
           (mode === "recent" && this.recent.get(r.id) !== r.url) ||
+          (resumed && !resumed.has(id)) ||
           (mode === "retry" && !previous.has(id)) ||
           (mode === "hosts" ? !retry.has(id) : selected && !chosen.has(origin))
         ) {
@@ -165,6 +171,13 @@ class Queue {
         if (!groups.has(r.url)) groups.set(r.url, []);
         groups.get(r.url)!.push(i);
       }
+      await cache.checkpoint(
+        k,
+        scope.revision,
+        [...groups.values()].flatMap((group) => group.map((i) => ids[i])),
+        guard,
+      );
+      guard();
       const total = rows.length - skip;
       const batches = groups.values();
       const check = async (r: Entry) => {
@@ -265,6 +278,8 @@ class Queue {
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, groups.size) }, work));
+      guard();
+      if (!paused) await cache.checkpoint(k, scope.revision, [], guard);
       guard();
       this.report(
         paused ||
@@ -400,8 +415,11 @@ async function meter() {
     );
     for (const q of queues)
       if (q.session) {
-        const s = await cache.rule(await q.keys());
+        const k = await q.keys();
+        const s = await cache.rule(k);
+        const pending = await cache.interrupted(k);
         if (!root.isConnected) return;
+        $("resume" + q.l)!.hidden = !pending.size;
         $("cache" + q.l)!.checked = !!s.origins.length;
         q.report(q.status);
       }
@@ -492,8 +510,15 @@ async function configure(q: Queue, mode = "all") {
     scope = await cache.rule(k),
     { limit } = await cache.usage();
   guard();
-  const target = q.rows.filter(
-    (r) => mode !== "recent" || q.recent.get(r.id) === r.url,
+  const resumed = mode === "resume" ? await cache.interrupted(k) : undefined;
+  const identities = resumed
+    ? await Promise.all(q.rows.map((r) => cache.imageID(r, k)))
+    : [];
+  guard();
+  const target = q.rows.filter((r, i) =>
+    resumed
+      ? resumed.has(identities[i])
+      : mode !== "recent" || q.recent.get(r.id) === r.url,
   );
   const reviewing = mode === "hosts";
   const origins = reviewing
@@ -573,7 +598,7 @@ async function configure(q: Queue, mode = "all") {
       job = q.stop;
       notify(q.l);
       void cache.releaseGrants(unused).catch(() => {});
-      await q.start(true, mode, approved);
+      await q.start(true, mode, approved, resumed);
     } catch {
       if (granted)
         void cache
@@ -598,7 +623,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
  <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
    )
    .join("")}</section>`,
   );
@@ -663,10 +688,20 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       action("refresh" + l, () => configure(q, $("batch" + l)!.value));
       action("retry" + l, () => q.start(true, "retry"));
       action("hosts" + l, () => configure(q, "hosts"));
-      action("stop" + l, async () => {
-        q.cancel();
-        notify(l);
-      });
+      action("resume" + l, () => configure(q, "resume"));
+      for (const stop of [false, true])
+        action((stop ? "stop" : "pause") + l, async () => {
+          q.cancel();
+          const guard = q.guard();
+          await cache.stopBatch(l, stop, guard);
+          guard();
+          q.report(
+            stop
+              ? "Downloads canceled."
+              : "Paused. Review sites to resume missing images.",
+          );
+          notify(l);
+        });
     }
   void meter();
 }

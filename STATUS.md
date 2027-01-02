@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E08 · Bound concurrent requests and coalesce duplicates. PASS check, lint, builds, package checks, six publisher tests and python tests/management.py jobs. Ten rows with nine unique URLs used 18 requests. Peak four, zero origin collisions. Cross-dashboard peak NOT RUN. E07 coverage running separately.
+E09 · Preserve resumable scope across interruption. PASS check, lint, builds, package checks, seven cache tests and management.py resume. E07 private offline reload also rendered 440 with 0 wrong samples and 130 canvases. Both E07 fixtures exited successfully. Installed BLOCKED.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

@@ -268,3 +268,10 @@ Previous verified tip 30f680c5fc34b970b40fc35c05f1a5eb7cd1c734.
 P3 WIP. Request permits cover body consumption. Group jobs per URL, recheck each destination, cap backoff, expose sanitized failure stages and explicit retry. Durable pause and resume next.
 
 PASS check, lint, builds, package checks, six publisher tests and python tests/management.py jobs. Ten rows with nine unique URLs used 18 requests. Peak four, zero origin collisions. Cross-dashboard peak NOT RUN. E07 coverage running separately.
+
+## E09 · Preserve resumable scope across interruption
+Previous verified tip b1352a93f6d8c9bf7aa2108f2d6746bde485c381.
+
+P3 WIP. Encrypt private batch identity, rotate revision on pause, discard on cancel and require explicit resume. P4 current coverage counters and rerun after scheduler changes next.
+
+PASS check, lint, builds, package checks, seven cache tests and management.py resume. E07 private offline reload also rendered 440 with 0 wrong samples and 130 canvases. Both E07 fixtures exited successfully. Installed BLOCKED.

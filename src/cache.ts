@@ -94,6 +94,7 @@ type Row = {
   rank: number;
 };
 type Rule = {
+  batch?: Uint8Array;
   hosts?: Uint8Array;
   auto?: boolean;
   revision: string;
@@ -349,4 +350,40 @@ export async function storeImage(
     });
     return save();
   }
+}
+
+// A checkpoint holds opaque image identities only. Restart is always explicit.
+export async function checkpoint(
+  k: Protection,
+  revision: string,
+  ids: string[],
+  guard: () => void,
+) {
+  const batch = ids.length
+    ? await protect(utf.encode(JSON.stringify(ids)), "batch", k)
+    : undefined;
+  return transaction((s) => {
+    guard();
+    const r = s.rules[k ? 1 : 0];
+    if (r.revision !== revision) throw Error("Consent changed");
+    r.batch = batch;
+  });
+}
+export async function interrupted(k: Protection) {
+  const bytes = await transaction((s) => s.rules[k ? 1 : 0].batch, false);
+  if (!bytes) return new Set<string>();
+  const values: unknown = JSON.parse(
+    new TextDecoder().decode(await reveal(bytes, "batch", k)),
+  );
+  if (!Array.isArray(values) || values.some((id) => typeof id !== "string"))
+    throw Error("Invalid checkpoint");
+  return new Set<string>(values);
+}
+export function stopBatch(l: LayerIndex, forget: boolean, guard: () => void) {
+  return transaction((s) => {
+    guard();
+    const r = s.rules[l];
+    r.revision = crypto.randomUUID();
+    if (forget) delete r.batch;
+  });
 }

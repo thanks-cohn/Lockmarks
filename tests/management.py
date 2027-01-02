@@ -24,6 +24,25 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'resume' in sys.argv:
+        click('settings');p.evaluate('allow=true;hold=true')
+        click('cache0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('Checking')
+        click('pause0');expect(p.locator('#resume0')).to_be_visible()
+        enter();click('settings');expect(p.locator('#resume0')).to_be_visible()
+        assert not p.evaluate('hits.length')
+        p.evaluate('allow=true');click('resume0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('2 saved')
+        expect(p.locator('#resume0')).to_be_hidden()
+        p.evaluate('hold=true');p.select_option('#batch0','all')
+        click('refresh0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('Checking')
+        click('stop0');expect(p.locator('#progress0')).to_contain_text('canceled')
+        enter();click('settings');expect(p.locator('#cache0')).to_be_checked()
+        expect(p.locator('#resume0')).to_be_hidden()
+        assert not p.evaluate('hits.length')
+        print('PASS pause, reload, renewed consent, resume and cancellation')
+        return
     if 'jobs' in sys.argv:
         p.evaluate("""()=>{
           const data=Array.from({length:10},(_,i)=>({title:'Demo',id:String(i+2),url:'https://host'+(i%6)+'.example.org/'+(i===9?3:i),parentId:'1',dateAdded:1700000000000,index:i}))
