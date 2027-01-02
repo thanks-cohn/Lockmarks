@@ -42,3 +42,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D06** · R1/R2. Enforce page authorization at Session entry and after awaits. Ignore disconnected forms, review and visit controls. Check the matching population at confirmation. Without these guards retained handlers might reuse a later session. Next run complete regressions. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D07** · R1/R2/R6. Mutated graph query and deleted a native source mid-review in disposable data. Neither attempt wrote a private record. Checked rapid valid, invalid, denied and reset states without moving any coordinates. Remaining packaged replays and performance next. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D08** · R2/R6. Playwright single-page convenience context refused a second dashboard. Changed the harness to an explicit shared disposable context. Held a private image decode through relock and reauthentication. No late image attached. Next qualify clean builds and timing. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

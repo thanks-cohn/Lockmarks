@@ -257,3 +257,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D06** · PASS check, lint, build, node --test tests/service.test.mjs 8/8 and python tests/management.py privacy exit 0 including direct denial, stale callbacks after reauthentication and empty page after prompt removal. Installed BLOCKED.
 
 **D07** · PASS python tests/management.py review, python tests/graph_ui.py advanced, python tests/ui.py exit 0. Advanced 500/1000 live search 59.7/81.7 ms and submitted drawer 74.7/50.2 ms (single observations under concurrent load). 500 private unlock 1.298 s, cross-tab downgrade and zero retained retired references passed. Installed BLOCKED.
+
+**D08** · PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.

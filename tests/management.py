@@ -24,6 +24,51 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'cross' in sys.argv:
+        unlock()
+        click('manage');click('addPrivate')
+        p.fill('#title','Local canary');p.fill('#url','https://www.atlas.example.org/local')
+        click('edit button.primary');expect(p.locator('.leaf.secret')).to_have_count(1)
+        click('settings');p.evaluate('allow=true')
+        click('cache1');click('approve');expect(p.locator('#progress1')).to_contain_text('1 saved')
+        other=p.context.new_page()
+        other.add_init_script('window.chrome.bookmarks={getTree:async()=>[]}')
+        other.goto(base+'page.html')
+        other.fill('#p','synthetic-page');other.locator('button.primary').click()
+        other.locator('#settings').click()
+        other.select_option('#placement','Top right')
+        expect(p.locator('#placement')).to_have_value('Top right')
+        assert not other.locator('#cache1').count()
+        other.locator('#unlock').click()
+        other.fill('#second','synthetic-vault');other.locator('#privateForm button.primary').click()
+        expect(other.locator('.leaf.secret')).to_have_count(1)
+        click('closeDrawer')
+        p.evaluate("""()=>{
+         window.revoked=0
+         const revoke=URL.revokeObjectURL.bind(URL)
+         URL.revokeObjectURL=u=>{revoked++;revoke(u)}
+         HTMLImageElement.prototype.decode=()=>new Promise(r=>window.finishDecode=r)
+        }""")
+        p.locator('.leaf.secret').press('Enter')
+        for _ in range(100):
+            if p.evaluate("typeof finishDecode==='function'"):break
+            p.wait_for_timeout(40)
+        assert p.evaluate("typeof finishDecode==='function'")
+        other.locator('#unlock').click()
+        expect(p.locator('.leaf.secret')).to_have_count(0)
+        assert p.evaluate("revoked>0")
+        unlock();expect(p.locator('.leaf.secret')).to_have_count(1)
+        p.evaluate('finishDecode()')
+        p.wait_for_timeout(250)
+        expect(p.locator('#preview img')).to_have_count(0)
+        expect(card).to_be_hidden()
+        p.fill('#draft','website:at')
+        other.locator('#lock').click()
+        expect(p.locator('#p')).to_be_visible()
+        expect(p.locator('.options,.leaf,aside,svg')).to_have_count(0)
+        other.close()
+        print('PASS two dashboards, synchronized placement, full and private lock broadcasts, delayed image decode across unlock')
+        return
     if 'review' in sys.argv:
         unlock();click('closeDrawer')
         p.fill('#query','website:atlas.example.org')
@@ -479,7 +524,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=d))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
-    p=browser.new_page(viewport={'width':1366,'height':768},has_touch=True)
+    p=browser.new_context(viewport={'width':1366,'height':768},has_touch=True).new_page()
     p.set_default_timeout(7000)
     p.add_init_script("""
     const rows=()=>JSON.parse(localStorage.rows||'null')||['Atlas','Bridges','Coast'].map((title,i)=>({title,id:String(i+2),url:'https://'+(i===2?'docs.coast.example.org':'www.atlas.example.org')+'/'+['a','b','c'][i],parentId:'1',dateAdded:1700000000000+i,index:i}))

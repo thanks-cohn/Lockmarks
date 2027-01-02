@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D07 · WIP qualify search at scale and changed review membership. PASS python tests/management.py review, python tests/graph_ui.py advanced, python tests/ui.py exit 0. Advanced 500/1000 live search 59.7/81.7 ms and submitted drawer 74.7/50.2 ms (single observations under concurrent load). 500 private unlock 1.298 s, cross-tab downgrade and zero retained retired references passed. Installed BLOCKED.
+D08 · WIP verify multi-view privacy and regression behavior. PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -12,7 +12,7 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 |A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard placement.ts, preview.ts, localStorage|PASS simulated placement and schema, both tiers, Auto default|
 |Lock cleanup, ui.ts and service.ts|PASS simulated privacy, cross-tab downgrade PASS|
-|Regression and performance|NOT RUN|
+|Regression and performance|PASS core, graph and management simulations. Benchmark NOT RUN|
 |Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
 |A2 external launcher|Removed by owner. No implementation|
 |R5 next phase|All eleven capabilities reserved for explicit future kickoff|
