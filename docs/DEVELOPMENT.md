@@ -205,3 +205,10 @@ Prior verified tip [0311c8bfb4555373da96b091c7ec53fe459a28eb](https://github.com
 A1/R6. Built two disposable exports of 0311c8bfb4555373da96b091c7ec53fe459a28eb with independent npm ci installs. Compared both ZIPs to the exercised bundle. Recorded synthetic evidence, limitations and recovery. Timing and remote ZIP comparison remain.
 
 PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
+
+## D10 · PARTIAL Phase 1.3 developer handoff
+Prior verified tip [9504e70debeec9369d70542070dd35a3fa7306c6](https://github.com/thanks-cohn/Lockmarks/commit/9504e70debeec9369d70542070dd35a3fa7306c6).
+
+R6/R7. Retained software implemented. Deliver the reproducible dashboard ZIP from 0311c8bfb4555373da96b091c7ec53fe459a28eb with validated contents and no permissions change. Timing medians passed but long frames remain. Next run the manual checklist on permitted Chrome and profile stalls. No launcher or next-phase work.
+
+PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.

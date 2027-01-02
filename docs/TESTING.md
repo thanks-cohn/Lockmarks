@@ -6,6 +6,21 @@
 
 [Audit](PHASE-1.3-AUDIT.md) · [Feature inventory](../STATUS.md) · [Maintenance guide](ARCHITECTURE.md) · [Checkpoint log](DEVELOPMENT.md). D01 onward are chronological results at the end of this document. Reports for earlier versions are historical. In particular, never run an old build in a checkout containing the archived ZIPs.
 
+## 1.3 performance and handoff
+
+[Developer ZIP](../LockMarks-dev-1.3.zip) · SHA-256 `7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232` · [raw timing](dashboard/performance.txt). Node 24.22.3, npm 11.19.1, Python 3.12.14, Chromium 156.0.8078.79. The build, regression and benchmark commands below passed with exit 0. Clipboard, native extension installation and real Chrome permission behavior were not exercised.
+
+|500 ordinary bookmarks, three warm runs|1.2 median|1.3 median|
+|---|---:|---:|
+|Usable graph, ms|332.1|179.8|
+|Live search, ms|53.6|48.9|
+|Drawer search, ms|52.7|43.8|
+|Pointer feedback, ms|63.3|50.4|
+|Settle, ms|736.4|626.6|
+|Frames per second|57.60|54.62|
+
+PASS median targets. Prior 1.2 individual pointer FAIL at 105.9 ms remains a baseline finding. The three 1.3 feedback samples were 35.1, 50.9 and 50.4 ms. Six animation intervals exceeded 50 ms across the three runs. The worst frame was 449.9 ms. This intermittent stall is unresolved. A browser frame interval is distinct from the pointer feedback measurement. Profile on the target machine before drawing conclusions. After 100 drawer and mode cycles listener count was unchanged, DOM nodes grew by 32 and idle monitoring saw one world, no frames and no changes in two seconds.
+
 ## Reproduce 1.3
 
 Linux with Node 24, npm, Python 3.12, Playwright, /usr/bin/chromium, zip and unzip. Use a fresh clone, retain an independent copy of the downloaded archive and run the following in the repository root. UI fixtures only write synthetic screenshots under docs/dashboard. Run the timing benchmark without other workloads.
@@ -316,3 +331,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D08** · PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.
 
 **D09** · PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
+
+**D10** · PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.

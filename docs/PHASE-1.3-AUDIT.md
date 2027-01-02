@@ -46,3 +46,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D08** · R2/R6. Playwright single-page convenience context refused a second dashboard. Changed the harness to an explicit shared disposable context. Held a private image decode through relock and reauthentication. No late image attached. Next qualify clean builds and timing. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D09** · A1/R6. Built two disposable exports of 0311c8bfb4555373da96b091c7ec53fe459a28eb with independent npm ci installs. Compared both ZIPs to the exercised bundle. Recorded synthetic evidence, limitations and recovery. Timing and remote ZIP comparison remain. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D10** · R6/R7. Retained software implemented. Deliver the reproducible dashboard ZIP from 0311c8bfb4555373da96b091c7ec53fe459a28eb with validated contents and no permissions change. Timing medians passed but long frames remain. Next run the manual checklist on permitted Chrome and profile stalls. No launcher or next-phase work. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

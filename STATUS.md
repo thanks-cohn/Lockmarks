@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D09 · WIP qualify clean binaries and packaged simulations. PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
+D10 · PARTIAL Phase 1.3 developer handoff. PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -7,15 +7,30 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 
 |Gate and owner|Status and next action|
 |---|---|
-|A1 build.mjs, package_check.py|PASS version isolation. Clean builds PASS, remote ZIP pending|
+|A1 build.mjs, package_check.py|PASS version isolation. Clean builds PASS. See final branch verification for remote bytes|
 |R1–4 search and action scope|PASS parser, simulated searches, review invalidation and dense checks|
 |A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard placement.ts, preview.ts, localStorage|PASS simulated placement and schema, both tiers, Auto default|
 |Lock cleanup, ui.ts and service.ts|PASS simulated privacy, cross-tab downgrade PASS|
-|Regression and performance|PASS core, graph and management simulations. Benchmark pending|
+|Regression and performance|PASS core, graph and management simulations. Median targets PASS, longest frame 449.9 ms|
 |Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
 |A2 external launcher|Removed by owner. No implementation|
 |R5 next phase|All eleven capabilities reserved for explicit future kickoff|
+
+
+**Remaining work** · Installed Chrome verification in a permitted disposable profile, including real permissions, worker, native operations, restart and restore. Investigate the long frame on target hardware. No merge or deployment. Do not start the next phase without explicit kickoff.
+### 1.3 feature inventory and recovery
+
+[Build and browser evidence](docs/dashboard/qualification.txt) · [Timing samples](docs/dashboard/performance.txt) · [Known risks and decisions](docs/PHASE-1.3-AUDIT.md). Existing 1.2 ownership below still applies except where amended here.
+
+|Feature and owner|Dependencies, defaults and persistence|Access, evidence and recovery|
+|---|---|---|
+|Search · search.ts, filters.ts, layout.ts, native.ts, model.ts|Local DOM, URL and calendar. All by default. No query persistence. Optional protected ancestor segments on transfer.|Both tiers. Current projection only. PASS search.test.mjs, management.py search and graph_ui.py advanced. Clear All on errors. Refresh for external folder changes. Legacy spaced slashes may be ambiguous.|
+|Reviewed actions · menu.ts, ui.ts, service.ts|Shared matcher and Web Locks. No saved selections. Graph scope and submitted drawer scope stay separate.|Both tiers with existing quotas. PASS review, menus and service tests. Reopen a changed review and inspect pending journals.|
+|Parent names · labels.ts, graph.ts, style.css|D3, rendered DOM rectangles, ResizeObserver. Local parents defaults off.|Both tiers, authorized hubs. PASS edges and dense. Names may overlap or lack room in extreme windows. Fit, zoom or use drawer.|
+|Foreground · graph.ts, menu.ts|D3 layer order and CSS. No saved emphasis.|Both tiers. PASS edges and advanced. Reset with All. Matches inside a collapsed group require expansion to see the leaves.|
+|Card placement · placement.ts, preview.ts|Pointer capture, keyboard, localStorage previewPlacement v1, Auto default.|Both tiers, no private payload. PASS placement.test.mjs, placement and cross. Home or Reset position. Full-width drawer can dismiss the card.|
+|Access and cleanup · ui.ts, service.ts, images.ts|Independent passwords, volatile sessions and BroadcastChannel. Dashboard starts locked.|Both tiers. PASS privacy, cross, races and UI simulations. Relock and reopen on stale state. Chrome history and previously sent requests may remain.|
 
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
 P17 · Complete Phase 1.2 developer handoff. See docs/TESTING.md for qualification.

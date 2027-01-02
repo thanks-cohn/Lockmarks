@@ -11,6 +11,20 @@ Settings → Graph previews → Preview position offers Auto, nine anchors and C
 
 **Privacy on shared computers** · Password 1 hides this page from casual viewers. Chrome still shows Layer 1 bookmarks. Password 2 unlocks the encrypted private vault locally. Both locks work on Free and Plus. A future Google sign-in cannot substitute for Password 2. Opening links can leave history and network traces. An unlocked session, compromised browser or modified extension may expose content. Locking cannot guarantee memory erasure. Missing prompts or failed passwords cannot identify a viewer. There is no monitoring or email alert.
 
+## Install and check Phase 1.3 in five minutes
+
+[LockMarks-dev-1.3.zip](LockMarks-dev-1.3.zip) · **PARTIAL developer qualification** · [Tested source](https://github.com/thanks-cohn/Lockmarks/commit/0311c8bfb4555373da96b091c7ec53fe459a28eb)
+
+SHA-256 `7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232`
+
+1. Before changing paths, unlock the existing private vault, export an encrypted backup and retain its password. Keep the old profile and installation intact. Use a disposable, unsynced profile with synthetic bookmarks for these checks.
+2. Verify the ZIP hash. Extract to its own folder. Where administrator policy permits, open `chrome://extensions`, enable Developer mode and choose **Load unpacked** on the folder containing manifest.json. Confirm 1.3.0 and no new permissions. Open the dashboard from the toolbar popup.
+3. Create different passwords. Use two folders with the same child name. Search by ancestor, add a quoted tag and exclude a host. Submit a different drawer query. Check the graph stays fixed and the menu review contains only matching records. Cancel it.
+4. Turn on parent hostnames. Pan a singleton partly beyond each edge. Check names remain readable around the controls. Try the nine anchors, move the grip with a pointer and keyboard, reopen the dashboard and reset. Check the toolbar popup remains unchanged.
+5. Relock during suggestions and during a preview in a second dashboard. Check that Password 1 alone shows only ordinary bookmarks. Exercise real optional grant refusal and revocation using controlled HTTPS sites. Check that image caching starts off and no graph interaction contacts a site.
+
+**Restore and rollback** · In a separate test installation use Settings → Restore backup with the original backup password. Replacing a vault also needs its current password. Verify counts, tags and sample records before retiring anything. A backup excludes Chrome bookmarks, ordinary tags and preview preferences. To roll back, return to the preserved installation and profile. Never uninstall the only copy or restore over a newer vault without a verified backup. A snapshot cannot recover subsequent edits. Inspect pending transfers individually. Do not replay native removals.
+
 ## Historical 1.2 handoff
 
 [Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)
