@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P13 · Verify long URL wrapping and delayed preview dismissal. See docs/TESTING.md for qualification.
+P14 · Measure 500-bookmark interaction latency and idle behavior. See docs/TESTING.md for qualification.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
@@ -15,7 +15,7 @@ P13 · Verify long URL wrapping and delayed preview dismissal. See docs/TESTING.
 |Responsive overlay and alphabetical drawer|ui.ts, style.css|implemented|PASS 390×844 and desktop|
 |Live map and independent submitted search|ui.ts, graph.ts|implemented|PASS draft, IME, restore, no matches|
 |Lock during gesture, search and animation|ui.ts, graph.ts|implemented|PASS simulated, BLOCKED installed|
-|100 mode changes and 100 drawer cycles|tests/perf.py|implemented|1.1 PASS idle, median 56.81 FPS. 1.2 NOT RUN|
+|100 mode changes and 100 drawer cycles|tests/perf.py|implemented|PASS idle, median 57.6 FPS. One pointer sample over target|
 |Package root manifest|build.mjs|implemented|PASS unzip|
 |Toolbar and context save by native ID|native.ts, worker.ts, ui.ts|implemented|PASS native unit, BLOCKED installed|
 |Page gate and inactivity|password.ts, ui.ts|implemented|PASS verifier and popup isolation, BLOCKED installed|
