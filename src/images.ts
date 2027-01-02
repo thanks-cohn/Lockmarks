@@ -187,6 +187,8 @@ class Queue {
       const rows = this.rows,
         ids = await Promise.all(rows.map((r) => cache.imageID(r, k)));
       await cache.reconcile(this.l, new Set(ids), guard);
+      const generated =
+        mode === "generated" ? await cache.directory(this.l) : undefined;
       const eligible = new Set(
         ids.filter((_, i) =>
           scope.origins.includes(pattern(rows[i].url) ?? ""),
@@ -205,7 +207,7 @@ class Queue {
       if (!manual) {
         if (this.l)
           this.report(rows.length + " skipped · Manual download only");
-        notify(this.l);
+        void meter();
         return;
       }
       const retry = new Set(
@@ -237,6 +239,11 @@ class Queue {
         }
         if (!allowed.has(origin)) {
           unapproved++;
+          skip++;
+          continue;
+        }
+        if (generated?.get(id) === "full") {
+          cached++;
           skip++;
           continue;
         }
@@ -279,10 +286,10 @@ class Queue {
           const waiting: number[] = [];
           for (const i of indexes) {
             const saved =
-              mode !== "all" && mode !== "hosts"
+              mode !== "all" && mode !== "hosts" && mode !== "generated"
                 ? await cache.cached(ids[i], k, guard, false)
                 : undefined;
-            if (saved && (mode !== "generated" || saved.kind === "full")) {
+            if (saved) {
               cached++;
               skip++;
               finished++;
@@ -657,11 +664,21 @@ async function configure(q: Queue, mode = "all") {
     ? await Promise.all(q.rows.map((r) => cache.imageID(r, k)))
     : [];
   guard();
-  const target = q.rows.filter((r, i) =>
-    resumed
-      ? resumed.has(identities[i])
-      : mode !== "recent" || q.recent.get(r.id) === r.url,
-  );
+  const existing =
+    mode === "generated" ? await cache.directory(q.l) : undefined;
+  const generated = existing
+    ? await Promise.all(
+        q.rows.map(
+          async (r) => existing.get(await cache.imageID(r, k)) !== "full",
+        ),
+      )
+    : undefined;
+  guard();
+  const target = q.rows.filter((r, i) => {
+    if (resumed) return resumed.has(identities[i]);
+    if (generated) return generated[i];
+    return mode !== "recent" || q.recent.get(r.id) === r.url;
+  });
   const reviewing = mode === "hosts";
   const origins = reviewing
     ? [...q.pending.keys()]

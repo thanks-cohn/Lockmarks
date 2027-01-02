@@ -65,3 +65,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E23** · E17 owner run reported 30 saved, 292 failed and 177 skipped. Persist per-layer host review with private encryption, expose skip categories, recover bounded editorial images, and preserve artwork as the immediate fallback. Representative genuine coverage remains unverified.
 
 **E24** · Added responsive image and structured graph discovery within existing limits. No real-library coverage result inferred from parser tests.
+
+**E25** · Limit retry consent to the unresolved generated-card subset. Keep full-picture checks in the cache directory and avoid cross-dashboard cancellation during passive review hydration.

@@ -413,3 +413,9 @@ Run python tests/coverage.py focused-review and python tests/coverage.py focused
 ## E24 · Responsive editorial discovery
 
 The 21 focused cache, scan and publisher tests passed, including bounded JSON-LD graph discovery and responsive editorial images. Type checking, linting and both package checks passed. The full fixture remains a separate measurement from the responsive-parser unit test.
+
+## E25 · Retry scope and previous picture retention
+
+Run python tests/coverage.py focused-review and the private variant. The generated-card review proposes one eligible record in the focused fixture, excludes one unsafe URL, and issues exactly one request. A subsequent forced HTTP 410 refresh keeps the three full pictures.
+
+E25 passed all 59 Node tests, TypeScript, ESLint and both archive checks. E23 ordinary full-fixture rerun passed after persisted host review and offline reload. The first E23 private attempt timed out at the short authentication assertion. Retried with the same authentication checks and a longer observation window.

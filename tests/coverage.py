@@ -86,7 +86,9 @@ def test(p,base):
         if focused:
             p.evaluate('hits=[]')
             p.select_option('#batch'+layer,'generated')
-            p.click('#refresh'+layer);p.click('#approve')
+            p.click('#refresh'+layer)
+            expect(p.locator('#imageConsent h3')).to_contain_text('1 eligible · 1 excluded')
+            p.click('#approve')
             expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 1 failed')
             assert p.evaluate("hits.length===1 && hits[0].endsWith('/440')")
             p.select_option('#previewSource','artwork')
@@ -99,7 +101,14 @@ def test(p,base):
             p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
             expect(p.locator('#preview img')).to_be_visible()
             assert p.eval_on_selector('#preview img','i=>i.naturalWidth')==320
-            print('PASS durable host review, editorial discovery, targeted retry and preference')
+            p.keyboard.press('Escape')
+            p.click('#settings')
+            p.evaluate('window.failRefresh=true')
+            p.select_option('#batch'+layer,'all')
+            p.click('#refresh'+layer);p.click('#approve')
+            expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 4 failed')
+            expect(p.locator('#coverage'+layer)).to_contain_text('3 full')
+            print('PASS durable host review, editorial discovery, targeted retry, preference and failed refresh preservation')
             return
         print('review',p.inner_text('#progress'+layer),flush=True)
     for offline in [False,True]:
@@ -170,6 +179,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     }
     window.fetch=async url=>{
       hits.push(url)
+      if(window.failRefresh)return new Response('',{status:410})
       const i=parseInt(new URL(url).pathname.slice(1))
       if(url.endsWith('bad.png'))return new Response('',{status:404})
       if(url.endsWith('.png'))return new Response(await new Promise(r=>picture(i,i>=370&&i<440?32:320).toBlob(r)))

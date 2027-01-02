@@ -88,3 +88,12 @@ E24 adds bounded structured graph and responsive editorial image discovery. Type
 1ba70ccf8279510247653c1d83770eab90a4ab81701fac203ec3d48207646f55  LockMarks-dev-1.4.zip
 a53a10fd43646c49623298a695cc48a9219f9ac42567d4723526dbb692392936  LockMarks-1.4.0-Chrome-Store.zip
 ```
+
+## E25 owner comparison
+
+E25 limits Retry generated cards to bookmarks without a cached full website picture before showing site selection. It also avoids re-reading successful images during that retry. Passive hydration of the review list updates only the current dashboard. Failed refreshes leave previously recovered genuine pictures cached.
+
+```
+d2b4ff8fc5b34e6f8cceeae50d5c7607a28ca548044b773ef3a804f45b30dfca  LockMarks-dev-1.4.zip
+a1baa3ceccc1269503ee81f03ef144b3d0028c2f89584dbaee7430a8055cb154  LockMarks-1.4.0-Chrome-Store.zip
+```

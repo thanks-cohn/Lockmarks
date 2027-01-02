@@ -359,3 +359,7 @@ Previous verified E22 SHA 5c36a9b9d9f9a94a50ffe6bb350a2ef2cd328664. E18–E22 re
 ## E24 · Extend bounded editorial discovery
 
 E23 baseline d4f2fb7b2e92cab20132f5c97b09d9793396e586. Accept constrained width descriptors for editorial responsive images, retain the static fallback, and scan bounded JSON-LD graph and main entity entries. No new permissions or requests outside existing explicit review.
+
+## E25 · Narrow generated-card review
+
+E24 verified at 5dbde0430bb058314ed2946c456fb53749561796. Two clean exports reproduced both E24 archives. E25 uses cache directory entries to exclude full pictures from consent and network scheduling. The focused test also checks that a failed refresh preserves the earlier full pictures.
