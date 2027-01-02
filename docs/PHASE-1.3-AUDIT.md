@@ -28,3 +28,5 @@ For each new issue record observed or predicted status, source revision and path
 ## Owner scope clarification
 
 The external website launcher is explicitly canceled, not deferred or blocked. Earlier A2 launcher requirements are superseded. Dashboard preview positioning remains in Phase 1.3; no external-site functionality or permissions are authorized. Branch name retained for continuity. All other audit decisions and eleven next-phase capabilities remain unchanged.
+
+**D01** · A1/A2/R5. Preserve tracked archives and screenshot fixtures by changing only output paths, versions and checks. Prior baseline reproduced in isolation. Launcher canceled. Next implement search. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

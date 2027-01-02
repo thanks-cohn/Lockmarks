@@ -243,3 +243,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **P16** · A fast test could query zero checkboxes before asynchronous review creation, leaving all three synthetic rows checked. Wait for the list and require one checked row and one displayed member before confirmation. PASS corrected menus replay, images, races and dense on the exact 97117110 archive. No runtime or archive change. Installed BLOCKED.
 
 **P17** · PASS final extracted archive core UI and graph regressions through 1000 records, zero retained retired private references in the drag test, corrected menu replay, all report links and fetched ZIP byte comparison. FAIL individual 105.9 ms feedback sample. Installed BLOCKED. Owner checks NOT RUN. See the report for reproduction, limits and manual steps. No Phase 2 changes.
+
+**D01** · PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.

@@ -1,5 +1,12 @@
 # LockMarks! · Tinker & Co.
 
+
+Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)
+
+Use Node 24, npm, zip, unzip and Python with Playwright and /usr/bin/chromium. Run `npm ci` then `npm run build` to produce LockMarks-dev-1.3.zip. Preserve older archives. Back up and verify recovery in a separate test profile before switching installations.
+
+## Historical 1.2 handoff
+
 [Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)
 
 Version 1.2.0 · developer build from `7c8633033226334e21da975a3d40b28833410206` on `phase-1.2-graph-management`

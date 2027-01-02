@@ -19,7 +19,7 @@ def run(p,base):
         p.wait_for_timeout(150)
     def shot(name):
         p.wait_for_timeout(390)
-        p.screenshot(path='docs/management/'+name+'.png')
+        p.screenshot(path='docs/dashboard/'+name+'.png')
     def click(id):p.locator('#'+id).click()
     def transform():return p.locator('#map .world').evaluate('e=>e.style.transform')
     def fitcheck():

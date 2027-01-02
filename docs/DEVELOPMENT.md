@@ -142,3 +142,10 @@ A fast test could query zero checkboxes before asynchronous review creation, lea
 ## 2027-01-02 · P17 · Complete Phase 1.2 developer handoff
 
 PASS final extracted archive core UI and graph regressions through 1000 records, zero retained retired private references in the drag test, corrected menu replay, all report links and fetched ZIP byte comparison. FAIL individual 105.9 ms feedback sample. Installed BLOCKED. Owner checks NOT RUN. See the report for reproduction, limits and manual steps. No Phase 2 changes.
+
+## D01 · WIP isolate 1.3 builds
+Prior verified tip [c284a2336dda328b3cce74966f1fbf7eebe58feb](https://github.com/thanks-cohn/Lockmarks/commit/c284a2336dda328b3cce74966f1fbf7eebe58feb).
+
+A1/A2/R5. Preserve tracked archives and screenshot fixtures by changing only output paths, versions and checks. Prior baseline reproduced in isolation. Launcher canceled. Next implement search.
+
+PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.

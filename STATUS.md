@@ -1,3 +1,22 @@
+# LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
+D01 · WIP isolate 1.3 builds. PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.
+
+[A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
+
+Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-position && git rev-parse HEAD FETCH_HEAD`. Stop on divergence. Read AGENTS.md, CODEX-REQUEST.md and the audit. Run `npm ci && npm run check && npm run lint && npm test && npm run build` then the packaged tests. Baseline 4a346ba. Only 1.3 builds may write here.
+
+|Gate and owner|Status and next action|
+|---|---|
+|A1 build.mjs, package_check.py|PASS version isolation. Clean package qualification NOT RUN|
+|R1–4 search and action scope|NOT RUN implement parser next|
+|A3–4 edge names and foreground|NOT RUN|
+|Dashboard preview placement|NOT RUN|
+|Lock and downgrade cleanup|NOT RUN|
+|Regression and performance|NOT RUN|
+|Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
+|A2 external launcher|Removed by owner. No implementation|
+|R5 next phase|All eleven capabilities reserved for explicit future kickoff|
+
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
 P17 · Complete Phase 1.2 developer handoff. See docs/TESTING.md for qualification.
 [Verified developer ZIP](LockMarks-dev-1.2.zip) · 27 Node tests PASS · simulated UI PASS · timing medians PASS, one pointer sample FAIL · installed BLOCKED · owner checks NOT RUN.
