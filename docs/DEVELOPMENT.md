@@ -355,3 +355,7 @@ E21 baseline fd0cfe3b97499c13371412cd6ebad997fae6126f. Serve the archived 1.3 an
 ## E23 · Owner preview recovery amendment
 
 Previous verified E22 SHA 5c36a9b9d9f9a94a50ffe6bb350a2ef2cd328664. E18–E22 reproduced the E17 runtime. E23 stores discovered hosts and opaque identities in the existing revision-guarded consent state. Private review is encrypted. Body discovery accepts bounded editorial candidates and omits obvious ads and tracking assets. URL policy, permission checks, session checks and storage constraints still apply.
+
+## E24 · Extend bounded editorial discovery
+
+E23 baseline d4f2fb7b2e92cab20132f5c97b09d9793396e586. Accept constrained width descriptors for editorial responsive images, retain the static fallback, and scan bounded JSON-LD graph and main entity entries. No new permissions or requests outside existing explicit review.

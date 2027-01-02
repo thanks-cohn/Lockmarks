@@ -409,3 +409,7 @@ Run python tests/upgrade.py from the repository root. Exit 0 on Chromium 156.0.8
 ## E23 · Owner comparison candidate
 
 Run python tests/coverage.py focused-review and python tests/coverage.py focused-review private. The fixture checks no request before secondary approval, host review after reload, native editorial pixels, a retry that skips successful pictures, and artwork-only display. Full fixture reruns use reload-review. See QUALIFICATION.md for full CPU samples and the distinction between genuine pictures and icons.
+
+## E24 · Responsive editorial discovery
+
+The 21 focused cache, scan and publisher tests passed, including bounded JSON-LD graph discovery and responsive editorial images. Type checking, linting and both package checks passed. The full fixture remains a separate measurement from the responsive-parser unit test.

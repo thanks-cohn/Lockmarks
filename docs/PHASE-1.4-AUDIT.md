@@ -63,3 +63,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E22** · Both layers rendered all 440 pictures and icons after simulated offline reload. Archive-to-candidate migration and rollback retained synthetic edits. Held-request cancellation passed with the mock counter persisted across the page reload.
 
 **E23** · E17 owner run reported 30 saved, 292 failed and 177 skipped. Persist per-layer host review with private encryption, expose skip categories, recover bounded editorial images, and preserve artwork as the immediate fallback. Representative genuine coverage remains unverified.
+
+**E24** · Added responsive image and structured graph discovery within existing limits. No real-library coverage result inferred from parser tests.

@@ -105,3 +105,18 @@ test("missing metadata finds editorial imagery but ignores ads and tiny images",
     { raw: "/favicon.png", icon: true },
   ]);
 });
+
+test("bounded structured graphs and editorial responsive sources", async () => {
+  const graph =
+    '<head><script type="application/ld+json">' +
+    '{"@graph":[{"mainEntity":{"image":{"contentUrl":"/article.webp"}}}]}' +
+    "</script></head>";
+  assert.equal((await probe(graph)).candidates[0].raw, "/article.webp");
+  const body =
+    '<main><img class="hero" src="/fallback.png" ' +
+    'data-srcset="/small.png 120w, /story.png 640w, /oversize.png 3200w"></main>';
+  assert.deepEqual((await probe(body)).candidates, [
+    { raw: "/story.png", icon: false, body: true },
+    { raw: "/fallback.png", icon: false, body: true },
+  ]);
+});

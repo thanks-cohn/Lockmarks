@@ -79,3 +79,12 @@ These are the E23 developer and Store candidates. The original E17 archives rema
 3ebd3736470b1bd109e5bec4e163463e84587e48772a816995de8c7acc01f129  LockMarks-dev-1.4.zip
 3ebdac41ec684e2ca3ff0d558416d692d3f2bb275d5d5992840e969479593c88  LockMarks-1.4.0-Chrome-Store.zip
 ```
+
+## E24 candidate archives
+
+E24 adds bounded structured graph and responsive editorial image discovery. Type checking, lint and 21 focused tests passed. The files below are fresh E24 packages. E17 and E23 deliveries remain preserved.
+
+```
+1ba70ccf8279510247653c1d83770eab90a4ab81701fac203ec3d48207646f55  LockMarks-dev-1.4.zip
+a53a10fd43646c49623298a695cc48a9219f9ac42567d4723526dbb692392936  LockMarks-1.4.0-Chrome-Store.zip
+```

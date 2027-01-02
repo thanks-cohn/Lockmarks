@@ -19,6 +19,39 @@ export function collector(lookBeyondHead = false) {
     )
       list.push({ raw: value, icon });
   }
+  function structured(data: unknown) {
+    const queue: unknown[] = Array.isArray(data) ? data.slice(0, 12) : [data];
+    for (let i = 0; i < queue.length && i < 16; i++) {
+      const value = queue[i];
+      if (!value || typeof value !== "object") continue;
+      const item = value as Record<string, unknown>;
+      const raw = Array.isArray(item.image)
+        ? item.image.slice(0, 6)
+        : [item.image];
+      for (const image of raw) {
+        if (image && typeof image === "object") {
+          const source = image as Record<string, unknown>;
+          add(source.contentUrl ?? source.url);
+        } else add(image);
+      }
+      if (Array.isArray(item["@graph"]))
+        queue.push(...item["@graph"].slice(0, 8));
+      if (item.mainEntity) queue.push(item.mainEntity);
+    }
+  }
+  function responsive(value: string) {
+    if (!value || value.length > 8192 || /data:/i.test(value)) return;
+    return value
+      .split(",")
+      .slice(0, 12)
+      .map((entry) => entry.trim().match(/^(\S+)\s+(\d{2,4})w$/))
+      .filter(
+        (entry) => entry && Number(entry[2]) >= 320 && Number(entry[2]) <= 1600,
+      )
+      .sort(
+        (a, b) => Math.abs(Number(a![2]) - 640) - Math.abs(Number(b![2]) - 640),
+      )[0]?.[1];
+  }
   function chars({ chars }: { chars: string }) {
     if (json !== undefined)
       json = json.length + chars.length <= 65536 ? json + chars : undefined;
@@ -46,40 +79,51 @@ export function collector(lookBeyondHead = false) {
           tokens.state = TokenizerMode.RAWTEXT;
         if (
           t === "meta" &&
-          /^(og:image(:url|:secure_url)?|twitter:image(:src)?)$/i.test(
+          (/^(og:image(:url|:secure_url)?|twitter:image(:src)?)$/i.test(
             attr("property") || attr("name"),
-          )
+          ) ||
+            attr("itemprop").toLowerCase() === "image")
         )
           add(attr("content"));
         if (t === "link") {
           const rel = attr("rel").toLowerCase().split(/\s+/);
-          if (rel.includes("image_src")) add(attr("href"));
+          if (
+            rel.includes("image_src") ||
+            attr("itemprop").toLowerCase() === "image"
+          )
+            add(attr("href"));
           if (rel.includes("icon") || rel.includes("apple-touch-icon"))
             add(attr("href"), true);
         }
         if (t === "img" && bodyPictures.length < 4) {
           const classes = attr("class") + " " + attr("id");
-          const raw = attr("data-src") || attr("src");
+          const variant = responsive(attr("data-srcset") || attr("srcset"));
+          const sources = [variant, attr("data-src") || attr("src")];
           const width = Number(attr("width")),
             height = Number(attr("height"));
           const editorial = /\b(hero|featured|lead|article-image)\b/i.test(
             classes,
           );
-          const size = width >= 320 && height >= 180;
+          const size = variant || (width >= 320 && height >= 180);
           if (
             (article || main) &&
             (editorial || size) &&
-            raw &&
-            raw.length <= 2048 &&
             (!width || width >= 240) &&
-            (!height || height >= 120) &&
-            !/\b(ad|ads|advert|advertisement|sponsor|sponsored|tracking|pixel|beacon|avatar|logo|icon|banner)\b/i.test(
-              classes + " " + raw + " " + attr("alt"),
-            ) &&
-            !pictures.some((item) => item.raw === raw) &&
-            !bodyPictures.some((item) => item.raw === raw)
+            (!height || height >= 120)
           )
-            bodyPictures.push({ raw, icon: false, body: true });
+            for (const raw of sources) {
+              if (!raw || raw.length > 2048 || bodyPictures.length >= 4)
+                continue;
+              if (
+                /\b(ad|ads|advert|advertisement|sponsor|sponsored|tracking|pixel|beacon|avatar|logo|icon|banner)\b/i.test(
+                  classes + " " + raw + " " + attr("alt"),
+                ) ||
+                pictures.some((item) => item.raw === raw) ||
+                bodyPictures.some((item) => item.raw === raw)
+              )
+                continue;
+              bodyPictures.push({ raw, icon: false, body: true });
+            }
         }
       },
       onEndTag({ tagName: t }) {
@@ -88,9 +132,7 @@ export function collector(lookBeyondHead = false) {
         if (t === "head") head = true;
         if (t === "script" && json !== undefined) {
           try {
-            for (const obj of [JSON.parse(json)].flat().slice(0, 12))
-              for (const item of [obj?.image].flat().slice(0, 6))
-                add(item?.url ?? item?.contentUrl ?? item);
+            structured(JSON.parse(json));
           } catch {
             /* Ignore malformed structured data. */
           }

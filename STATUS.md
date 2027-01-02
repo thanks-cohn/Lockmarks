@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E24 · Responsive editorial candidates and bounded structured graph discovery. Both candidate archives pass package checks. Real-library comparison pending.
 E23 · Persist explicit host review, expose skip reasons and recover bounded editorial imagery ahead of generated artwork. Owner comparison pending.
 E22 · Both preview fixtures passed simulated offline reload. Packaged 1.3 → 1.4 → 1.3 rehearsal preserved new edits. Installed acceptance and graph performance remain open.
 E21 · Ordinary synthetic coverage passed before and after offline reload. Short ambient-motion CPU diagnostic exceeded budget. See the qualification matrix for current limits.
