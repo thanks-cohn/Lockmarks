@@ -1,10 +1,27 @@
-# LockMarks! Phase 1.3 — Floating website preview button positioning
+# LockMarks! Phase 1.3 — Search, graph readability, privacy and launcher feasibility
 
 ## Starting point and scope
 
 Work **only** on `phase-1.3-floating-preview-position`, cloned from the final Phase 1.2 checkpoint `4a346ba69535a0ab7b35051b4dc0d80b128565ea`. Read `AGENTS.md`, `STATUS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, and relevant website/page pop-out implementation before editing. Phase 1.2 is delivered and is a regression baseline, not unfinished Phase 1.3 scope. Preserve the source branch, all archives and private data compatibility. No merges, publishing, deployment, live billing, cloud integration or Phase 2.
 
-**Task:** Let the user drag the existing floating website preview/launcher button to a preferred location, and provide a setting that fixes its default location across websites and future sessions, while keeping existing placement behavior as the default for everyone until changed. This refers to the on-website floating button (content-script/page overlay), **not** the Chrome toolbar action popup, graph-node previews or bookmark drawer.
+## Execution order and verified checkpoints
+
+Read [the audit and decision log](docs/PHASE-1.3-AUDIT.md) before running any commands that can write artifacts. Its decisions and this section govern conflicting older assumptions. Apply the AGENTS.md checkpoint rules at every step. A blocked gate does not stop independent work.
+
+1. Inventory source, manifest, permissions, archive hashes and baseline failures in isolation. Resolve A1 before any in-place build. Record A2 feasibility and proposal separately.
+2. Implement and test the shared parser, matching and authorized projections.
+3. Integrate both searches, pills, help, suggestions and reviewed action scope.
+4. Fix edge labels and foreground rendering. Capture comparable synthetic screenshots.
+5. Qualify lock, downgrade and asynchronous cleanup across views. Run full regressions and performance checks.
+6. Reconcile documentation, known issues and recovery. Verify packaging from clean inputs twice, inspect extracted manifest and contents, compare hashes, publish only to this development branch and verify the remote ZIP bytes. No external release.
+
+Split large steps into smaller verified pushes. For each gate record acceptance criteria, changed files, actual evidence, remaining work and how to resume. Follow the existing test setup and package scripts for check, lint, test and build. Capture commands, versions and exit codes. Do not infer success from a script name.
+
+## Conditional website launcher specification — currently BLOCKED by A2
+
+The following placement and website interaction requirements apply only once an authorized website launcher exists. Preserve them for implementation after clearance. Until then, leave website injection and permissions unchanged, document the blocker and run every independent test. Do not represent the launcher as available.
+
+**Target behavior:** Let the user drag the floating website preview/launcher button to a preferred location, and provide a setting that fixes its default location across websites and future sessions, while keeping existing placement behavior as the default for everyone until changed. This refers to the on-website floating button (content-script/page overlay), **not** the Chrome toolbar action popup, graph-node previews or bookmark drawer.
 
 ## Settings → Website Preview → Button Position
 
@@ -28,7 +45,9 @@ Offer **Reset to default** that restores the original mode and placement, and cl
 - Define reliable fallback if persisted values are invalid, stale, corrupted or beyond viewport bounds. Restore to default safely. Do not place the button directly over its own close or unlock affordances.
 - Preserve the current aesthetic, compact display, accessibility, keyboard focus, contrast, tooltips, responsive positioning and all existing Phase 1.2 functionality.
 
-## Validation and acceptance
+## Validation and acceptance for the whole phase
+
+Mark launcher-only tests BLOCKED while A2 applies. All independent requirements below remain mandatory.
 
 - Inspect the actual implementation and document architectural choices, touched files and settings schema/defaults. Do not claim the floating control exists or behaves in a particular way without inspecting the source.
 - Test default unchanged; all nine fixed anchors; desktop narrow/wide windows; scroll/resize/browser zoom; different viewport aspect ratios; mouse, touch/pointer and keyboard; drag-threshold click suppression; panel edge flipping; persistence across two tabs, distinct domains and browser restarts; settings synchronization; reset; corrupt/legacy stored preferences.
@@ -39,7 +58,7 @@ Offer **Reset to default** that restores the original mode and placement, and cl
 
 ## Completion gate
 
-Phase 1.3 is complete only when each of the three modes works, original defaults remain compatible, the fixed and dragged global positions survive restart, expanded pop-outs stay visible, privacy/permissions stay unchanged, regression evidence is recorded and the source + ZIP are pushed and verified. If any gate is blocked, state it explicitly and ship an accurately labeled development checkpoint, not a falsely qualified release.
+Full qualification requires the search, label, privacy and evidence gates below as well as launcher clearance. Phase 1.3 is complete only when each of the three modes works, original defaults remain compatible, the fixed and dragged global positions survive restart, expanded pop-outs stay visible, privacy/permissions stay unchanged, regression evidence is recorded and the source + ZIP are pushed and verified. If any gate is blocked, state it explicitly and ship an accurately labeled development checkpoint, not a falsely qualified release.
 
 ## Additional Phase 1.3 scope — unified advanced bookmark search
 
@@ -52,7 +71,7 @@ Implement in both graph search and alphabetical bookmark drawer search, preservi
 - Search locally only; no network, additional permissions or new dependencies unless justified. Suggestions, results, counts, filter chips and query-derived private metadata must never reveal locked or tier-ineligible private records. On relock/full-page lock/downgrade invalidate pending search work, clear private-derived suggestions/chips/results and any sensitive query state as necessary. Do not persist search history or private query text. Render untrusted text safely.
 - Preserve graph camera, grouping, selection semantics, collapsed hubs and independent drawer filtering. Graph-filtered group actions continue to target only eligible matching members; drawer filtering never changes graph action scope. Recompute on authorized data changes without needless graph rebuilds.
 - Add parser and matcher unit tests and packaged UI tests for all pills/operators, combined and quoted queries, extra terms, nested folders, duplicate names, full paths, renames/moves, empty/malformed queries, URLs with colons, unknown prefixes, keyboard/autocomplete, independent searches, lock during pending work, tier changes and 500/1,000-record responsiveness. Verify no private suggestions/counts while locked. Capture synthetic screenshots and document actual behavior, known limits and installed Chrome manual tests.
-- This is additive to floating website preview positioning; both features are required for Phase 1.3 completion. Preserve Phase 1.2 behavior, archives and all checkpoint/qualification rules. Deliver one updated LockMarks-dev-1.3.zip only after relevant regression checks, with honest blockers.
+- This is additive to floating website preview positioning; both features are required for Phase 1.3 completion. Preserve Phase 1.2 behavior, archives and all checkpoint/qualification rules. After running applicable regressions, deliver one development ZIP if package integrity, data protection and archive preservation checks pass. Label it PARTIAL when a gate remains blocked or failed. If unsafe, push source and diagnostics only.
 
 ## Advanced search expansion — approved date, layer, metadata and exclusion operators
 
