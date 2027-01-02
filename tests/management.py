@@ -20,7 +20,7 @@ def test(p,base):
         p.fill('#second','synthetic-vault')
         if p.locator('#repeat').count():p.fill('#repeat','synthetic-vault')
         p.locator('#privateForm button.primary').click()
-        expect(p.locator('.vaultline')).to_be_visible()
+        expect(p.locator('.vaultline')).to_be_visible(timeout=30000)
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')

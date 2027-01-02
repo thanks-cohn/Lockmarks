@@ -385,3 +385,7 @@ Additional checks on this package
 See [qualification](../QUALIFICATION.md) for clean export commands, checksums, 55 Node results and the simulated embedded-icon smoke scope.
 
 E19 added checks for ZIP CRC, PNG header, popup and worker entry points, and the presence of developer controls only in the developer build. Both package checks passed.
+
+## E20 · Packaged browser diagnostics
+
+Chromium 156.0.8078.79. Run graph_ui.py with motion, views, advanced and dense as separate invocations. All four passed. The concurrent 500-record perf diagnostic recorded 200, 533.3 and 316.6 ms maximum frames. It cannot establish the cause or satisfy the controlled comparator requirement. The developer core run and privacy canary run first timed out while authenticating. The Store core run reached popup authentication and timed out before backup became available. Rerun with scoped authentication selectors and explicit waits.

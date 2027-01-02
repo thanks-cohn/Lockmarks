@@ -55,3 +55,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E18** · Rebuilt both E17 ZIPs twice from independent clean exports. Recovered Node and simulated offline smoke results. Added qualification matrix and Store listing draft. Installed qualification remains blocked.
 
 **E19** · Added ZIP integrity, entry point, icon signature and developer UI isolation checks. Retained the byte-identical E17 candidates on this branch.
+
+**E20** · Packaged graph motion, views, advanced and dense simulations passed. Parallel diagnostic exceeded the frame threshold. Added explicit vault form and release tier assertions to the core harness.

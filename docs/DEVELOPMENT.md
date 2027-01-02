@@ -339,3 +339,7 @@ Verified E17 at remote SHA 5bc7a151bef1e7c1bd02861f1653b960fe03321a. Preserved b
 ## E19 · Retain qualification candidates
 
 E18 verified baseline fa03928db92d27a713744bc2a354052938d7bdb7. Added the two matching candidate archives and verified the checksums and developer UI isolation.
+
+## E20 · Packaged browser diagnostics
+
+E19 remote baseline 185fe0642299048eae264f15b0c2988c03271a. Kept the developer simulation checks confined to the developer bundle. Both builds still exercise ordinary and private scenarios. Scope the vault form submission explicitly and record authentication timeouts separately from privacy failures.
