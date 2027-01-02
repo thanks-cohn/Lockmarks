@@ -8,6 +8,7 @@ import {
   imageID,
   rule,
   consent,
+  automatic,
   clearLayer,
   storeImage,
   cached,
@@ -219,4 +220,40 @@ test("pending image-host review survives renewed consent without crossing vault 
   await assert.rejects(saveReview(protection, revision, new Map(), guard));
   await stopBatch(1, true, guard);
   assert.equal((await loadReview(protection)).size, 0);
+});
+test("automatic off preserves pictures and invalidates writes, clear requires new consent", async () => {
+  await clearLayer(0, true);
+  await automatic(0, true, guard);
+  const revision = (await rule()).revision;
+  assert(
+    await storeImage(
+      "auto",
+      undefined,
+      new Blob(["real"]),
+      revision,
+      guard,
+      "full",
+    ),
+  );
+  await automatic(0, false, guard);
+  assert.equal((await rule()).broad, false);
+  assert.equal(
+    await storeImage(
+      "auto",
+      undefined,
+      new Blob(["late"]),
+      revision,
+      guard,
+      "full",
+    ),
+    false,
+  );
+  assert.equal(
+    await (await cached("auto", undefined, guard)).blob.text(),
+    "real",
+  );
+  await automatic(0, true, guard);
+  await clearLayer(0, false);
+  assert.equal((await rule()).broad, false);
+  assert.equal(await cached("auto", undefined, guard), undefined);
 });

@@ -64,8 +64,25 @@ def test(p,base):
         p.click('#getImages');expect(p.locator('#batch'+layer)).to_have_value('recent')
         if 'receipt' in sys.argv:
             p.click('#refresh'+layer);p.click('#decline');assert not p.evaluate('hits.length');return
-    if 'auto' in sys.argv:
+    if 'auto' in sys.argv and not focused:
+        p.check('#auto'+layer)
+        status=p.locator('#progress'+layer)
+        expect(status).to_contain_text('saved',timeout=600000)
+        print(status.inner_text(),flush=True)
+        coverage=p.locator('#coverage'+layer)
+        expect(coverage).to_contain_text('370 full · 70 icons')
+        print(coverage.inner_text(),flush=True)
+        assert p.evaluate("prompts===1 && hits.some(x=>x.includes('cdn.')) && !hits.some(x=>x.includes('localhost'))")
+        p.uncheck('#auto'+layer)
+        expect(status).to_contain_text('retained')
+    elif 'auto' in sys.argv:
         toggle='#auto'+layer
+        p.evaluate('window.hold=true')
+        p.check(toggle)
+        p.evaluate('async()=>{for(let i=0;i<100&&!hits.length;i++)await new Promise(r=>setTimeout(r,50))}');assert p.evaluate('hits.length')
+        p.uncheck(toggle)
+        assert p.evaluate('aborts>0')
+        p.evaluate('window.hold=false')
         p.check(toggle)
         status=p.locator('#progress'+layer)
         expect(status).to_contain_text('saved',timeout=120000)
@@ -73,6 +90,7 @@ def test(p,base):
         assert p.evaluate("hits.some(x=>x.includes('cdn.')) && !hits.some(x=>x.includes('localhost'))")
         coverage=p.locator('#coverage'+layer)
         expect(coverage).to_contain_text('Website pictures 3')
+        expect(p.locator('#reasons'+layer)).to_contain_text('No metadata')
         p.uncheck(toggle)
         expect(status).to_contain_text('retained')
         expect(coverage).to_contain_text('Website pictures 3')
@@ -83,53 +101,54 @@ def test(p,base):
         expect(p.locator(toggle)).not_to_be_checked()
         expect(coverage).to_contain_text('Website pictures 3')
         return
-    p.click('#cache'+layer)
-    print(p.inner_text('#imageConsent h3'),flush=True)
-    p.click('#approve')
-    expect(p.locator('#progress'+layer)).to_contain_text('saved',timeout=420000)
-    print(p.inner_text('#progress'+layer),p.evaluate('''()=>[hits.filter(x=>!x.endsWith('.png')).length,hits.filter(x=>x.endsWith('.png')).length,JSON.parse(localStorage.grants).length,writes,deletes]'''),flush=True)
-    assert not p.evaluate("hits.some(x=>x.startsWith('http:'))")
-    if not historical:
-        assert not p.evaluate("hits.some(x=>x.includes('cdn.'))")
-        if 'reload-review' in sys.argv or focused:
-            login()
-            if p.locator('#drawer').is_visible(): p.click('#closeDrawer')
-            p.click('#settings')
-            assert not p.evaluate('hits.length'), 'Reload contacted a publisher without a new action'
-            assert p.evaluate("JSON.parse(localStorage.grants).includes('https://atlas.example.org/*')")
-        expect(p.locator('#hosts'+layer)).to_be_visible()
-        p.click('#hosts'+layer);p.click('#selectSites');p.click('#approve')
-        expect(p.locator('#progress'+layer)).to_contain_text('1 saved' if focused else '100 saved',timeout=300000)
-        expected='3 full · 0 icons · 1 unavailable · 0 pending · 1 excluded' if focused else '370 full · 70 icons · 30 unavailable · 0 pending · 30 excluded'
-        expect(p.locator('#coverage'+layer)).to_contain_text(expected,timeout=20000)
-        if focused:
-            p.evaluate('hits=[]')
-            p.select_option('#batch'+layer,'generated')
-            p.click('#refresh'+layer)
-            expect(p.locator('#imageConsent h3')).to_contain_text('1 eligible · 1 excluded')
-            p.click('#approve')
-            expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 1 failed')
-            assert p.evaluate("hits.length===1 && hits[0].endsWith('/440')")
-            p.select_option('#previewSource','artwork')
-            p.click('#closeDrawer')
-            p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
-            expect(p.locator('#preview .constellation')).to_be_visible()
-            expect(p.locator('#preview img')).to_have_count(0)
-            p.keyboard.press('Escape')
-            p.click('#settings');p.select_option('#previewSource','website');p.click('#closeDrawer')
-            p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
-            expect(p.locator('#preview img')).to_be_visible()
-            assert p.eval_on_selector('#preview img','i=>i.naturalWidth')==320
-            p.keyboard.press('Escape')
-            p.click('#settings')
-            p.evaluate('window.failRefresh=true')
-            p.select_option('#batch'+layer,'all')
-            p.click('#refresh'+layer);p.click('#approve')
-            expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 4 failed')
-            expect(p.locator('#coverage'+layer)).to_contain_text('3 full')
-            print('PASS durable host review, editorial discovery, targeted retry, preference and failed refresh preservation')
-            return
-        print('review',p.inner_text('#progress'+layer),flush=True)
+    else:
+        p.click('#cache'+layer)
+        print(p.inner_text('#imageConsent h3'),flush=True)
+        p.click('#approve')
+        expect(p.locator('#progress'+layer)).to_contain_text('saved',timeout=420000)
+        print(p.inner_text('#progress'+layer),p.evaluate('''()=>[hits.filter(x=>!x.endsWith('.png')).length,hits.filter(x=>x.endsWith('.png')).length,JSON.parse(localStorage.grants).length,writes,deletes]'''),flush=True)
+        assert not p.evaluate("hits.some(x=>x.startsWith('http:'))")
+        if not historical:
+            assert not p.evaluate("hits.some(x=>x.includes('cdn.'))")
+            if 'reload-review' in sys.argv or focused:
+                login()
+                if p.locator('#drawer').is_visible(): p.click('#closeDrawer')
+                p.click('#settings')
+                assert not p.evaluate('hits.length'), 'Reload contacted a publisher without a new action'
+                assert p.evaluate("JSON.parse(localStorage.grants).includes('https://atlas.example.org/*')")
+            expect(p.locator('#hosts'+layer)).to_be_visible()
+            p.click('#hosts'+layer);p.click('#selectSites');p.click('#approve')
+            expect(p.locator('#progress'+layer)).to_contain_text('1 saved' if focused else '100 saved',timeout=300000)
+            expected='3 full · 0 icons · 1 unavailable · 0 pending · 1 excluded' if focused else '370 full · 70 icons · 30 unavailable · 0 pending · 30 excluded'
+            expect(p.locator('#coverage'+layer)).to_contain_text(expected,timeout=20000)
+            if focused:
+                p.evaluate('hits=[]')
+                p.select_option('#batch'+layer,'generated')
+                p.click('#refresh'+layer)
+                expect(p.locator('#imageConsent h3')).to_contain_text('1 eligible · 1 excluded')
+                p.click('#approve')
+                expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 1 failed')
+                assert p.evaluate("hits.length===1 && hits[0].endsWith('/440')")
+                p.select_option('#previewSource','artwork')
+                p.click('#closeDrawer')
+                p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
+                expect(p.locator('#preview .constellation')).to_be_visible()
+                expect(p.locator('#preview img')).to_have_count(0)
+                p.keyboard.press('Escape')
+                p.click('#settings');p.select_option('#previewSource','website');p.click('#closeDrawer')
+                p.locator('.leaf[aria-label*="Record 441"]').press('Enter')
+                expect(p.locator('#preview img')).to_be_visible()
+                assert p.eval_on_selector('#preview img','i=>i.naturalWidth')==320
+                p.keyboard.press('Escape')
+                p.click('#settings')
+                p.evaluate('window.failRefresh=true')
+                p.select_option('#batch'+layer,'all')
+                p.click('#refresh'+layer);p.click('#approve')
+                expect(p.locator('#progress'+layer)).to_contain_text('0 saved · 4 failed')
+                expect(p.locator('#coverage'+layer)).to_contain_text('3 full')
+                print('PASS durable host review, editorial discovery, targeted retry, preference and failed refresh preservation')
+                return
+            print('review',p.inner_text('#progress'+layer),flush=True)
     for offline in [False,True]:
         if offline:
             login()
@@ -196,8 +215,9 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
       const g=c.getContext('2d');g.fillStyle='rgb('+i%25*10+','+Math.floor(i/25)*12+',100)';g.fillRect(0,0,n,n)
       return c
     }
-    window.fetch=async url=>{
+    window.fetch=async (url,{signal}={})=>{
       hits.push(url)
+      if(hold) return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{aborts++; reject(signal.reason)},{once:true}))
       if(window.failRefresh)return new Response('',{status:410})
       const i=parseInt(new URL(url).pathname.slice(1))
       if(url.endsWith('bad.png'))return new Response('',{status:404})

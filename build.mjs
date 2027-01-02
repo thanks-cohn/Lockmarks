@@ -80,7 +80,7 @@ writeFileSync(outdir + "/THIRD-PARTY.txt", licenses.join("\n"));
     utimesSync(path, 946684800, 946684800);
   }
   writeFileSync(
-    dev ? "LockMarks-E28-owner.zip" : "LockMarks-E28-store.zip",
+    dev ? "LockMarks-E29-owner.zip" : "LockMarks-E29-store.zip",
     execFileSync("zip", ["-Xq", "-", ...files], {
       cwd: outdir,
       env: { ...process.env, TZ: "UTC" },

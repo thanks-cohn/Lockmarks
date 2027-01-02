@@ -1,19 +1,22 @@
 import { Tokenizer, TokenizerMode } from "parse5";
 export type Candidate = { raw: string; icon: boolean; body?: true };
 export function collector(lookBeyondHead = false) {
+  const social: Candidate[] = [];
   const pictures: Candidate[] = [],
     icons: Candidate[] = [];
   const bodyPictures: Candidate[] = [];
+  const scores = new Map<string, number>();
+  let picture = false;
   let head = false,
     article = false,
     main = false,
     json: string | undefined;
-  function add(value: unknown, icon = false) {
-    const list = icon ? icons : pictures;
+  function add(value: unknown, icon = false, preferred = false) {
+    const list = icon ? icons : preferred ? social : pictures;
     if (
       typeof value === "string" &&
       value.trim() &&
-      value.length <= 2048 &&
+      value.length <= 4096 &&
       list.length < (icon ? 2 : 6) &&
       !list.some((x) => x.raw === value)
     )
@@ -34,6 +37,15 @@ export function collector(lookBeyondHead = false) {
           add(source.contentUrl ?? source.url);
         } else add(image);
       }
+      for (const value of [
+        item.primaryImageOfPage,
+        item.thumbnailUrl,
+        item.thumbnail,
+      ]) {
+        if (typeof value === "string") add(value);
+        else if (value && typeof value === "object") queue.push(value);
+      }
+      if (item["@type"] === "ImageObject") add(item.contentUrl ?? item.url);
       if (Array.isArray(item["@graph"]))
         queue.push(...item["@graph"].slice(0, 8));
       if (item.mainEntity) queue.push(item.mainEntity);
@@ -41,16 +53,25 @@ export function collector(lookBeyondHead = false) {
   }
   function responsive(value: string) {
     if (!value || value.length > 8192 || /data:/i.test(value)) return;
-    return value
-      .split(",")
-      .slice(0, 12)
-      .map((entry) => entry.trim().match(/^(\S+)\s+(\d{2,4})w$/))
-      .filter(
-        (entry) => entry && Number(entry[2]) >= 320 && Number(entry[2]) <= 1600,
-      )
-      .sort(
-        (a, b) => Math.abs(Number(a![2]) - 640) - Math.abs(Number(b![2]) - 640),
-      )[0]?.[1];
+    return (
+      value
+        .split(",")
+        .slice(0, 12)
+        .map((entry) => entry.trim().match(/^(\S+)\s+(\d{2,4})w$/))
+        .filter(
+          (entry) =>
+            entry && Number(entry[2]) >= 320 && Number(entry[2]) <= 1600,
+        )
+        .sort(
+          (a, b) =>
+            Math.abs(Number(a![2]) - 640) - Math.abs(Number(b![2]) - 640),
+        )[0]?.[1] ??
+      value
+        .split(",")
+        .slice(0, 12)
+        .map((x) => x.trim().match(/^(\S+)\s+[12]x$/)?.[1])
+        .find(Boolean)
+    );
   }
   function chars({ chars }: { chars: string }) {
     if (json !== undefined)
@@ -69,6 +90,7 @@ export function collector(lookBeyondHead = false) {
         const attr = (n: string) =>
           attrs.find((a) => a.name === n)?.value || "";
         if (t === "body") head = true;
+        if (t === "picture") picture = true;
         if (t === "article") article = true;
         if (t === "main") main = true;
         if (t === "script") {
@@ -84,7 +106,11 @@ export function collector(lookBeyondHead = false) {
           ) ||
             attr("itemprop").toLowerCase() === "image")
         )
-          add(attr("content"));
+          add(
+            attr("content"),
+            false,
+            /^(og:|twitter:)/i.test(attr("property") || attr("name")),
+          );
         if (t === "link") {
           const rel = attr("rel").toLowerCase().split(/\s+/);
           if (
@@ -95,24 +121,42 @@ export function collector(lookBeyondHead = false) {
           if (rel.includes("icon") || rel.includes("apple-touch-icon"))
             add(attr("href"), true);
         }
-        if (t === "img" && bodyPictures.length < 4) {
+        if (t === "img" || t === "video" || (picture && t === "source")) {
           const classes = attr("class") + " " + attr("id");
           const variant = responsive(attr("data-srcset") || attr("srcset"));
-          const sources = [variant, attr("data-src") || attr("src")];
+          const sources =
+            t === "video"
+              ? [attr("poster")]
+              : t === "source"
+                ? [variant]
+                : [
+                    variant,
+                    attr("data-src"),
+                    attr("data-original"),
+                    attr("data-lazy-src"),
+                    attr("data-actualsrc"),
+                    attr("src"),
+                  ];
           const width = Number(attr("width")),
             height = Number(attr("height"));
-          const editorial = /\b(hero|featured|lead|article-image)\b/i.test(
-            classes,
-          );
+          const editorial =
+            /\b(hero|featured|lead|article-image|product|cover|poster|gallery|wp-post-image)\b/i.test(
+              classes,
+            );
           const size = variant || (width >= 320 && height >= 180);
           if (
-            (article || main) &&
-            (editorial || size) &&
+            (article ||
+              main ||
+              editorial ||
+              picture ||
+              size ||
+              t === "video" ||
+              attr("itemprop") === "image") &&
             (!width || width >= 240) &&
             (!height || height >= 120)
           )
             for (const raw of sources) {
-              if (!raw || raw.length > 2048 || bodyPictures.length >= 4)
+              if (!raw || raw.length > 4096 || /^(data:|blob:|#)/i.test(raw))
                 continue;
               if (
                 /\b(ad|ads|advert|advertisement|sponsor|sponsored|tracking|pixel|beacon|avatar|logo|icon|banner)\b/i.test(
@@ -122,11 +166,31 @@ export function collector(lookBeyondHead = false) {
                 bodyPictures.some((item) => item.raw === raw)
               )
                 continue;
+              const score =
+                (editorial ? 8 : 0) +
+                (article ? 4 : 0) +
+                (main ? 2 : 0) +
+                (size ? 3 : 0) +
+                (picture ? 3 : 0) +
+                (t === "video" ? 5 : 0) +
+                (variant === raw ? 1 : 0);
+              if (
+                bodyPictures.length >= 6 &&
+                score <= scores.get(bodyPictures[5].raw)!
+              )
+                continue;
+              scores.set(raw, score);
               bodyPictures.push({ raw, icon: false, body: true });
+              bodyPictures.sort(
+                (a, b) => scores.get(b.raw)! - scores.get(a.raw)!,
+              );
+              if (bodyPictures.length > 6)
+                scores.delete(bodyPictures.pop()!.raw);
             }
         }
       },
       onEndTag({ tagName: t }) {
+        if (t === "picture") picture = false;
         if (t === "article") article = false;
         if (t === "main") main = false;
         if (t === "head") head = true;
@@ -144,10 +208,10 @@ export function collector(lookBeyondHead = false) {
   return (text: string) => {
     tokens.write(text, false);
     return {
-      candidates: [...pictures, ...bodyPictures, ...icons],
+      candidates: [...social, ...pictures, ...bodyPictures, ...icons],
       stop:
-        (!lookBeyondHead && head && pictures.length > 0) ||
-        bodyPictures.length >= 4,
+        (!lookBeyondHead && head && social.length + pictures.length > 0) ||
+        (bodyPictures.length >= 6 && scores.get(bodyPictures[5].raw)! >= 6),
     };
   };
 }

@@ -435,3 +435,8 @@ dda4a8e0cbb88fd1ea0e08d5c3175b0251a42f8c7f487e2136ce964fb4162893  LockMarks-E27-
 
 ## E28 · D6
 Chromium 156 simulation. Motion and views passed (32 combinations) during development. Intermediate 750 ms marker updates still missed budget at 500, Off 2.23%, Subtle 10.78% of one renderer core over 60 s each during concurrent checks. The final 3 s staged source passed python tests/graph_ui.py dense-motion including visible drift, drawer freeze, reduced motion and lock. Intermediate diagnostic ZIPs are not delivery candidates.
+
+## E29 · Preview recovery
+Node 24, Chromium 156, npm test 63 passed, tsc and lint clean. python tests/coverage.py focused-review auto and private variant passed. The original harness used a CSP-blocked eval predicate. Replaced it with direct Playwright evaluation without changing CSP. Both simulations aborted a held download on opt-out, reused one grant, recovered three of five pictures including a CDN, reported one metadata miss, excluded localhost, then retained cached pictures through disable and revoke. No owner data was available. Both package checks passed.
+f476315938c564a96563229de627ce98722a8995f1f600b8a3bdda4e5eb55b00  LockMarks-E29-owner.zip
+8501965d2f91c86c005daf86f5d77fa54b260fb3382c91cca8470dc8f703d59b  LockMarks-E29-store.zip

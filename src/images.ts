@@ -56,6 +56,7 @@ class Queue {
   fresh = new Set<string>();
   running = new Set<string>();
   failed = new Set<string>();
+  reasons = new Map<string, string>();
   l: cache.LayerIndex;
   constructor(l: cache.LayerIndex) {
     this.l = l;
@@ -75,6 +76,7 @@ class Queue {
     this.pending.clear();
     this.recent.clear();
     this.failed.clear();
+    this.reasons.clear();
     this.session = undefined;
     this.rows = [];
     this.signature = this.status = "";
@@ -123,8 +125,24 @@ class Queue {
     ]);
     guard();
     const eligible = new Set<string>();
+    const details: string[] = [];
+    let unsafe = 0;
     for (const [i, row] of this.rows.entries()) {
       const origin = pattern(row.url);
+      if (!origin) unsafe++;
+      if (stored.get(ids[i]) !== "full") {
+        const reason = !origin
+          ? "Unsupported or sensitive destination"
+          : (this.reasons.get(ids[i]) ??
+            (stored.has(ids[i])
+              ? "Icon only"
+              : this.running.has(ids[i])
+                ? "In progress"
+                : scope.broad
+                  ? "No result this session"
+                  : "Automatic access off"));
+        details.push(i + 1 + ". " + row.title.slice(0, 100) + " — " + reason);
+      }
       if (
         origin &&
         (scope.broad || stored.has(ids[i]) || scope.origins.includes(origin))
@@ -132,6 +150,7 @@ class Queue {
         eligible.add(ids[i]);
       else if (stored.get(ids[i]) !== "embedded") stored.delete(ids[i]);
     }
+    say("reasons" + this.l, details.join("\n"));
     const pending = new Set([
       ...this.running,
       ...interrupted,
@@ -140,7 +159,11 @@ class Queue {
     const c = coverage(ids, stored, eligible, pending, this.fresh);
     say(
       "coverage" + this.l,
-      "Authorized collection · " +
+      "Collection " +
+        ids.length +
+        " · " +
+        unsafe +
+        " policy exclusions · " +
         c.full +
         " full · " +
         c.icon +
@@ -162,7 +185,7 @@ class Queue {
         " · Webpage thumbnails 0 · Favicons " +
         c.icon +
         " · Generated artwork fallback " +
-        (new Set(ids).size - c.full) +
+        (ids.length - c.full - c.icon) +
         ".",
     );
   }
@@ -305,7 +328,7 @@ class Queue {
               mode !== "all" && mode !== "hosts" && mode !== "generated"
                 ? await cache.cached(ids[i], k, guard, false)
                 : undefined;
-            if (saved) {
+            if (saved && (saved.kind === "full" || mode === "missing")) {
               cached++;
               skip++;
               finished++;
@@ -314,6 +337,7 @@ class Queue {
           if (!waiting.length) continue;
           for (const i of waiting) {
             this.failed.delete(ids[i]);
+            this.reasons.delete(ids[i]);
             for (const [site, records] of this.pending) {
               records.delete(ids[i]);
               if (!records.size) this.pending.delete(site);
@@ -376,6 +400,7 @@ class Queue {
                 if ((error as Error).name === "QuotaExceededError")
                   paused = "Storage full. Paused.";
                 this.failed.add(id);
+                this.reasons.set(id, "Storage or access");
                 failed++;
                 note("storage or access");
               }
@@ -393,6 +418,7 @@ class Queue {
                   : "Decode or access";
             for (const i of waiting) {
               this.failed.add(ids[i]);
+              this.reasons.set(ids[i], reason);
               failed++;
               note(reason);
             }
@@ -578,7 +604,9 @@ async function meter() {
         const pending = await cache.interrupted(k);
         if (!root.isConnected) return;
         $("resume" + q.l)!.hidden = !pending.size;
-        $("auto" + q.l)!.checked = !!s.broad;
+        const toggle = $("auto" + q.l)!;
+        if (!toggle.disabled) toggle.checked = !!s.broad;
+        $("cache" + q.l)!.disabled = !!s.broad;
         $("refresh" + q.l)!.textContent = s.broad
           ? "Download previews"
           : "Review sites";
@@ -814,7 +842,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Manual site permissions for Layer ${l + 1}</label>
  <label><input type="checkbox" id="auto${l}"> Automatically recover website pictures for this layer</label><small>Grants browser access to all HTTP and HTTPS sites. Visits eligible bookmarks and image hosts while this layer is open. Sites see your IP and requested URLs. HTTP is unencrypted. Turning off keeps cached pictures.</small><button id="revoke${l}">Revoke website access for both layers</button>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="generated">Retry generated cards</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="generated">Retry generated cards</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="pause${l}">Pause</button><button hidden id="resume${l}">Resume missing images</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div><small id="coverage${l}"></small><details><summary>Bookmarks without a genuine picture</summary><small>Current session only. Retry network errors later. For scan limits increase HTML size. HTTP errors come from the site. Hidden redirects require a direct bookmark URL.</small><div style="white-space:pre-wrap;overflow-wrap:anywhere" id="reasons${l}"></div></details>`,
    )
    .join("")}</section>`,
   );
@@ -859,7 +887,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
             "Clear Layer " +
               (l + 1) +
               " stored images" +
-              (disable ? " and turn off retrieval" : "") +
+              " and stop automatic retrieval" +
               "? Bookmarks stay unchanged. Browser history and external copies may remain.",
           )
         )
@@ -868,6 +896,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
         notify(l);
         try {
           const unused = await cache.clearLayer(l, disable, q.guard());
+          q.reasons.clear();
           if (disable) {
             q.activeOrigins = [];
             q.fresh.clear();
@@ -903,7 +932,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
             q.report("Browser permission declined.");
             return;
           }
-          await cache.automatic(l, enabled, guard);
+          await cache.automatic(l, enabled, enabled ? guard : () => {});
           guard();
           q.report(
             enabled

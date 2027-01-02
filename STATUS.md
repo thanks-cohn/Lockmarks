@@ -87,3 +87,6 @@ npm test passed 59. python tests/coverage.py focused-review auto and the private
 
 ## E28 · D6 dense motion, partial
 E27 verified at 470d18820bacf64a9bc12eef456e68a682a26bcf. src/graph.ts and src/style.css keep the dense map static from 200 leaves. Up to eight decorative markers drift in subpixel steps every three seconds. This deliberately trades smooth movement of whole groups for bounded work. The viewport, anchors and picking stay in the existing camera model. Off remains default. Run python tests/graph_ui.py dense-motion and idle-cpu. Full idle and active qualification pending.
+
+## E29 · P2–P6, partial
+Verified E28 90898c13c48dc68f112399edbcd0f956c390030e. Broadened image discovery and bounded raster support, added conservative tracking-field cleanup on HTTP 400 and session-only failure details. See README for operation. No measured owner improvement yet. Repeat python tests/coverage.py focused-review auto with and without private. Verify installed browser prompts, genuine picture count and offline retention in a permitted profile.

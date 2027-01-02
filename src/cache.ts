@@ -258,7 +258,14 @@ export const clearLayer = (l: LayerIndex, disable = false, guard = () => {}) =>
     const r = s.rules[l];
     s.rules[l] = disable
       ? { grants: [], revision: crypto.randomUUID() }
-      : { ...r, revision: crypto.randomUUID() };
+      : {
+          ...r,
+          broad: r.broad === undefined ? undefined : false,
+          auto: false,
+          batch: undefined,
+          review: undefined,
+          revision: crypto.randomUUID(),
+        };
     return disable
       ? r.grants.filter((g) => !s.rules.some((rule) => rule.grants.includes(g)))
       : [];

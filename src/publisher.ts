@@ -78,6 +78,43 @@ export function dimensions(mime: string, bytes: Uint8Array) {
       h = 1 + (v.getUint32(26, true) >>> 8);
     }
   }
+  if (
+    mime === "image/gif" &&
+    v.getUint32(0) === 0x47494638 &&
+    [0x3761, 0x3961].includes(v.getUint16(4))
+  ) {
+    w = v.getUint16(6, true);
+    h = v.getUint16(8, true);
+  }
+  if (
+    mime === "image/avif" &&
+    v.getUint32(4) === 0x66747970 &&
+    v.getUint32(8) === 0x61766966
+  ) {
+    // Bound every declared spatial extent, including auxiliary planes.
+    for (let i = 4; i + 16 <= bytes.length; i++) {
+      if (
+        bytes[i] !== 105 ||
+        v.getUint32(i) !== 0x69737065 ||
+        v.getUint32(i - 4) !== 20
+      )
+        continue;
+      const width = v.getUint32(i + 8),
+        height = v.getUint32(i + 12);
+      if (
+        !width ||
+        !height ||
+        width > 8192 ||
+        height > 8192 ||
+        width * height > 12000000
+      )
+        reject();
+      if (width * height > w * h) {
+        w = width;
+        h = height;
+      }
+    }
+  }
   if (!w || !h || w > 8192 || h > 8192 || w * h > 12000000) reject();
   return { w, h };
 }
@@ -85,7 +122,10 @@ export const permitted = async (origin: string) =>
   !!(await globalThis.chrome?.permissions?.contains({ origins: [origin] }));
 function resolve(raw: string, page: string) {
   try {
-    const url = new URL(raw, page).href;
+    const url = new URL(
+      raw.trim().replace(/&amp;(?=[a-z0-9_-]+=)/gi, "&"),
+      page,
+    ).href;
     return pattern(url) ? url : undefined;
   } catch {
     return;
@@ -96,6 +136,11 @@ export function metadataImage(html: string, page: string) {
     const url = resolve(item.raw, page);
     if (url && pattern(url) === pattern(page)) return url;
   }
+}
+function isIcon(url: string) {
+  return /(?:^|[./_-])(?:favicon|apple-touch-icon|android-chrome|site-icon|icon)(?:[./_-]|$)/i.test(
+    new URL(url).pathname,
+  );
 }
 export async function download(
   page: string,
@@ -124,7 +169,7 @@ export async function download(
     depth = 0,
   ): Promise<T> {
     const site = pattern(url);
-    if (!site) throw Error("Unsafe URL");
+    if (!site || depth > 5) throw Error("Unsafe URL");
     if (!automatic && site !== origin && !hosts.includes(site)) {
       needsApproval = true;
       discover(site);
@@ -149,6 +194,21 @@ export async function download(
         const wait = retryDelay(undefined, retries);
         if (wait === undefined) throw Error("Network");
         return { wait };
+      }
+      // One conservative 400 retry. Preserve the raw encoding of all content
+      // parameters, since URLSearchParams would reserialize signed paths.
+      if (response.status === 400 && retries < 2) {
+        const target = new URL(url);
+        const params = target.search.slice(1).split("&");
+        const kept = params.filter(
+          (x) => !/^(utm_\w+|fbclid|gclid|msclkid)=/i.test(x),
+        );
+        if (kept.length !== params.length) {
+          await response.body?.cancel();
+          target.search = kept.join("&");
+          retries++;
+          return { next: target.href };
+        }
       }
       const wait = retryDelay(response, retries);
       if (wait !== undefined) {
@@ -195,7 +255,17 @@ export async function download(
       chunks: Uint8Array[] = [];
     let size = 0;
     try {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(type))
+      if (type === "image/jpg" || type === "image/pjpeg") type = "image/jpeg";
+      if (
+        ![
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/gif",
+          "image/avif",
+          "application/octet-stream",
+        ].includes(type)
+      )
         throw Error("Format");
       while (true) {
         cancel.throwIfAborted();
@@ -215,6 +285,17 @@ export async function download(
       bytes.set(part, offset);
       offset += part.length;
     }
+    if (type === "application/octet-stream") {
+      type = (
+        {
+          255: "image/jpeg",
+          137: "image/png",
+          71: "image/gif",
+          82: "image/webp",
+          0: "image/avif",
+        } as Record<number, string>
+      )[bytes[0]];
+    }
     if (bodyCandidate) {
       const { w, h } = dimensions(type, bytes);
       if (w < 240 || h < 120 || w > 5 * h || h > 4 * w) throw Error("Format");
@@ -222,7 +303,7 @@ export async function download(
     return thumbnail(type, bytes, cancel);
   }
   const result = await get(page, async (response) =>
-    response.type === "text/html"
+    ["text/html", "application/xhtml+xml"].includes(response.type)
       ? {
           format: "html" as const,
           ...(await scan(response.body, cancel)),
@@ -231,7 +312,7 @@ export async function download(
       : { format: "image" as const, blob: await raster(response) },
   );
   if (result.format === "image")
-    return { blob: result.blob, icon: false, contacted };
+    return { blob: result.blob, icon: isIcon(page), contacted };
   let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
   const seen = new Set([page]);
   async function tryCandidates(
@@ -247,7 +328,7 @@ export async function download(
       try {
         return {
           blob: await get(url, (response) => raster(response, body)),
-          icon,
+          icon: icon || isIcon(url),
           contacted,
         };
       } catch (error) {
@@ -256,14 +337,24 @@ export async function download(
       }
     }
   }
+  const verifiedBase = result.documentURL;
+  const icons = result.candidates.filter(
+    (candidate) => candidate.icon || isIconSafe(candidate.raw),
+  );
+  function isIconSafe(raw: string) {
+    const url = resolve(raw, verifiedBase);
+    return url && isIcon(url);
+  }
   const pictures = await tryCandidates(
-    result.candidates.filter((candidate) => !candidate.icon),
+    result.candidates.filter(
+      (candidate) => !candidate.icon && !isIconSafe(candidate.raw),
+    ),
     result.documentURL,
   );
   if (pictures) return pictures;
   // An early head match can fail at download time. Spend only the unread
   // portion of the HTML budget on a second, bounded editorial-image scan.
-  const icons = result.candidates.filter((candidate) => candidate.icon);
+
   if (
     result.stop &&
     result.used < budget() / 2 &&
@@ -283,7 +374,9 @@ export async function download(
         };
       });
       const editorial = await tryCandidates(
-        extra.candidates.filter((candidate) => candidate.body),
+        extra.candidates.filter(
+          (candidate) => !candidate.icon && !isIconSafe(candidate.raw),
+        ),
         extra.documentURL,
       );
       if (editorial) return editorial;

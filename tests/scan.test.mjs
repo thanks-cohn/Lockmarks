@@ -102,6 +102,7 @@ test("missing metadata finds editorial imagery but ignores ads and tiny images",
     <img src="/unlabelled.png"></main>`;
   assert.deepEqual((await probe(page)).candidates, [
     { raw: "/story.png", icon: false, body: true },
+    { raw: "/unlabelled.png", icon: false, body: true },
     { raw: "/favicon.png", icon: true },
   ]);
 });
@@ -119,4 +120,13 @@ test("bounded structured graphs and editorial responsive sources", async () => {
     { raw: "/story.png", icon: false, body: true },
     { raw: "/fallback.png", icon: false, body: true },
   ]);
+});
+test("social first, structured objects, picture density, lazy products and video", async () => {
+  const r = await probe(
+    `<script type="application/ld+json">{"primaryImageOfPage":{"@type":"ImageObject","contentUrl":"product.avif"}}</script><meta property="og:image" content="first.jpg"><main><img src="logo.gif"><picture><source srcset="film.webp 1x, large.webp 2x"></picture><video poster="still.jpg"></video><img class="product" data-original="book.png"></main>`,
+  );
+  assert.deepEqual(
+    r.candidates.map((c) => c.raw),
+    ["first.jpg", "product.avif", "book.png", "film.webp", "still.jpg"],
+  );
 });

@@ -169,3 +169,63 @@ test("relative metadata resolves against the verified redirect destination", asy
   assert(hits.includes("https://atlas.example.org/article/hero.png"));
   assert(!hits.includes("https://atlas.example.org/hero.png"));
 });
+test("automatic mode rechecks cross-origin redirects, preserves query encoding on 400 and drops only tracking fields", async () => {
+  const hits = [],
+    grants = [];
+  globalThis.chrome = {
+    permissions: {
+      contains: async ({ origins }) => {
+        grants.push(...origins);
+        return true;
+      },
+    },
+  };
+  globalThis.fetch = async (target) => {
+    hits.push(target);
+    if (hits.length === 1) return new Response(null, { status: 400 });
+    if (hits.length === 2)
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://news.example.org/a/story" },
+      });
+    if (hits.length === 3)
+      return new Response(
+        '<meta property="og:image" content="//cdn.example.org/real.jpg?x=1&amp;y=2">',
+        { headers: { "content-type": "text/html" } },
+      );
+    return new Response(null, { status: 404 });
+  };
+  await assert.rejects(
+    download(
+      url + "?utm_source=a&q=a%20b",
+      new AbortController().signal,
+      async () => {},
+      [],
+      () => assert.fail(),
+      undefined,
+      true,
+    ),
+    /HTTP 404/,
+  );
+  assert.equal(hits[1], url + "?q=a%20b");
+  assert.equal(hits[3], "https://cdn.example.org/real.jpg?x=1&y=2");
+  assert.equal(grants[3], "https://cdn.example.org/*");
+});
+test("GIF and AVIF dimensions are bounded before raster decode", () => {
+  const gif = new Uint8Array([71, 73, 70, 56, 57, 97, 64, 1, 180, 0]);
+  assert.deepEqual(dimensions("image/gif", gif), { w: 320, h: 180 });
+  const avif = new Uint8Array(40),
+    v = new DataView(avif.buffer);
+  for (const [n, val] of [
+    [4, 0x66747970],
+    [8, 0x61766966],
+    [20, 20],
+    [24, 0x69737065],
+    [32, 320],
+    [36, 180],
+  ])
+    v.setUint32(n, val);
+  assert.deepEqual(dimensions("image/avif", avif), { w: 320, h: 180 });
+  v.setUint32(32, 20000);
+  assert.throws(() => dimensions("image/avif", avif));
+});
