@@ -60,6 +60,30 @@ def run(p,base,browser):
         print(state,sample)
         assert sample==dict(changes=0,frames=0,ticks=0)
         return
+    if 'dense-drag' in sys.argv:
+        for n in (500,1000):
+            load(collection(n))
+            cam=transform()
+            hub=p.locator('#map .hub').first
+            core=hub.locator('.core')
+            def center():
+                box=core.bounding_box()
+                return box['x']+box['width']/2,box['y']+box['height']/2
+            x,y=center()
+            p.mouse.move(x,y)
+            p.mouse.down()
+            p.mouse.move(x+60,y+35,steps=5)
+            a,b=center()
+            assert abs(a-x-60)<4 and abs(b-y-35)<4 and transform()==cam,(a,b,x,y)
+            assert p.evaluate("""()=>[...document.querySelectorAll('.leaf')].every(el=>{
+              const l=el.__data__,m=el.transform.baseVal.consolidate().matrix
+              return Math.hypot(m.e-l.home.x-l.x,m.f-l.home.y-l.y)<0.1
+            })""")
+            p.mouse.up()
+            p.wait_for_timeout(1500)
+            assert not p.locator('[transform*="NaN"]').count()
+            print('PASS dense drag coordinates',n)
+        return
     if 'dense-motion' in sys.argv:
         load(collection(500))
         click('settings')

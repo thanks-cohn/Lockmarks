@@ -2,7 +2,7 @@
 
 **Production hold.** Current owner and Store packages, hashes, installation and rollback guidance are in [whats-missing.md](whats-missing.md) and [README](README.md). Historical E17–E26 results below remain tied to their own archives. All current browser tests used extracted files, simulated Chrome APIs and synthetic records. None establish installed Chrome behavior.
 
-## E30 · Current engineering qualification
+## E31 · Current engineering qualification
 
 | Requirement | Evidence | Disposition |
 |---|---|---|
@@ -12,7 +12,7 @@
 | P1 receipt and import | Both layer receipts tested. Enabling during import now waits for local icon writes. Opt-out still aborts immediately. | Simulated |
 | P2 selection | Prefer cached pictures. OG/Twitter, structured, responsive, editorial, poster and direct rasters. Six scored body candidates. Validated GIF and AVIF headers added. No scripts, proxy or automatic screenshot capture. | Partial. Complex pages and opaque redirects remain |
 | P3 consent and queue | Per-layer opt-in, shared browser grant, four slots, origin locks, revision and session checks, retry and resume. Separate clear and revoke. Focused tests aborted held requests and reused grants. | Installed permission UX, background lifecycle and multi-window races open |
-| P4 counts and reasons | Full denominator. See [test evidence](docs/TESTING.md). Titles and failure reasons stay local in the open session. Artwork count excludes icons. | Real 80% minimum unverified |
+| P4 counts and reasons | E30 both layers 370 genuine of 500 (74%), 70 icons, 60 artwork-only before and after simulated reload. E31 image code unchanged. See [test evidence](docs/TESTING.md). Titles and failure reasons stay local in the open session. Artwork count excludes icons. | Real 80% minimum unverified |
 | P5 scanning | Default 512 KB, optional 513–8,000 KB. Bounded worker and size tests. | Passed synthetic boundaries |
 | P6 card display | Immediate generated card and cached replacement, artwork-only and text-only preferences. | Installed offline restart open |
 | C graph, search, grouping | Node covers eight layouts × four groupings with empty, singleton, skewed, mixed-layer, repeated paths and multitag records. Added 500 dense identities at two aspect ratios. Browser tested all 32 on 36 rows. | Partial. Coordinate checks cannot prove visual fit, input or accessibility across devices |
@@ -22,7 +22,7 @@
 | D4 vault migration | Encrypted backup, wrong key, tamper, replacement, rotation and recovery tests. 100 lock cycles and 1.3 rollback rehearsal in simulation. | Same-identity installed rollback and fresh offline restoration pending |
 | D5 network | Optional HTTP and HTTPS only. Contact requires approval. Redirect target checked before request. Tracking-field HTTP 400 retry preserves content encoding. | Verify actual domains, denial, browser revocation, login walls and 499-row results |
 | D6 idle | Same graph implementation in E29 measured over 60 seconds per state, 500 and 1,000 rows. Largest increase 3.03 percentage points. | Passed this simulation under concurrent load. Low-end target unverified |
-| D6 active | Prior 200 ms outliers remain unresolved. Dense motion uses stepped marker updates. | Hold for controlled per-layout FPS, gesture, memory and latency comparisons |
+| D6 active | E31 dense pointer alignment passed at both sizes. Prior 200 ms outliers remain unresolved. Dense motion uses stepped marker updates. | Hold for controlled per-layout FPS, gesture, memory and latency comparisons |
 | E1 package | Root manifest, permissions, CSP, CRC, icons, worker, licenses and developer UI separation checked. | Passed archive checks |
 | E2 reproduction | Two separate clean staged exports, each installed from lockfile and built both ZIPs. Both hashes matched twice. | Passed |
 | E3 installed Store | Managed Chromium cannot install this package. | Blocked |

@@ -726,7 +726,9 @@ export function graph(
       moved = true;
       h.fx = h.x = e.x;
       h.fy = h.y = e.y;
-      sim?.alpha(0.4).tick(2);
+      // Dense drag stays under the pointer. Defer the global collision pass
+      // until release so unrelated SVG nodes are not invalidated per event.
+      if (!dense()) sim?.alpha(0.4).tick(2);
       render();
     })
     .on("end", release);
@@ -902,7 +904,11 @@ export function graph(
     edges.attr("data-order", (_, i) => i);
     render = (movingLeaves = false) => {
       if (dead) return;
-      groups.attr("transform", (h) => move({ x: dx(h), y: dy(h) }));
+      const dragged = !movingLeaves && dense() ? active : undefined;
+      (dragged ? groups.filter((h) => h === dragged) : groups).attr(
+        "transform",
+        (h) => move({ x: dx(h), y: dy(h) }),
+      );
       if (kind === "Orbital")
         guides
           .selectAll<SVGEllipseElement, unknown>("ellipse")
@@ -910,7 +916,10 @@ export function graph(
             move(shifts.get(hubs[Math.floor(i / 4)]) ?? { x: 0, y: 0 }),
           );
 
-      satellites.attr("transform", (l) =>
+      (dragged
+        ? satellites.filter((l) => l.home === dragged)
+        : satellites
+      ).attr("transform", (l) =>
         move({ x: dx(l.home) + l.x, y: dy(l.home) + l.y }),
       );
       if (movingLeaves)
@@ -927,11 +936,15 @@ export function graph(
               -l.y *
               Math.max(0, 1 - l.home.core / Math.max(1, Math.hypot(l.x, l.y))),
           );
-      edges
+      (dragged
+        ? edges.filter((d) => d.l.home === dragged || d.h === dragged)
+        : edges
+      )
         .attr("x1", (d) => dx(d.l.home) + d.l.x)
         .attr("y1", (d) => dy(d.l.home) + d.l.y)
         .attr("x2", (d) => dx(d.h))
         .attr("y2", (d) => dy(d.h));
+      if (dense() && lights.node()!.childElementCount) paintLights();
       requestLabels();
     };
     hitSizes();

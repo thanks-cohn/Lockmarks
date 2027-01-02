@@ -83,3 +83,6 @@ Verified E28 90898c13c48dc68f112399edbcd0f956c390030e. Broadened image discovery
 
 ## E30 · P1 import race and qualification
 Parent E29 5652003e4f4846774dea3ffc7ed40349beb157b1 verified. The 500-row automatic fixture exposed cancellation of embedded icon processing on opt-in. Wait for the import before rotating authorization. Keep immediate opt-out. Both focused cancellation tests passed, as did 64 Node tests and Store core simulation. The ordinary run counted 370 pictures, 70 icons and 60 artwork fallbacks out of 500. D6 idle checks passed on this machine. See [testing](TESTING.md) for limitations and [current matrix](../QUALIFICATION.md) for outstanding work.
+
+## E31 · D6 pointer work
+Verified E30 7f798cb9fe2ce130c7f8302cbdb940092e5d443a. After 134.4 ms median feedback at 1,000 entries, defer dense collision work to release. Both dense pointer checks and held automatic private lock passed. See [tests](TESTING.md). Keep active performance comparative qualification open.

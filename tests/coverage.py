@@ -80,6 +80,17 @@ def test(p,base):
         p.evaluate('window.hold=true')
         p.check(toggle)
         p.evaluate('async()=>{for(let i=0;i<100&&!hits.length;i++)await new Promise(r=>setTimeout(r,50))}');assert p.evaluate('hits.length')
+        if 'lock-auto' in sys.argv:
+            assert private
+            p.evaluate("document.querySelector('#unlock').click()")
+            expect(p.locator('#unlock')).to_have_text('Unlock Private')
+            count=p.evaluate('hits.length')
+            assert p.evaluate('aborts')==count
+            p.wait_for_timeout(600)
+            assert p.evaluate('hits.length')==count
+            assert 'Record 120' not in p.content()
+            print('PASS private automatic lock, held fetch aborted, no late contact or title')
+            return
         p.uncheck(toggle)
         assert p.evaluate('aborts>0')
         p.evaluate('window.hold=false')

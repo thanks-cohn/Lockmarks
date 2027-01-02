@@ -154,3 +154,6 @@ npm test passed 59. python tests/coverage.py focused-review auto and the private
 
 ## E29 · Discovery and reporting
 The inert worker in src/metadata.ts prioritizes social tags, bounded structured data, then a six-entry scored editorial list. src/publisher.ts resolves against the verified document URL, checks each hop, retries HTTP 400 once when removing tracking fields changes the request, and converts validated raster input to WebP. No background page rendering or external service. Browser decode support and the dimension ceilings still apply. src/images.ts renders session-only title/reason rows through textContent. Existing cache encryption, layer keys and URL-bound IDs are unchanged. Clearing stops automatic retrieval and preserves browser grants.
+
+## E31 · Dense Free Map drag
+src/graph.ts keeps the hub at the pointer and updates its leaves and incident multi-tag edges during drag. Other hubs stay fixed until release, so temporary overlap is possible. release() resumes the collision pass. The reduced-motion branch still settles synchronously. Dense decorative lights follow the moved anchors. No storage or permissions change.

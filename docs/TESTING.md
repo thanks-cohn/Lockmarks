@@ -460,3 +460,16 @@ Node 24.22.3 and managed Chromium 156.0.8078.79, Linux. All browser results belo
 04351de75af64f83154196d2134cf7ca9ddbd6ff1f314343d95e314c1b6b93a2  LockMarks-E30-store.zip
 
 E30 python tests/coverage.py focused-review auto and private variant exited 0. python tests/graph_ui.py inactive STATE exited 0 for Off, hidden, reduced and locked. Each 60-second sample after settling saw zero observed DOM mutations, animation frame requests and dense motion timer ticks. Hidden uses a simulated document visibility event. The E30 ordinary automatic run counted 370 website pictures (74% of all 500), 70 icons and 60 artwork-only fallbacks. The 30 policy exclusions are included in the 60. The 70 missing-metadata attempts include 40 records with imported icons. This fixture provides exactly 370 genuine pictures. It cannot validate 80% real recovery.
+
+## E31 · Recovery, relock and drag
+
+E30 owner archive at 7f798cb9fe2ce130c7f8302cbdb940092e5d443a. python tests/coverage.py auto and python tests/coverage.py auto private both exited 0. Each fixture reported 370 genuine, 70 icons, 60 artwork-only, 30 exclusions, 30 eligible misses, 0 approval skips, 0 screenshots. Before and after simulated offline reload each layer rendered 500 immediate visuals and 440 matching cached images with 0 wrong pixels or dimensions. No post-reload publisher requests. The 130 cards with an artwork element include 70 that also show an icon. All 500 remain in the denominator. No change to image code in E31.
+
+E30 LOCKMARKS_PERF_SIZE=500 LOCKMARKS_PERF_TRIALS=5 python tests/graph_ui.py perf and the 1000 variant measured median pointer feedback of 65.6 and 134.4 ms. The latter exceeds 100 ms. The test harness now uses direct page evaluation to avoid the Playwright string predicate that triggered CSP errors in coverage testing. Browser CSP was unchanged.
+
+E31 npm run check and npm run lint passed. python tests/graph_ui.py dense-drag passed at 500 and 1,000 rows. Verified camera stability, pointer alignment during drag, leaf and parent transforms and finite coordinates on release. python tests/coverage.py focused-review auto private lock-auto passed on E31. All held requests aborted on lock with no subsequent contacts or private test title in the DOM during the observation.
+
+Both E31 archives matched in two independent clean staged builds using npm ci and the package checks.
+
+d777961ed1f2be09975ef9fe4469804b9d696cb13544cd96e62f17d38fc1fc9a  LockMarks-E31-owner.zip
+947a5ad690b84285dcba4b18a4a27a61339d5856f3aa0d573c6f49f065cb879c  LockMarks-E31-store.zip

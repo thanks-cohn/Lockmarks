@@ -1,6 +1,6 @@
 # LockMarks Phase 1.4 handoff
 
-**Production hold.** Compare [E30 owner](LockMarks-E30-owner.zip) and keep [E30 Store](LockMarks-E30-store.zip) separate. [Qualification and limitations](QUALIFICATION.md) · [Evidence](docs/TESTING.md)
+**Production hold.** Compare [E31 owner](LockMarks-E31-owner.zip) and keep [E31 Store](LockMarks-E31-store.zip) separate. [Qualification and limitations](QUALIFICATION.md) · [Evidence](docs/TESTING.md)
 
 ## What passed
 
@@ -36,6 +36,6 @@
 ## Package checksums
 
 ```
-947875db2bc41832a88f5a2ba3c219e1c32d7fce46db0adc90f781389a3521f0  LockMarks-E30-owner.zip
-04351de75af64f83154196d2134cf7ca9ddbd6ff1f314343d95e314c1b6b93a2  LockMarks-E30-store.zip
+d777961ed1f2be09975ef9fe4469804b9d696cb13544cd96e62f17d38fc1fc9a  LockMarks-E31-owner.zip
+947a5ad690b84285dcba4b18a4a27a61339d5856f3aa0d573c6f49f065cb879c  LockMarks-E31-store.zip
 ```
