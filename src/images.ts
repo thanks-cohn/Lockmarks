@@ -47,7 +47,7 @@ class Queue {
   recent = new Map<string, string>();
   status = "";
   signature = "";
-  attempted = new Set<string>();
+  failed = new Set<string>();
   l: cache.LayerIndex;
   constructor(l: cache.LayerIndex) {
     this.l = l;
@@ -64,7 +64,7 @@ class Queue {
     this.hints.clear();
     this.pending.clear();
     this.recent.clear();
-    this.attempted.clear();
+    this.failed.clear();
     this.session = undefined;
     this.rows = [];
     this.signature = this.status = "";
@@ -136,85 +136,148 @@ class Queue {
       if (mode === "hosts")
         for (const h of selected ?? []) this.pending.delete(h);
       else this.pending.clear();
-      if (manual) this.attempted.clear();
+      const groups = new Map<string, number[]>();
+      const failures = new Map<string, number>();
+      const note = (stage: string) =>
+        failures.set(stage, 1 + (failures.get(stage) ?? 0));
       let done = 0,
         failed = 0,
-        skip = 0;
+        skip = 0,
+        finished = 0,
+        paused = "";
+      const allowed = new Set(scope.origins);
+      const chosen = new Set(selected);
+      const previous = new Set(this.failed);
+      this.failed.clear();
       for (const [i, r] of rows.entries()) {
-        guard();
         const origin = pattern(r.url),
           id = ids[i];
         if (
-          (mode === "recent" && this.recent.get(r.id) !== r.url) ||
           !origin ||
-          (mode === "hosts"
-            ? !retry.has(id)
-            : selected && !selected.includes(origin)) ||
-          !scope.origins.includes(origin)
+          !allowed.has(origin) ||
+          (mode === "recent" && this.recent.get(r.id) !== r.url) ||
+          (mode === "retry" && !previous.has(id)) ||
+          (mode === "hosts" ? !retry.has(id) : selected && !chosen.has(origin))
         ) {
           skip++;
           continue;
         }
-        const validate = async () => {
-          await this.check(r, guard);
-          if ((await cache.rule(k)).revision !== scope.revision)
-            throw Error("Changed");
+        if (!groups.has(r.url)) groups.set(r.url, []);
+        groups.get(r.url)!.push(i);
+      }
+      const total = rows.length - skip;
+      const batches = groups.values();
+      const check = async (r: Entry) => {
+        await this.check(r, guard);
+        if ((await cache.rule(k)).revision !== scope.revision)
+          throw Error("Changed");
+        guard();
+      };
+      const work = async () => {
+        for (const indexes of batches) {
           guard();
-        };
-        try {
-          if (mode !== "all" && mode !== "hosts") {
-            await validate();
-            const hit = await cache.cached(id, k, guard, false);
-            if (hit) {
+          if (paused) return;
+          const waiting: number[] = [];
+          for (const i of indexes) {
+            if (
+              mode !== "all" &&
+              mode !== "hosts" &&
+              (await cache.cached(ids[i], k, guard, false))
+            ) {
               skip++;
-              continue;
-            }
+              finished++;
+            } else waiting.push(i);
           }
+          if (!waiting.length) continue;
+          const first = rows[waiting[0]];
+          const hint = this.hints.get(first.id);
           const remaining = await estimate();
           guard();
-          if ((remaining ?? Infinity) < 5000000)
-            return this.report("Storage low. Paused.");
-          guard();
-          this.report("Checking " + (i + 1) + " of " + rows.length);
-          this.attempted.add(id);
-          const hint = this.hints.get(r.id);
-          const { blob, icon, contacted } = await download(
-            r.url,
-            signal,
-            validate,
-            scope.hosts,
-            (h) => {
-              guard();
-              if (!this.pending.has(h)) this.pending.set(h, new Set());
-              this.pending.get(h)!.add(id);
-            },
-            hint?.url === r.url ? hint.uri : undefined,
-          );
-          await validate();
-          if (
-            (await Promise.all([...contacted].map(permitted))).every(Boolean) &&
-            (await cache.storeImage(
-              id,
-              k,
-              blob,
-              scope.revision,
-              guard,
-              icon ? "icon" : "full",
-            ))
-          ) {
-            done++;
-            changed(r, this.l);
-          } else skip++;
-        } catch (e) {
-          guard();
-          if ((e as Error).name === "QuotaExceededError")
-            return this.report("Storage full. Paused.");
-          failed++;
+          if ((remaining ?? Infinity) < 5000000) {
+            paused = "Storage low. Paused.";
+            return;
+          }
+          this.report("Checking " + (finished + 1) + " of " + total);
+          try {
+            const { blob, icon, contacted } = await download(
+              first.url,
+              signal,
+              () => check(first),
+              scope.hosts,
+              (site) => {
+                guard();
+                if (!this.pending.has(site)) this.pending.set(site, new Set());
+                for (const i of waiting) this.pending.get(site)!.add(ids[i]);
+              },
+              hint?.url === first.url ? hint.uri : undefined,
+            );
+            for (const i of waiting) {
+              const r = rows[i],
+                id = ids[i];
+              try {
+                await check(r);
+                if (
+                  !(await Promise.all([...contacted].map(permitted))).every(
+                    Boolean,
+                  )
+                )
+                  throw Error("Permission");
+                if (
+                  await cache.storeImage(
+                    id,
+                    k,
+                    blob,
+                    scope.revision,
+                    guard,
+                    icon ? "icon" : "full",
+                  )
+                ) {
+                  done++;
+                  changed(r, this.l);
+                } else skip++;
+              } catch (error) {
+                guard();
+                if ((error as Error).name === "QuotaExceededError")
+                  paused = "Storage full. Paused.";
+                this.failed.add(id);
+                failed++;
+                note("storage or access");
+              }
+            }
+          } catch (error) {
+            guard();
+            const e = error as Error;
+            const reason =
+              e.name === "TimeoutError"
+                ? "Timeout"
+                : /^(HTTP \d+|Scan limit|Approval needed|Redirect unavailable|Network|No metadata|Format|Size|Permission|Unsafe URL)$/.test(
+                      e.message,
+                    )
+                  ? e.message
+                  : "Decode or access";
+            for (const i of waiting) {
+              this.failed.add(ids[i]);
+              failed++;
+              note(reason);
+            }
+          }
+          finished += waiting.length;
         }
-      }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, groups.size) }, work));
       guard();
       this.report(
-        done + " saved · " + failed + " failed · " + skip + " skipped",
+        paused ||
+          done +
+            " saved · " +
+            failed +
+            " failed · " +
+            skip +
+            " skipped" +
+            Array.from(
+              failures,
+              ([reason, n]) => " · " + reason + " " + n,
+            ).join(""),
       );
       notify();
     });
@@ -535,7 +598,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
  <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button hidden id="hosts${l}"></button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="retry${l}">Retry failed</button><button hidden id="hosts${l}"></button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
    )
    .join("")}</section>`,
   );
@@ -583,7 +646,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
           const unused = await cache.clearLayer(l, disable, q.guard());
           if (disable) {
             q.activeOrigins = [];
-            q.attempted.clear();
+            q.failed.clear();
           }
           notify(l);
           await cache.releaseGrants(unused);
@@ -598,6 +661,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       );
       action("clear" + l, () => clear(true));
       action("refresh" + l, () => configure(q, $("batch" + l)!.value));
+      action("retry" + l, () => q.start(true, "retry"));
       action("hosts" + l, () => configure(q, "hosts"));
       action("stop" + l, async () => {
         q.cancel();

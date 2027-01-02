@@ -261,3 +261,10 @@ Previous verified tip c067806f1f8f5f164b235b3f08328053fc9214e8.
 P2 WIP. Keep additional approvals separate because a CDN grant should never authorize a bookmark visit. Inspect redirects before following and retry only mapped rows. Dual fixture measurements underway.
 
 PASS 10 cache and publisher tests, check, lint, both builds and package checks after correcting candidate array typing. Unauthorized redirects made no secondary requests. P4 end-to-end result pending.
+
+## E08 · Bound concurrent requests and coalesce duplicates
+Previous verified tip 30f680c5fc34b970b40fc35c05f1a5eb7cd1c734.
+
+P3 WIP. Request permits cover body consumption. Group jobs per URL, recheck each destination, cap backoff, expose sanitized failure stages and explicit retry. Durable pause and resume next.
+
+PASS check, lint, builds, package checks, six publisher tests and python tests/management.py jobs. Ten rows with nine unique URLs used 18 requests. Peak four, zero origin collisions. Cross-dashboard peak NOT RUN. E07 coverage running separately.

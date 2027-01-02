@@ -24,6 +24,29 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'jobs' in sys.argv:
+        p.evaluate("""()=>{
+          const data=Array.from({length:10},(_,i)=>({title:'Demo',id:String(i+2),url:'https://host'+(i%6)+'.example.org/'+(i===9?3:i),parentId:'1',dateAdded:1700000000000,index:i}))
+          localStorage.rows=JSON.stringify(data)
+        }""")
+        p.reload();p.fill('#p','synthetic-page');p.locator('button.primary').click()
+        expect(p.locator('.leaf')).to_have_count(10)
+        p.evaluate("""()=>{
+          const orig=fetch, active=new Set()
+          window.maxJobs=0;window.collisions=0;window.allow=true
+          window.fetch=async(u,o)=>{
+            const site=new URL(u).origin
+            if(active.has(site))collisions++
+            active.add(site);maxJobs=Math.max(maxJobs,active.size)
+            await new Promise(r=>setTimeout(r,120))
+            try{return await orig(u,o)}finally{active.delete(site)}
+          }
+        }""")
+        click('settings');click('cache0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('10 saved',timeout=30000)
+        print('peak, collisions, requests',p.evaluate('[maxJobs,collisions,hits.length]'))
+        assert p.evaluate('maxJobs<=4&&maxJobs>=2&&collisions===0&&hits.length===18')
+        return
     if 'scan' in sys.argv:
         click('settings');expect(p.locator('#scanOn')).not_to_be_checked()
         p.press('#scanOn','Space');expect(p.locator('#scanKB')).to_have_value('2000')

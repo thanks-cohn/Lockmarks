@@ -1,3 +1,4 @@
+import { limited, retryDelay, delay } from "./jobs.ts";
 import { scan } from "./scan.ts";
 import { collector } from "./metadata.ts";
 // Host permissions cannot narrow ports. Accept only default-port public-looking DNS names.
@@ -109,50 +110,75 @@ export async function download(
   const cancel = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
   let remaining = 8000000;
   const contacted = new Set<string>();
-  async function get(
+  type Resource = { type: string; body: ReadableStream<Uint8Array> };
+  let retries = 0;
+  async function get<T>(
     url: string,
+    consume: (r: Resource) => Promise<T>,
     depth = 0,
-  ): Promise<{ type: string; body: ReadableStream<Uint8Array> }> {
+  ): Promise<T> {
     const site = pattern(url);
     if (!site) throw Error("Unsafe URL");
     if (site !== origin && !hosts.includes(site)) {
       discover(site);
       throw Error("Approval needed");
     }
-    await validate();
-    if (!(await permitted(site))) throw Error("Permission");
-    contacted.add(site);
-    cancel.throwIfAborted();
-    const response = await fetch(url, {
-      signal: cancel,
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      redirect: "manual",
-      cache: "no-store",
+    const result = await limited(site, cancel, async () => {
+      await validate();
+      if (!(await permitted(site))) throw Error("Permission");
+      contacted.add(site);
+      cancel.throwIfAborted();
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          signal: cancel,
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "manual",
+          cache: "no-store",
+        });
+      } catch {
+        cancel.throwIfAborted();
+        const wait = retryDelay(undefined, retries);
+        if (wait === undefined) throw Error("Network");
+        return { wait };
+      }
+      const wait = retryDelay(response, retries);
+      if (wait !== undefined) {
+        await response.body?.cancel();
+        return { wait };
+      }
+      if (
+        response.type === "opaqueredirect" ||
+        (response.status >= 300 && response.status < 400)
+      ) {
+        await response.body?.cancel();
+        const location = response.headers.get("location");
+        const next = location && resolve(location, url);
+        if (!next || depth >= 2) throw Error("Redirect unavailable");
+        return { next };
+      }
+      const type =
+        response.headers
+          .get("content-type")
+          ?.split(";")[0]
+          .trim()
+          .toLowerCase() || "";
+      if (!response.ok || response.redirected || !response.body) {
+        await response.body?.cancel();
+        throw Error("HTTP " + response.status);
+      }
+      return { value: await consume({ type, body: response.body }) };
     });
-    if (
-      response.type === "opaqueredirect" ||
-      (response.status >= 300 && response.status < 400)
-    ) {
-      await response.body?.cancel();
-      const location = response.headers.get("location");
-      const next = location && resolve(location, url);
-      if (!next || depth >= 2) throw Error("Redirect unavailable");
-      return get(next, depth + 1);
+    if (result.next) return get(result.next, consume, depth + 1);
+    if (result.wait !== undefined) {
+      retries++;
+      await delay(result.wait, cancel);
+      return get(url, consume, depth);
     }
-    const type =
-      response.headers
-        .get("content-type")
-        ?.split(";")[0]
-        .trim()
-        .toLowerCase() || "";
-    if (!response.ok || response.redirected || !response.body) {
-      await response.body?.cancel();
-      throw Error("HTTP " + response.status);
-    }
-    return { type, body: response.body };
+    return result.value as T;
   }
-  async function raster({ type, body }: Awaited<ReturnType<typeof get>>) {
+  async function raster({ type, body }: Resource) {
     const reader = body.getReader(),
       chunks: Uint8Array[] = [];
     let size = 0;
@@ -179,10 +205,12 @@ export async function download(
     }
     return thumbnail(type, bytes, cancel);
   }
-  const response = await get(page);
-  if (response.type !== "text/html")
-    return { blob: await raster(response), icon: false, contacted };
-  const result = await scan(response.body, cancel);
+  const result = await get(page, async (response) =>
+    response.type === "text/html"
+      ? scan(response.body, cancel)
+      : { blob: await raster(response) },
+  );
+  if ("blob" in result) return { blob: result.blob, icon: false, contacted };
   let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
   const candidates = [...result.candidates];
   if (uri) candidates.push({ raw: uri, icon: true });
@@ -192,7 +220,7 @@ export async function download(
     if (!url || seen.has(url) || remaining <= 0) continue;
     seen.add(url);
     try {
-      return { blob: await raster(await get(url)), icon, contacted };
+      return { blob: await get(url, raster), icon, contacted };
     } catch (error) {
       cancel.throwIfAborted();
       failure = error;

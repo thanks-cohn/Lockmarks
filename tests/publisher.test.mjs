@@ -110,3 +110,34 @@ test("discovered hosts require layer consent even with a Chrome grant, redirect 
     assert.deepEqual(pending, destination?.includes("cdn.") ? [cdn] : []);
   }
 });
+
+test("temporary HTTP errors retry twice and permanent errors stop", async () => {
+  globalThis.chrome = { permissions: { contains: async () => true } };
+  for (const [status, count] of [
+    [429, 3],
+    [503, 3],
+    [404, 1],
+  ]) {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return new Response(null, { status });
+    };
+    await assert.rejects(
+      download(url, new AbortController().signal, async () => {}),
+      new RegExp(String(status)),
+    );
+    assert.equal(calls, count);
+  }
+});
+test("backoff respects Retry-After and cancels pending waits", async () => {
+  const { delay, retryDelay } = await import("../src/jobs.ts");
+  const response = (n) =>
+    new Response(null, { status: 429, headers: { "Retry-After": String(n) } });
+  assert.equal(retryDelay(response(2), 0), 2000);
+  assert.equal(retryDelay(response(60), 1), undefined);
+  const c = new AbortController(),
+    p = delay(4000, c.signal);
+  c.abort();
+  await assert.rejects(p);
+});
