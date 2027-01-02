@@ -13,9 +13,17 @@ Read [the audit and decision log](docs/PHASE-1.3-AUDIT.md) before running any co
 3. Integrate both searches, pills, help, suggestions and reviewed action scope.
 4. Fix edge labels and foreground rendering. Capture comparable synthetic screenshots.
 5. Qualify lock, downgrade and asynchronous cleanup across views. Run full regressions and performance checks.
-6. Reconcile documentation, known issues and recovery. Verify packaging from clean inputs twice, inspect extracted manifest and contents, compare hashes, publish only to this development branch and verify the remote ZIP bytes. No external release.
+6. Reconcile documentation, known issues and recovery. Verify packaging from clean inputs twice, inspect extracted manifest and contents, compare hashes, push only to this development branch and verify the remote ZIP bytes. No external release.
 
 Split large steps into smaller verified pushes. For each gate record acceptance criteria, changed files, actual evidence, remaining work and how to resume. Follow the existing test setup and package scripts for check, lint, test and build. Capture commands, versions and exit codes. Do not infer success from a script name.
+
+### Binding edge cases and evidence
+
+- A1 applies even to legacy instructions in docs/TESTING.md. Run baseline commands only in a disposable copy. Confirm the new ZIP name, manifest version and test paths before running the updated build in place. Compare extracted files to the tested bundle and verify the downloaded archive hash independently. An unverified artifact is not a deliverable.
+- Apply A3 and A4 together. Foreground rendering may prioritize matched labels but cannot hide other authorized parent hostnames when the setting is on. Determine visibility by hub intersection with the exposed graph, including partial hubs. Clamp using actual rendered dimensions. During zoom and drag coalesce updates per frame and remeasure on layout changes without a resize loop.
+- Apply R1–R4 to both input methods. Keep the submitted drawer query separate from draft edits. Require a fresh review if scope changes and never move, delete or select a faded nonmatch in a filtered bulk operation. Deduplicate matching records by layer and stable record ID across multiple tags. Keep existing transfer safeguards.
+- For website filters match the exact normalized hostname ignoring only a leading www. Avoid substring matching unrelated hosts. Free text remains broader. Define same-name folder paths and escaped separators using real ancestor segments. Test quoted colons, Unicode and repeated operators. A contradictory valid query yields zero matches. Invalid input never falls back to all records.
+- Verify every required gate in STATUS.md with links to evidence. Record the installed-browser and launcher gates separately. Preserve the Phase 1.2 baseline when a measurement cannot be reproduced. Do not treat missing evidence as a pass.
 
 ## Conditional website launcher specification — currently BLOCKED by A2
 
@@ -54,7 +62,7 @@ Mark launcher-only tests BLOCKED while A2 applies. All independent requirements 
 - Verify no accidental activation at drag end; no interference with host page; no offscreen launcher or panel; no privileged content exposure across lock and private session changes; no additional permissions/network. Simulate installed content-script behavior and make manual tests for real Chrome when administrator policy blocks unpacked extension loading.
 - Rerun the Phase 1.2 Node, UI, graph, privacy, management, 500/1,000 record, performance and packaging regressions where applicable. Keep the existing one-off 105.9 ms pointer sample documented as a known baseline rather than silently claiming fixed.
 - Update `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `README.md` and other relevant docs with actual behavior, decisions, tests, known issues and manual test instructions. Distinguish PASS / FAIL / BLOCKED / NOT RUN; do not claim real installed Chrome was tested when it was not.
-- Incrementally validate, document, commit, **push and remotely verify** every coherent checkpoint. Never accumulate substantial unpushed work. No force pushes. A blocked or interrupted state must be recorded honestly. Deliver a reproducible, checked `LockMarks-dev-1.3.zip` while preserving `LockMarks-dev-1.2.zip` and prior releases unchanged. Record SHA-256, exact GitHub commit and limits. Do not merge, deploy or enter Phase 2.
+- Incrementally validate, document, commit, **push and remotely verify** every coherent checkpoint. Never accumulate substantial unpushed work. No force pushes. A blocked or interrupted state must be recorded honestly. Subject to the safety gate below, deliver a reproducible, checked `LockMarks-dev-1.3.zip` while preserving `LockMarks-dev-1.2.zip` and prior releases unchanged. Record SHA-256, exact GitHub commit and limits. Do not merge, deploy or enter Phase 2.
 
 ## Completion gate
 
@@ -86,11 +94,11 @@ Extend the previous unified search addendum; all prior operators remain supporte
 
 In Website view with Show parent hostnames on, display one full hostname without leading www. for EVERY visible authorized parent hub, including single-bookmark, collapsed and partially visible hubs. No hover or click required. Keep normal automatic label selection when off. Leave child labels and other views unchanged.
 
-In src/graph.ts the allParents path skips hubs with one member and places text below each center without checking its bounds. Remove the member threshold. Measure the actual label box at screen scale. Prefer below, flip above near the bottom, shift inward at left and right, and choose another side near corners or controls. Keep the whole label inside the usable graph area excluding drawer, search and floating controls. Wrap exceptionally long hostnames within available width. Use a leader line when displaced. Allow label overlap in dense maps before dropping any label. Never pin fully offscreen nodes to the edge.
+In src/graph.ts the allParents path skips hubs with one member and places text below each center without checking its bounds. Remove the member threshold. Measure the actual label box at screen scale. Prefer below, flip above near the bottom, shift inward at left and right, and choose another side near corners or controls. Keep the whole label inside the usable graph area excluding drawer, search and floating controls. Wrap exceptionally long hostnames within available width. Use a leader line when displaced. Allow text-to-text overlap in dense maps. Never suppress a visible parent to avoid overlap. Never pin fully offscreen nodes to the edge.
 
 Recalculate during pan, zoom, fit, drag, resize, drawer transitions, font loading and search. Fade nonmatches without hiding their hostnames. Prioritize matching text. Preserve click-through and remove unauthorized labels immediately on lock.
 
-Acceptance requires screen-space bounding-box checks for every expected label, not just DOM counts. Test all four edges and corners, a partially visible hub, one and many children, long hostnames, dense overlapping groups, collapsed groups, open and closed drawer, narrow windows, active search, relock and switching the setting off. Capture synthetic edge screenshots before and after. Treat clipped or obscured edge labels as a failed gate.
+Acceptance requires screen-space bounding-box checks for every expected label, not just DOM counts. Test all four edges and corners, a partially visible hub, one and many children, long hostnames, dense overlapping groups, collapsed groups, open and closed drawer, narrow windows, active search, relock and switching the setting off. Capture synthetic edge screenshots before and after. Fail on clipping by the viewport or occlusion by controls where placement is feasible. Intentional text-to-text overlap is allowed. For impossible geometry document the accessible fallback and residual limitation per A3.
 
 ## Phase 1.3 required graph search highlighting
 
