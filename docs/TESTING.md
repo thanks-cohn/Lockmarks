@@ -245,3 +245,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **P17** · PASS final extracted archive core UI and graph regressions through 1000 records, zero retained retired private references in the drag test, corrected menu replay, all report links and fetched ZIP byte comparison. FAIL individual 105.9 ms feedback sample. Installed BLOCKED. Owner checks NOT RUN. See the report for reproduction, limits and manual steps. No Phase 2 changes.
 
 **D01** · PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.
+
+**D02** · PASS node --test tests/search.test.mjs 4/4, npm run check and lint exit 0. Packaged search NOT RUN.

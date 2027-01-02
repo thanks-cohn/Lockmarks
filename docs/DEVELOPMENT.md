@@ -149,3 +149,10 @@ Prior verified tip [c284a2336dda328b3cce74966f1fbf7eebe58feb](https://github.com
 A1/A2/R5. Preserve tracked archives and screenshot fixtures by changing only output paths, versions and checks. Prior baseline reproduced in isolation. Launcher canceled. Next implement search.
 
 PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.
+
+## D02 · WIP shared search language and ancestry
+Prior verified tip [9fcf075ec17c7ef318f55326ece4bb6a48d2d26a](https://github.com/thanks-cohn/Lockmarks/commit/9fcf075ec17c7ef318f55326ece4bb6a48d2d26a).
+
+R2–R4. search.ts parses before evaluation so invalid or locked input cannot broaden scope. Preserve real folder segments on new transfers, leave old vaults readable. Next connect the dashboard.
+
+PASS node --test tests/search.test.mjs 4/4, npm run check and lint exit 0. Packaged search NOT RUN.

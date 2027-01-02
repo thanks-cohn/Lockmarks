@@ -5,6 +5,7 @@ export type Entry = Stamp & {
   title: string;
   url: string;
   path: string;
+  segments?: string[];
   tags: string[];
 };
 export type Draft = Omit<Entry, "id">;
@@ -79,6 +80,12 @@ export function parse(l: Layer) {
         typeof r.path === "string" &&
         typeof r.url === "string",
     );
+    if (r.segments !== undefined)
+      check(
+        Array.isArray(r.segments) &&
+          r.segments.every((s) => typeof s === "string") &&
+          r.segments.join(" / ") === r.path,
+      );
     safe(r.url);
     refs(r.tags, tags);
   }
@@ -200,6 +207,7 @@ export function apply(
       title: d.title,
       url: safe(d.url),
       path: d.path,
+      segments: d.segments ?? (old?.path === d.path ? old.segments : undefined),
       date: old?.date ?? d.date,
       tags: [...keep, ...attached],
     };

@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D01 · WIP isolate 1.3 builds. PASS disposable npm ci, npm test 27/27, baseline build and sha256sum -c, 1.3 npm run build and package_check.extract exit 0. Installed BLOCKED.
+D02 · WIP shared search language and ancestry. PASS node --test tests/search.test.mjs 4/4, npm run check and lint exit 0. Packaged search NOT RUN.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -8,7 +8,7 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 |Gate and owner|Status and next action|
 |---|---|
 |A1 build.mjs, package_check.py|PASS version isolation. Clean package qualification NOT RUN|
-|R1–4 search and action scope|NOT RUN implement parser next|
+|R1–4 search and action scope|PASS parser tests, UI NOT RUN next|
 |A3–4 edge names and foreground|NOT RUN|
 |Dashboard preview placement|NOT RUN|
 |Lock and downgrade cleanup|NOT RUN|

@@ -13,11 +13,13 @@ export function flatten(tree: NodeInfo[]) {
     date: number;
     parent: string;
     path: string;
+    segments?: string[];
     index: number;
     readonly: boolean;
   }[] = [];
   const folders: { id: string; path: string }[] = [];
-  function walk(n: NodeInfo, path: string, managed: boolean) {
+  function walk(n: NodeInfo, parts: string[], managed: boolean) {
+    const path = parts.join(" / ");
     const readonly = managed || !!n.unmodifiable;
     if (n.url)
       rows.push({
@@ -27,16 +29,18 @@ export function flatten(tree: NodeInfo[]) {
         date: n.dateAdded ?? 8640000000000000,
         parent: n.parentId!,
         path,
+        segments: parts,
         index: n.index ?? 0,
         readonly,
       });
     else {
-      const name = [path, n.title].filter(Boolean).join(" / ");
+      const next = [...parts, n.title].filter(Boolean),
+        name = next.join(" / ");
       if (n.parentId && !readonly) folders.push({ id: n.id, path: name });
-      n.children?.forEach((c) => walk(c, name, readonly));
+      n.children?.forEach((c) => walk(c, next, readonly));
     }
   }
-  tree.forEach((n) => walk(n, "", false));
+  tree.forEach((n) => walk(n, [], false));
   return { rows, folders };
 }
 export const native = async () => flatten(await chrome.bookmarks.getTree());
