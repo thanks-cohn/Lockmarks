@@ -14,11 +14,20 @@ export function flatten(tree: NodeInfo[]) {
     parent: string;
     path: string;
     segments?: string[];
+    folderIds?: string[];
     index: number;
     readonly: boolean;
   }[] = [];
   const folders: { id: string; path: string }[] = [];
-  function walk(n: NodeInfo, parts: string[], managed: boolean) {
+  const seen = new Set<string>();
+  function walk(
+    n: NodeInfo,
+    parts: string[],
+    managed: boolean,
+    ids: string[] = [],
+  ) {
+    if (seen.has(n.id)) return;
+    seen.add(n.id);
     const path = parts.join(" / ");
     const readonly = managed || !!n.unmodifiable;
     if (n.url)
@@ -30,6 +39,7 @@ export function flatten(tree: NodeInfo[]) {
         parent: n.parentId!,
         path,
         segments: parts,
+        folderIds: ids,
         index: n.index ?? 0,
         readonly,
       });
@@ -37,7 +47,9 @@ export function flatten(tree: NodeInfo[]) {
       const next = [...parts, n.title].filter(Boolean),
         name = next.join(" / ");
       if (n.parentId && !readonly) folders.push({ id: n.id, path: name });
-      n.children?.forEach((c) => walk(c, next, readonly));
+      n.children?.forEach((c) =>
+        walk(c, next, readonly, n.title ? [...ids, n.id] : ids),
+      );
     }
   }
   tree.forEach((n) => walk(n, [], false));

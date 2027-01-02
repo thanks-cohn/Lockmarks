@@ -1,3 +1,4 @@
+import { saved } from "./calendar.ts";
 import { filters } from "./filters.ts";
 import { queryFor } from "./search.ts";
 import { mount, shutdown, imageSettings, completion } from "./images.ts";
@@ -559,11 +560,11 @@ async function home() {
     index,
     private: index >= v.normal.length,
   }));
-  const modes = ["Website", "Tags", "History"];
+  const modes = ["Website", "Tags", "History", "Folder"];
   if (!controller) {
     main.innerHTML = `<div id="map"></div>
  <nav class="tools"><header>${brand}${btn("settings", "⚙︎")}</header><div class="stack">
- ${modes.map((m, i) => btn(m, "<span>" + ["◎", "♯", "◷"][i] + "</span>" + m)).join("")}
+ ${modes.map((m, i) => btn(m, "<span>" + ["◎", "♯", "◷", "▱"][i] + "</span>" + m)).join("")}
  ${btn("Days / months", "Days / months")}<hr>${btn("bookmarks", "<span>☷</span>Bookmarks")}${btn("unlock", "Unlock Private")}${btn("lock", "Lock Page")}</div></nav>
  ${btn("compact", "☰ Menu")}
  <div class="searchbar"><span aria-hidden="true">⌕</span><input type="search" id="query" aria-label="Search map" placeholder="Search your map or #tags" autocomplete="off"></div>
@@ -686,7 +687,7 @@ async function home() {
     const i = p.index;
     const box = document.createElement("section");
     box.className = "rowmenu";
-    box.innerHTML = `<b>${esc(title(p))}</b><p>${esc(p.url)}</p><small>${esc(p.path + " · " + new Date(p.date).toISOString().slice(0, 10) + " · " + p.tags.join(", "))}</small>
+    box.innerHTML = `<b>${esc(title(p))}</b><p>${esc(p.url)}</p><small>${esc(p.path + " · " + saved(p.date) + " · " + p.tags.join(", "))}</small>
  <div id="actions${i}">${btn("open" + i, "Open ↗")}${p.private ? btn("back" + i, "Move back to Chrome") : btn("back" + i, "Move to Private") + "<small>Arrows change source folder order.</small>"}</div>`;
     b.parentElement!.append(box);
     actions(p, v);

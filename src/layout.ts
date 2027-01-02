@@ -1,3 +1,4 @@
+import { saved } from "./calendar.ts";
 import {
   forceSimulation,
   forceManyBody,
@@ -8,7 +9,12 @@ import {
 } from "d3-force";
 import { hostname, queryFor } from "./search.ts";
 import { type Entry } from "./model.ts";
-export type Point = Entry & { private: boolean; index: number };
+export type Point = Entry & {
+  private: boolean;
+  index: number;
+  folderIds?: string[];
+  parent?: string;
+};
 export const key = (r: Point) => (r.private ? "private:" : "chrome:") + r.id;
 export const host = hostname;
 export const title = (p: Point) => p.title.trim() || host(p);
@@ -48,6 +54,7 @@ export type Hub = SimulationNodeDatum &
     r: number;
     core: number;
     members: Point[];
+    ancestors?: { id: string; name: string }[];
     color: string;
   };
 export type Leaf = XY & { point: Point; home: Hub; links: Hub[] };
@@ -64,30 +71,53 @@ const colors = [
   "#5685be",
   "#619683",
 ];
-export function arrange(
-  points: Point[],
-  mode: string,
-  day: boolean,
-  aspect: number,
-  prior = new Map<string, XY>(),
-) {
+export function ancestry(p: Point) {
+  const parts = p.segments ?? (p.path ? [p.path] : []);
+  const ids = p.folderIds;
+  if (!parts.length)
+    return [
+      {
+        id: p.parent ? "unknown" : "unfiled",
+        name: p.parent ? "Unknown folder" : "Unfiled",
+      },
+    ];
+  if (
+    ids &&
+    (ids.length !== parts.length ||
+      ids.at(-1) !== p.parent ||
+      new Set(ids).size !== ids.length)
+  )
+    return [{ id: "unknown", name: "Unknown folder" }];
+  return parts.map((name, i) => ({
+    name,
+    id: JSON.stringify([p.private, ids?.[i] ?? parts.slice(0, i + 1)]),
+  }));
+}
+export function membership(points: Point[], mode: string, day: boolean) {
   const groups = new Map<string, Hub>(),
     leaves: Leaf[] = [];
   for (const p of [...points].sort((a, b) => key(a).localeCompare(key(b)))) {
-    const names =
-      mode === "Website"
+    const ancestors = mode === "Folder" ? ancestry(p) : undefined;
+    const names = ancestors
+      ? [ancestors.map((a) => a.name).join(" / ")]
+      : mode === "Website"
         ? [host(p)]
         : mode === "History"
-          ? [new Date(p.date).toISOString().slice(0, day ? 10 : 7)]
+          ? [saved(p.date, day ? "day" : "month")]
           : p.tags.length
             ? [...new Set(p.tags)].sort()
             : ["Untagged"];
     const links = names.map((name) => {
-      const id = JSON.stringify([p.private, mode, name]);
+      const id = JSON.stringify([
+        p.private,
+        mode,
+        ancestors?.at(-1)?.id ?? name,
+      ]);
       if (!groups.has(id))
         groups.set(id, {
           id,
           name,
+          ancestors,
           private: p.private,
           x: 0,
           y: 0,
@@ -109,6 +139,34 @@ export function arrange(
         ? a.name.localeCompare(b.name)
         : b.members.length - a.members.length || hash(a.id) - hash(b.id)),
   );
+  if (mode === "Folder") {
+    const counts = new Map<string, number>();
+    for (const h of hubs) counts.set(h.name, (counts.get(h.name) ?? 0) + 1);
+    const number = new Map<string, number>();
+    for (const h of hubs)
+      if (counts.get(h.name)! > 1) {
+        const n = (number.get(h.name) ?? 0) + 1;
+        number.set(h.name, n);
+        h.name += " · " + n;
+      }
+    const order = new Map(points.map((p, i) => [key(p), i]));
+    leaves.sort((a, b) => order.get(key(a.point))! - order.get(key(b.point))!);
+    const first = new Map<Hub, number>();
+    leaves.forEach((l, i) => {
+      if (!first.has(l.home)) first.set(l.home, i);
+    });
+    hubs.sort((a, b) => first.get(a)! - first.get(b)!);
+  }
+  return { hubs, leaves };
+}
+export function arrange(
+  points: Point[],
+  mode: string,
+  day: boolean,
+  aspect: number,
+  prior = new Map<string, XY>(),
+) {
+  const { hubs, leaves } = membership(points, mode, day);
   let area = 0;
   for (const [i, h] of hubs.entries()) {
     const n = h.members.length;

@@ -1,3 +1,4 @@
+import { saved } from "./calendar.ts";
 import { placementSettings, movable } from "./placement.ts";
 import { thumbnail, detach } from "./images.ts";
 import { host, title, type Point } from "./layout.ts";
@@ -131,7 +132,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
         "small",
         (p.private ? "Layer 2 · Private" : "Layer 1 · Chrome") +
           " · " +
-          new Date(p.date).toISOString().slice(0, 10),
+          saved(p.date),
       ),
       button,
     );

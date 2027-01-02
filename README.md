@@ -7,6 +7,7 @@ Preview cards start with local constellation art. Text-only cards in Settings hi
 After downloading, use Review additional image hosts to approve selected HTTPS image sources. The browser may ask again. A hidden redirect target cannot be followed safely.
 Keep the dashboard open while downloading. After a pause or interrupted session, reopen Settings and choose Resume missing images, then review sites. Cancel discards the resume scope. Refresh all explicitly replaces cached images.
 [Optional Drive design and recovery protocol](docs/PHASE-2-DESIGN.md) is a proposal only. The current extension has no live cloud or billing service.
+Use Folder to group by containing folder. History shows saved days or months in the local time zone. Undated items do not match calendar predicates.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

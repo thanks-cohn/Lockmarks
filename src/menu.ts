@@ -120,7 +120,14 @@ export function controls(
             item(name, () => action(name, rows, !!query));
       }
     } else
-      for (const name of ["Fit", "Reset", "Website", "Tags", "History"])
+      for (const name of [
+        "Fit",
+        "Reset",
+        "Website",
+        "Tags",
+        "History",
+        "Folder",
+      ])
         item(name, () => document.getElementById(name)?.click());
     if (selected.size) item("Clear selection", reset);
     if (!el.querySelector("button")) item("Close", close);

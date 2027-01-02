@@ -65,3 +65,32 @@ test("500 islands stay dispersed, independently sized and deterministic", () => 
       .r > 28,
   );
 });
+
+test("real folder identities disambiguate repeated captions and preserve native order", async () => {
+  const { membership, ancestry } = await import("../src/layout.ts");
+  const data = ["b", "a"].map((parent, i) => ({
+    ...row("Same", i),
+    segments: ["F", "Child"],
+    folderIds: ["top", parent],
+    parent,
+  }));
+  const { hubs, leaves } = membership(data, "Folder", false);
+  assert.equal(hubs.length, 2);
+  assert.notEqual(hubs[0].name, hubs[1].name);
+  assert.deepEqual(
+    leaves.map((l) => l.point.parent),
+    ["b", "a"],
+  );
+  assert.equal(
+    ancestry({ ...data[0], folderIds: ["b", "b"] })[0].id,
+    "unknown",
+  );
+});
+test("local day, DST, month boundary and unknown timestamps", async () => {
+  const { saved } = await import("../src/calendar.ts");
+  process.env.TZ = "America/New_York";
+  assert.equal(saved(Date.parse("2024-04-01T03:59:00Z")), "2024-03-31");
+  assert.equal(saved(Date.parse("2024-04-01T04:00:00Z"), "month"), "2024-04");
+  assert.equal(saved(Date.parse("2024-03-10T07:01:00Z")), "2024-03-10");
+  assert.equal(saved(8640000000000000), "Undated");
+});

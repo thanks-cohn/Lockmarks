@@ -1,3 +1,4 @@
+import { known, day } from "./calendar.ts";
 import { norm, type Entry } from "./model.ts";
 export type RecordView = Entry & { private: boolean };
 export function hostname(p: Pick<Entry, "url">) {
@@ -55,9 +56,6 @@ function parse(input: string, open: boolean) {
     clauses.push({ field, value, negative, raw: input.slice(start, i) });
   }
   return clauses;
-}
-function day(d: Date) {
-  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 function range(field: string, value: string, now: Date) {
   const relative: Record<string, number> = {
@@ -119,7 +117,7 @@ export function compile(input: string, open: boolean, now = new Date()) {
         if (lower > upper) throw Error("From must not follow Through.");
       }
       test = (p) => {
-        if (!Number.isFinite(p.date) || p.date === 8640000000000000) return;
+        if (!known(p.date)) return;
         const n = day(new Date(p.date));
         return n >= a && n <= b;
       };

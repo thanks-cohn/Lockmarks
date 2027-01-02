@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E12 · Qualify simulated preview coverage on both layers. PASS 500 immediate visuals, 440 genuine images including 70 icons, zero wrong samples on both layers before and after request-free reload. Private reload first visual 177.2 ms, first image 470.6 ms. PASS simulated core, cross, live, images, scanload and five receipt and scan tests. No owner collection claims.
+E13 · Separate grouping from geometry and align saved dates. PASS check, lint, both builds and package checks, 48/48 Node tests covering repeated folder names, invalid ancestors, local midnight, DST, unknown dates and existing regressions.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

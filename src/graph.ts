@@ -699,7 +699,7 @@ export function graph(
     else if (
       cmd === "Reset" ||
       cmd === "Days / months" ||
-      ["Tags", "Website", "History"].includes(cmd)
+      ["Tags", "Website", "History", "Folder"].includes(cmd)
     ) {
       if (cmd === "Days / months") day = !day;
       else if (cmd !== "Reset") mode = cmd;

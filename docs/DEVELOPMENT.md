@@ -296,3 +296,10 @@ Previous verified tip 324ce528e299c3d016aac25dd0440ab0639e6eb5.
 P1–P6 controlled path. Both authorized synthetic collections reached expected counts. Real sample BLOCKED without a consented collection. Installed Chrome BLOCKED. Residual risks include transport behavior, concurrent scheduling across dashboards and interrupted refresh replacing a prior job. Next reconcile graph grouping and local dates.
 
 PASS 500 immediate visuals, 440 genuine images including 70 icons, zero wrong samples on both layers before and after request-free reload. Private reload first visual 177.2 ms, first image 470.6 ms. PASS simulated core, cross, live, images, scanload and five receipt and scan tests. No owner collection claims.
+
+## E13 · Separate grouping from geometry and align saved dates
+Previous verified tip d02add7e14a35dcd837105186127044bc7f095ea.
+
+C foundation. Introduce folder identity paths and separate membership from Free Map coordinates. Use local calendar display to match date predicates. New layouts and interactive folder qualification pending.
+
+PASS check, lint, both builds and package checks, 48/48 Node tests covering repeated folder names, invalid ancestors, local midnight, DST, unknown dates and existing regressions.
