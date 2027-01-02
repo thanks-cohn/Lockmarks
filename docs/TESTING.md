@@ -432,3 +432,6 @@ Settings in src/images.ts opt each layer into an optional HTTP(S) grant. src/cac
 npm test passed 59. python tests/coverage.py focused-review auto and the private variant passed in extracted Chromium simulation (3 pictures, one metadata miss, one unsafe exclusion, one prompt across re-enable, cached pictures after revocation). Installed Chrome, real recovery rate and redirect compatibility remain open.
 97921e9ed09b89297c6cff581e9ff9715fac0c5150a94534ee76fe40a65f7a2e  LockMarks-E27-owner.zip
 dda4a8e0cbb88fd1ea0e08d5c3175b0251a42f8c7f487e2136ce964fb4162893  LockMarks-E27-store.zip
+
+## E28 · D6
+Chromium 156 simulation. Motion and views passed (32 combinations) during development. Intermediate 750 ms marker updates still missed budget at 500, Off 2.23%, Subtle 10.78% of one renderer core over 60 s each during concurrent checks. The final 3 s staged source passed python tests/graph_ui.py dense-motion including visible drift, drawer freeze, reduced motion and lock. Intermediate diagnostic ZIPs are not delivery candidates.

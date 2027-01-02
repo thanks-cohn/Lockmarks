@@ -974,3 +974,13 @@ body:has(.searchbar .tokens:not(:empty)) .caption {
 #map:not([data-layout="Free Map"]) .leaf line {vector-effect:non-scaling-stroke}
 #map .reason {pointer-events:none;paint-order:stroke;stroke:#fffdf7;stroke-width:3px}
 #map .leaf:focus-visible .dot, #map .hub:focus-visible .core {stroke:#261761;stroke-width:3px}
+.ambient-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c79037;
+  will-change: transform;
+}

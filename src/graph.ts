@@ -119,6 +119,36 @@ export function graph(
   const shifts = new Map<Hub, XY>();
   const dx = (h: Hub) => h.x + (shifts.get(h)?.x ?? 0);
   const dy = (h: Hub) => h.y + (shifts.get(h)?.y ?? 0);
+  // Dense SVG redraws invalidate every connector and label. Move only a
+  // bounded set of decorative lights, in screen space above the static map.
+  const lights = surface
+    .append("div")
+    .attr("aria-hidden", "true")
+    .style("pointer-events", "none");
+  const lightSeeds: string[] = [];
+  let lightTimer = 0;
+  const dense = () => leaves.length >= 200;
+  function paintLights() {
+    let i = 0;
+    for (const h of hubs) {
+      if (
+        !view ||
+        concealed(h) ||
+        (query && !h.members.some((p) => matching.has(key(p))))
+      )
+        continue;
+      const x = camera.applyX(h.x + h.core),
+        y = camera.applyY(h.y);
+      if (x < 0 || y < 0 || x > view.w || y > view.h) continue;
+      const light = lights.node()!.children[i++] as HTMLElement;
+      light.style.left = x - 2 + "px";
+      light.style.top = y - 2 + "px";
+      lightSeeds[i - 1] = h.id;
+      if (i === 8) break;
+    }
+    for (const el of Array.from(lights.node()!.children))
+      (el as HTMLElement).hidden = i-- <= 0;
+  }
   function anchored() {
     return (
       kind.includes("Tree") ||
@@ -138,6 +168,8 @@ export function graph(
     );
   }
   function suspend() {
+    clearInterval(lightTimer);
+    lightSeeds.length = 0;
     cancelAnimationFrame(floating);
     floating = last = 0;
   }
@@ -175,6 +207,7 @@ export function graph(
   }
   function syncMotion() {
     suspend();
+    lights.selectAll("*").remove();
     if (!canFloat()) {
       if (shifts.size && !dead) {
         shifts.clear();
@@ -183,10 +216,39 @@ export function graph(
       islands.selectAll(".glint").remove();
       return;
     }
+    if (dense()) {
+      lights
+        .selectAll("i")
+        .data(Array.from({ length: 8 }))
+        .join("i")
+        .attr("class", "ambient-light " + prefsState.motion);
+      paintLights();
+      lightTimer = window.setInterval(() => {
+        if (
+          !canFloat() ||
+          gesture ||
+          active ||
+          focus ||
+          animation ||
+          menu.busy() ||
+          document.querySelector(
+            ".picked,dialog[open],#drawer:not([hidden]),#preview:not([hidden]),.leaf:hover,.hub:hover,input:focus,textarea:focus",
+          )
+        )
+          return;
+        elapsed += 300;
+        lights.selectAll<HTMLElement, unknown>("i").each(function (_, i) {
+          if (this.hidden) return;
+          const { x, y } = offset(lightSeeds[i], elapsed, prefsState.motion, 1);
+          this.style.transform = `translate3d(${x}px,${y}px,0)`;
+        });
+      }, 3000);
+      return;
+    }
     islands
       .selectAll<SVGGElement, Hub>(".hub")
       .selectAll<SVGCircleElement, Hub>(".glint")
-      .data((h) => (anchored() ? [h] : []))
+      .data((h) => (!dense() && anchored() ? [h] : []))
       .join("circle")
       .attr("class", "glint")
       .attr("cx", (h) => h.core + 3)
@@ -233,6 +295,7 @@ export function graph(
       if (dead || blocked) return;
       const prev = camera.k;
       camera = e.transform;
+      if (dense() && lights.node()!.childElementCount) paintLights();
       world.style(
         "transform",
         `translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.k})`,
@@ -536,6 +599,7 @@ export function graph(
     return false;
   }
   function hidden() {
+    if (dense() && lights.node()!.childElementCount) paintLights();
     guides
       .selectAll<SVGPathElement, Hub>("path.branch")
       .attr("display", (h) => (concealed(h) ? "none" : null));

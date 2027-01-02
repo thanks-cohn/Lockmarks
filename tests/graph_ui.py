@@ -27,6 +27,32 @@ def run(p,base,browser):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'dense-motion' in sys.argv:
+        load(collection(500))
+        click('settings')
+        p.select_option('#ambient','Subtle')
+        click('closeDrawer')
+        p.mouse.move(3,3)
+        lights=p.locator('.ambient-light')
+        expect(lights).to_have_count(8)
+        lit=p.locator('.ambient-light:not([hidden])').first
+        expect(lit).to_be_visible()
+        a=lit.evaluate('e=>e.style.transform')
+        p.wait_for_timeout(3400)
+        assert lit.evaluate('e=>e.style.transform')!=a
+        click('settings')
+        a=lit.evaluate('e=>e.style.transform')
+        p.wait_for_timeout(3200)
+        assert lit.evaluate('e=>e.style.transform')==a
+        p.emulate_media(reduced_motion='reduce')
+        expect(lights).to_have_count(0)
+        p.emulate_media(reduced_motion='no-preference')
+        expect(lights).to_have_count(8)
+        click('closeDrawer')
+        click('lock')
+        expect(lights).to_have_count(0)
+        print('PASS dense motion, drawer freeze, reduced motion and lock')
+        return
     if 'motion' in sys.argv:
         load(collection(60))
         def pos():return p.locator('.hub').first.get_attribute('transform')
