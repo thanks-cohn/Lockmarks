@@ -65,6 +65,18 @@ Extend the previous unified search addendum; all prior operators remain supporte
 - Add tests for date precision, local timezone/DST, leap days, inclusive boundaries, unknown dates, relative presets, invalid/reversed ranges, repeated filters, negation, mixed operators, has/is, layer authorization including typed layer:2 while locked, relock during suggestions, downgrade and 500/1000-record responsiveness. Ensure all graph/drawer actions still use authorized filtered scope. Update documentation and screenshots; both previous Phase 1.3 tasks and this expansion are mandatory.
 - Future ideas (not implementation scope): named saved searches/smart collections, duplicate discovery, graph relationship exploration and optional local search ranking. Do not begin these or Phase 2 without explicit approval.
 
+## Phase 1.3 privacy acceptance criteria
+
+Design for everyday privacy on a shared computer. Explain both locks in Settings and the README in plain language.
+
+- Password 1 hides the LockMarks page from casual viewers. Ordinary Layer 1 bookmarks remain available through Chrome. Password 1 alone must never unlock Layer 2.
+- Password 2 unlocks the encrypted private vault locally. A future Google sign-in retrieves the encrypted workspace and cannot substitute for this password. Keep both protections available on Free and Plus.
+- While the page is locked, render only the unlock surface. Keep bookmark content out of the underlying page, including hidden elements, canvas pixels and accessibility text. Removing the prompt should leave an empty workspace. Check authorization at the data and action handlers independently of visible controls. A full page lock must also end private access. Locking only Layer 2 leaves authorized Layer 1 usable.
+- Invalidate pending previews, thumbnail decodes and searches on lock. Reject stale responses even after a subsequent unlock. Clear private selections, menus, tooltips and rendered content across affected open views. Preserve encrypted records and encrypted cache according to existing settings.
+- Document the limits. Opened links can leave browser history or network traces. An unlocked session, compromised browser or modified extension can expose content. Avoid guarantees of complete memory erasure or intrusion detection. A failed password or missing prompt cannot establish who interacted with the page. Do not introduce monitoring, email alerts or telemetry in this phase.
+
+Use synthetic bookmarks to test prompt removal, direct invocation of locked actions, incorrect passwords, Password 1 alone, private relock, full lock during pending work and reopening after restart. Verify that removing the prompt reveals no bookmarks and that stale actions neither disclose nor modify data. Record results separately for simulated and installed Chrome. These checks are part of the Phase 1.3 completion gate.
+
 ## Approved next-phase roadmap and permanent storage architecture direction
 
 Owner approves Smart Collections, Relationship Discovery, Duplicate Discovery, Graph Workspaces, Timeline Exploration, Encrypted Cloud Portability and Command Palette for the next Codex implementation request after Phase 1.3 qualification. Record as approved roadmap, not permission to prematurely begin Phase 2 or alter the current release. At next phase kickoff create a dedicated branch from qualified Phase 1.3 and a scoped request with incremental gates.
