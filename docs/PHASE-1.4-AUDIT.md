@@ -37,3 +37,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E01** · Archived conflicting instructions and traced action families. Isolate outputs next because the old builder overwrites 1.3.
 **E02** · Moved package, lockfile, manifest and archive checks together. Separate screenshot output protects historical evidence. Next measure P0.
 **E03** · P0 synthetic HTML import. No receipt. One origin approved. Of 470 eligible, 420 HTML and 50 direct requests, 160 metadata image attempts including 40 broken first choices. Same-origin policy excluded 100 CDN candidates. Length rejected 60. No icon fallback for 70. 30 genuinely missing. No proof of an owner-specific cause.
+**E04** · P1 WIP. Return eligible records after restore and confirmed identities after partial import. Keep scope in memory for privacy. No automatic retrieval on unlock. Pending synthetic future restore test, race rerun, queue durability and coverage.

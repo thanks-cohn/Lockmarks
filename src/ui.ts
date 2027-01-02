@@ -1,6 +1,6 @@
 import { filters } from "./filters.ts";
 import { queryFor } from "./search.ts";
-import { mount, shutdown, imageSettings } from "./images.ts";
+import { mount, shutdown, imageSettings, completion } from "./images.ts";
 import { preferences } from "./preview.ts";
 import { native, verify, safe } from "./native.ts";
 import { read, commit, serial } from "./store.ts";
@@ -1023,17 +1023,20 @@ async function restoreForm(exists: boolean) {
       throw Error("Invalid backup file.");
     }
     guard(token);
-    await session.restore(
+    const restored = await session.restore(
       snapshot,
       value("backupPassword"),
       exists ? value("current") : "",
       next,
       exists,
     );
+    shutdown(true);
     channel.postMessage("private");
     await refresh(
       "Backup verified and restored. Review any remaining Chrome copies.",
     );
+    guard(token);
+    completion(1, restored, $("panel"), settings);
   });
 }
 async function resetTier() {
@@ -1154,12 +1157,29 @@ function manager(v: View) {
       }
       if (
         !confirm(
-          `Import ${ds.length} bookmarks to ${f.path}? ${duplicates} duplicate URLs will be kept as separate records.`,
+          `Import ${ds.length} bookmarks to ${f.path}? ${duplicates} duplicate URLs will be kept as separate records. Folder hierarchy will be flattened.`,
         )
       )
         return;
-      await session.save(priv, ds, f.id);
-      await refresh("Imported " + ds.length + " bookmarks.");
+      const added = await session.save(
+        priv,
+        ds,
+        f.id,
+        undefined,
+        undefined,
+        true,
+      );
+      await refresh(
+        added.length === ds.length
+          ? "Imported " + ds.length + " bookmarks."
+          : "Partial import. Confirmed " +
+              added.length +
+              " of " +
+              ds.length +
+              ". Review Chrome before retrying.",
+      );
+      guard(token);
+      completion(priv ? 1 : 0, added, $("panel"), settings, true);
     });
   }
 }

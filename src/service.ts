@@ -199,15 +199,20 @@ export class Session {
     folder: string,
     edit?: string,
     source?: Link,
+    importing = false,
   ) {
-    if (priv)
-      return this.mutate(true, (l) => {
-        apply(l, ds, true, this.plus, edit);
+    if (priv) {
+      let committed: Entry[] = [];
+      await this.mutate(true, (l) => {
+        committed = apply(l, ds, true, this.plus, edit);
       });
+      return committed;
+    }
     return this.write(async (guard) => {
       const o = await ordinary();
       if (edit && (!source || edit !== source.id))
         throw Error("Select a bookmark.");
+      const original = importing ? structuredClone(o.l) : undefined;
       const added = apply(o.l, ds, false, this.plus, edit);
       let n = 0;
       try {
@@ -217,8 +222,38 @@ export class Session {
           n++;
           r.id = id;
         }
+        if (importing) {
+          const now = await native();
+          if (
+            added.some(
+              (a) => !now.rows.some((r) => r.id === a.id && r.url === a.url),
+            )
+          )
+            throw Error("Review changed records.");
+        }
         await metadata(o, guard);
+        return added;
       } catch (err) {
+        if (original && n && n < added.length) {
+          // Commit tags only for confirmed native creates, never for speculative IDs.
+          guard();
+          const now = await native();
+          const confirmed = added
+            .slice(0, n)
+            .filter((a) =>
+              now.rows.some((r) => r.id === a.id && r.url === a.url),
+            );
+          const rows = apply(
+            original,
+            confirmed.map((a) => ds[added.indexOf(a)]),
+            false,
+            this.plus,
+            undefined,
+            confirmed.map((a) => a.id),
+          );
+          await metadata({ ...o, l: original }, guard);
+          return rows;
+        }
         throw Error(
           n
             ? String(n) +
@@ -543,6 +578,7 @@ export class Session {
       guard();
       this.#k = k;
       this.#e = e;
+      return project(l, true, this.plus);
     });
   }
 }

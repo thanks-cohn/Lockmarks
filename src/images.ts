@@ -28,6 +28,7 @@ class Queue {
   rows: Entry[] = [];
   stop = new AbortController();
   activeOrigins: string[] = [];
+  recent = new Map<string, string>();
   status = "";
   signature = "";
   attempted = new Set<string>();
@@ -44,6 +45,7 @@ class Queue {
   lock() {
     this.cancel();
     this.activeOrigins = [];
+    this.recent.clear();
     this.attempted.clear();
     this.session = undefined;
     this.rows = [];
@@ -85,7 +87,7 @@ class Queue {
     this.status = s;
     say("progress" + this.l, s);
   }
-  async start(manual: boolean) {
+  async start(manual: boolean, mode = "all", selected?: string[]) {
     const guard = this.guard(),
       signal = this.stop.signal,
       k = await this.keys(),
@@ -98,7 +100,11 @@ class Queue {
       const rows = this.rows,
         ids = await Promise.all(rows.map((r) => cache.imageID(r, k)));
       await cache.reconcile(this.l, new Set(ids), guard);
-      if (!manual && !this.l) return;
+      if (!manual) {
+        if (this.l)
+          this.report(rows.length + " skipped · Manual download only");
+        return;
+      }
       if (manual) this.attempted.clear();
       let done = 0,
         failed = 0,
@@ -107,7 +113,12 @@ class Queue {
         guard();
         const origin = pattern(r.url),
           id = ids[i];
-        if (!origin || !scope.origins.includes(origin)) {
+        if (
+          (mode === "recent" && this.recent.get(r.id) !== r.url) ||
+          !origin ||
+          (selected && !selected.includes(origin)) ||
+          !scope.origins.includes(origin)
+        ) {
           skip++;
           continue;
         }
@@ -118,14 +129,10 @@ class Queue {
           guard();
         };
         try {
-          if (!manual) {
-            if (this.attempted.has(id)) {
-              skip++;
-              continue;
-            }
+          if (mode !== "all") {
             await validate();
             const hit = await cache.cached(id, k, guard, false);
-            if (hit && Date.now() - hit.date < 30 * 86400000) {
+            if (hit) {
               skip++;
               continue;
             }
@@ -295,13 +302,44 @@ function action(id: string, fn: () => Promise<void>) {
     }
   };
 }
-async function configure(q: Queue) {
+export function completion(
+  layer: cache.LayerIndex,
+  committed: Entry[],
+  panel: HTMLElement,
+  open: () => Promise<void>,
+  imported = false,
+) {
+  const q = queues[layer];
+  if (!q.session) return;
+  q.recent = new Map(committed.map((r) => [r.id, r.url]));
+  panel.innerHTML =
+    "<p>" +
+    q.recent.size +
+    ' available in this import</p><button id="getImages">Get preview images</button><button id="later">Later</button>';
+  if (imported) {
+    const guard = q.guard();
+    void (async () => {
+      const rule = await cache.rule(await q.keys());
+      guard();
+      if (rule.auto) await q.start(true, "recent", rule.origins);
+    })().catch(() => {});
+  }
+  action("later", async () => panel.replaceChildren());
+  action("getImages", async () => {
+    await open();
+    $("batch" + layer)?.focus();
+  });
+}
+async function configure(q: Queue, mode = "all") {
   const guard = q.guard(),
     k = await q.keys(),
     scope = await cache.rule(k),
     { limit } = await cache.usage();
   guard();
-  const origins = q.rows
+  const target = q.rows.filter(
+    (r) => mode !== "recent" || q.recent.get(r.id) === r.url,
+  );
+  const origins = target
     .map((r) => pattern(r.url))
     .filter((x): x is string => !!x);
   const dialog = document.createElement("dialog");
@@ -312,14 +350,14 @@ async function configure(q: Queue) {
     " · " +
     origins.length +
     " eligible · " +
-    (q.rows.length - origins.length) +
-    " excluded</h3><p>Downloading preview images contacts bookmarked sites and may reveal your IP address and the pages you saved. Images use storage on this device (combined limit: " +
+    (target.length - origins.length) +
+    " excluded</h3><p>Downloading preview images contacts bookmarked sites and approved image hosts and may reveal your IP address and the pages you saved. Images use storage on this device (combined limit: " +
     cache.format(limit) +
     ", shared by both layers). Some sites have no preview. You can cancel or clear the cache at any time. Sent requests cannot be recalled.</p>" +
     (q.l
-      ? "<p>This contacts approved websites when Private is unlocked and keeps encrypted thumbnails on this device after locking or restarting. Website operators may see requests. Chrome permissions and network records may reveal domains. You can turn this off and clear private images at any time.</p>"
+      ? "<p>This contacts approved websites on confirmation and keeps encrypted thumbnails on this device after locking or restarting. Website operators may see requests. Chrome permissions and network records may reveal domains. You can turn this off and clear private images at any time.</p>"
       : "") +
-    '<p>Uncheck sites to exclude them. Removing sites resets this layer’s thumbnails.</p><div></div><button id="decline">Cancel</button><button id="approve" class="primary">Download previews</button>';
+    '<label><input type="checkbox" id="automatic"> Automatically retrieve new HTML imports on approved sites in this layer</label><p>Uncheck sites to exclude them. Removing sites resets this layer’s thumbnails.</p><button id="selectSites">Select all eligible</button><div></div><button id="decline">Cancel</button><button id="approve" class="primary">Download previews</button>';
   const inputs = Array.from(new Set(origins), (o) => {
     const label = document.createElement("label"),
       input = document.createElement("input");
@@ -333,12 +371,15 @@ async function configure(q: Queue) {
   });
   document.querySelector("main")!.append(dialog);
   dialog.showModal();
+  $("automatic")!.checked = scope.auto;
+  $("selectSites")!.onclick = () => inputs.forEach((i) => (i.checked = true));
   dialog.onclose = () => dialog.remove();
   $("decline")!.onclick = () => dialog.close();
   $("approve")!.disabled = !inputs.length;
   action("approve", async () => {
     const approved = inputs.filter((i) => i.checked).map((i) => i.value);
     guard();
+    const auto = $("automatic")!.checked;
     dialog.close();
     let job = q.stop,
       granted = false;
@@ -353,13 +394,20 @@ async function configure(q: Queue) {
       }
       granted = true;
       guard();
-      const unused = await cache.consent(k, approved, guard);
+      const unused = await cache.consent(
+        k,
+        mode === "all"
+          ? approved
+          : [...new Set([...scope.origins, ...approved])],
+        guard,
+        auto,
+      );
       guard();
       q.cancel();
       job = q.stop;
       notify(q.l);
       void cache.releaseGrants(unused).catch(() => {});
-      await q.start(true);
+      await q.start(true, mode, approved);
     } catch {
       if (granted)
         void cache
@@ -379,12 +427,12 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
  <small>Chrome limits how much storage this extension can use. Your cache limit is a maximum, not reserved space. Available space varies by device and is shared with other LockMarks data. Chrome may clear stored data. Keep an encrypted backup of your private bookmarks.</small>
  <p>Reducing the limit may remove older images.</p><button id="applyLimit">Apply</button><button id="resetLimit">Reset to 100 MB</button><div id="warning"></div><div role="alert" id="imageError"></div>
  ${queues
-   .map(({ l, session }) =>
+   .map(({ l, session, recent }) =>
      !session
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
- <small>${l ? "Automatically retrieve private images on unlock and changes. Clearing turns this off." : "Download only on confirmation."}</small>
- <button id="refresh${l}">Refresh</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+ <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
    )
    .join("")}</section>`,
   );
@@ -438,8 +486,8 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       action("cache" + l, () =>
         !$("cache" + l)!.checked ? clear(true) : configure(q),
       );
-      action("clear" + l, () => clear(!!l));
-      action("refresh" + l, () => configure(q));
+      action("clear" + l, () => clear(true));
+      action("refresh" + l, () => configure(q, $("batch" + l)!.value));
       action("stop" + l, async () => {
         q.cancel();
         notify(l);

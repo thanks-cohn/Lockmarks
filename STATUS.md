@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E03 · Measure archived preview baseline. PASS python tests/coverage.py baseline simulated ordinary harness. Coverage FAIL against P4. 120 saves, 350 failures, 30 excluded, zero excluded hits or deletes. 242 IDB puts including directory. At eight 5 ms polls 101 visible then 107 after page reload without requests, no wrong pixels, no art. IDB reads including directory 2081 then 1204. Timing dependent. Private and installed NOT RUN.
+E04 · Connect preview receipts and scoped consent. PASS check, lint, build, npm test 34/34, python tests/coverage.py receipt and python tests/management.py images. Simulated 500-row receipt, cancel without visits, opt-in isolation, private reload and clear retry. Inspected synthetic narrow and desktop views. Installed BLOCKED.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

@@ -26,7 +26,11 @@ def test(p,base):
     expect(p.locator('.leaf')).to_have_count(500,timeout=90000)
     print('receipt',p.get_by_text('Get preview images',exact=True).count(),flush=True)
     assert not p.evaluate('hits.length')
-    p.click('#settings')
+    if historical:p.click('#settings')
+    else:
+        p.click('#getImages');expect(p.locator('#batch0')).to_have_value('recent')
+        if 'receipt' in sys.argv:
+            p.click('#refresh0');p.click('#decline');assert not p.evaluate('hits.length');return
     p.click('#cache0')
     print(p.inner_text('#imageConsent h3'),flush=True)
     p.click('#approve')

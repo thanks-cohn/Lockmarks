@@ -233,3 +233,10 @@ Previous verified tip 4e4c7691e4d0c3d1e9edf7ac9e91e2cd6a6124cf.
 P0 synthetic HTML import. No receipt. One origin approved. Of 470 eligible, 420 HTML and 50 direct requests, 160 metadata image attempts including 40 broken first choices. Same-origin policy excluded 100 CDN candidates. Length rejected 60. No icon fallback for 70. 30 genuinely missing. No proof of an owner-specific cause.
 
 PASS python tests/coverage.py baseline simulated ordinary harness. Coverage FAIL against P4. 120 saves, 350 failures, 30 excluded, zero excluded hits or deletes. 242 IDB puts including directory. At eight 5 ms polls 101 visible then 107 after page reload without requests, no wrong pixels, no art. IDB reads including directory 2081 then 1204. Timing dependent. Private and installed NOT RUN.
+
+## E04 · Connect preview receipts and scoped consent
+Previous verified tip 49b003d5362592ad49936c1b40af96b584ba2f87.
+
+P1 WIP. Return eligible records after restore and confirmed identities after partial import. Keep scope in memory for privacy. No automatic retrieval on unlock. Pending synthetic future restore test, race rerun, queue durability and coverage.
+
+PASS check, lint, build, npm test 34/34, python tests/coverage.py receipt and python tests/management.py images. Simulated 500-row receipt, cancel without visits, opt-in isolation, private reload and clear retry. Inspected synthetic narrow and desktop views. Installed BLOCKED.

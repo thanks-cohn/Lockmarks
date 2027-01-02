@@ -290,7 +290,7 @@ def test(p,base):
             raise AssertionError(expr)
         def start(l):
             p.evaluate('hits=[];allow=true;hold=true')
-            click('refresh'+l);click('approve')
+            p.select_option('#batch'+l,'all');click('refresh'+l);click('approve')
             until('hits.length===1')
         p.on('dialog',lambda d:d.accept())
         unlock();click('settings')
@@ -316,7 +316,7 @@ def test(p,base):
         expect(p.locator('#clear1')).to_have_count(0)
         expect(p.locator('#usage')).not_to_contain_text('Layer 2')
         p.evaluate('hold=false;hits=[]')
-        unlock();click('settings')
+        unlock();click('settings');assert not p.evaluate('hits.length');click('refresh1');click('approve')
         expect(p.locator('#progress1')).to_contain_text('1 saved')
         click('manage');click('addPrivate')
         p.fill('#title','New publisher');p.fill('#url','https://new.example.org/no')
@@ -488,8 +488,8 @@ def test(p,base):
         expect(card.locator('img')).to_be_visible()
         p.keyboard.press('Escape');click('bookmarks')
         add('https://www.atlas.example.org/new')
-        click('settings');expect(p.locator('#progress1')).to_contain_text('1 saved')
-        p.evaluate('hold=true;allow=true')
+        click('settings');assert not p.evaluate('hits.length');p.evaluate('allow=true');click('refresh1');click('approve');expect(p.locator('#progress1')).to_contain_text('1 saved')
+        p.evaluate('hold=true;allow=true');p.select_option('#batch1','all')
         click('refresh1');click('approve')
         for _ in range(80):
             if p.evaluate('hits.length>2'):break

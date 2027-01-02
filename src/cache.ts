@@ -87,7 +87,12 @@ async function reveal(bytes: Uint8Array, id: string, k: Protection) {
   );
 }
 type Row = { id: string; l: LayerIndex; size: number; rank: number };
-type Rule = { revision: string; scope?: Uint8Array; grants: string[] };
+type Rule = {
+  auto?: boolean;
+  revision: string;
+  scope?: Uint8Array;
+  grants: string[];
+};
 type State = { limit: number; clock: number; rows: Row[]; rules: Rule[] };
 const empty = (): State => ({
   limit: defaultLimit,
@@ -174,6 +179,7 @@ export async function rule(k: Protection) {
   // Removed Chrome permissions must not revive when another layer regains access.
   const grants = await Promise.all(origins.map((o) => digest("grant " + o)));
   return {
+    auto: r.auto === true,
     revision: r.revision,
     origins: origins.filter((_, i) => r.grants.includes(grants[i])),
   };
@@ -196,6 +202,7 @@ export async function consent(
   k: Protection,
   origins: string[],
   guard: () => void,
+  auto = false,
 ) {
   const l = k ? 1 : 0;
   const scope = origins.length
@@ -205,7 +212,7 @@ export async function consent(
   return transaction((s, db) => {
     guard();
     const prior = s.rules[l];
-    s.rules[l] = { scope, revision: crypto.randomUUID(), grants };
+    s.rules[l] = { auto, scope, revision: crypto.randomUUID(), grants };
     if (!scope || prior.grants.some((g) => !grants.includes(g)))
       discard(s, db, (r) => r.l === l);
     return prior.grants.filter(

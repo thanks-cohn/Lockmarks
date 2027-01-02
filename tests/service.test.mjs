@@ -250,3 +250,30 @@ test("page denial blocks direct reads and writes before native access, including
   assert.throws(guard, /expired/);
   assert.equal(called, false);
 });
+
+test("partial HTML import reports only confirmed native identities", async () => {
+  const s = new Session();
+  s.plus = await (await import("../src/service.ts")).tier();
+  const original = chrome.bookmarks.create;
+  let count = 0;
+  chrome.bookmarks.create = async (o) => {
+    if (count++) throw Error("interrupted");
+    return original(o);
+  };
+  try {
+    const d = {
+      title: "Fixture",
+      url: "https://fixture.example.org/",
+      tags: [],
+      date: 1,
+      path: "Bar",
+    };
+    const rows = await s.save(false, [d, d], "1", undefined, undefined, true);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      [children.at(-1).id],
+    );
+  } finally {
+    chrome.bookmarks.create = original;
+  }
+});
