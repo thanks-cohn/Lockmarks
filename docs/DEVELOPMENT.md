@@ -198,3 +198,10 @@ Prior verified tip [f4ef26132bbcaab87afc74bd68c31457fc32ef6a](https://github.com
 R2/R6. Playwright single-page convenience context refused a second dashboard. Changed the harness to an explicit shared disposable context. Held a private image decode through relock and reauthentication. No late image attached. Next qualify clean builds and timing.
 
 PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.
+
+## D09 · WIP qualify clean binaries and packaged simulations
+Prior verified tip [0311c8bfb4555373da96b091c7ec53fe459a28eb](https://github.com/thanks-cohn/Lockmarks/commit/0311c8bfb4555373da96b091c7ec53fe459a28eb).
+
+A1/R6. Built two disposable exports of 0311c8bfb4555373da96b091c7ec53fe459a28eb with independent npm ci installs. Compared both ZIPs to the exercised bundle. Recorded synthetic evidence, limitations and recovery. Timing and remote ZIP comparison remain.
+
+PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.

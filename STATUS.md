@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D08 · WIP verify multi-view privacy and regression behavior. PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.
+D09 · WIP qualify clean binaries and packaged simulations. PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -7,12 +7,12 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 
 |Gate and owner|Status and next action|
 |---|---|
-|A1 build.mjs, package_check.py|PASS version isolation. Clean package qualification NOT RUN|
+|A1 build.mjs, package_check.py|PASS version isolation. Clean builds PASS, remote ZIP pending|
 |R1–4 search and action scope|PASS parser, simulated searches, review invalidation and dense checks|
 |A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard placement.ts, preview.ts, localStorage|PASS simulated placement and schema, both tiers, Auto default|
 |Lock cleanup, ui.ts and service.ts|PASS simulated privacy, cross-tab downgrade PASS|
-|Regression and performance|PASS core, graph and management simulations. Benchmark NOT RUN|
+|Regression and performance|PASS core, graph and management simulations. Benchmark pending|
 |Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
 |A2 external launcher|Removed by owner. No implementation|
 |R5 next phase|All eleven capabilities reserved for explicit future kickoff|

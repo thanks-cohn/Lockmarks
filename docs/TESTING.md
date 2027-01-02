@@ -1,3 +1,58 @@
+# Phase 1.3 qualification · local dashboard
+
+[Sanitized results](dashboard/qualification.txt) · [Previous archive hashes](dashboard/archives.sha256) · [Exact build input](https://github.com/thanks-cohn/Lockmarks/commit/0311c8bfb4555373da96b091c7ec53fe459a28eb)
+
+**PARTIAL** · Real extension installation is BLOCKED. Chromium 156.0.8078.79 is managed with ExtensionInstallBlocklist containing a wildcard. The previous unpacked-load rejection remains applicable. No changes to administrator policy, no host requests to test websites and no real bookmarks used. The launcher was canceled, never a qualification gate.
+
+[Audit](PHASE-1.3-AUDIT.md) · [Feature inventory](../STATUS.md) · [Maintenance guide](ARCHITECTURE.md) · [Checkpoint log](DEVELOPMENT.md). D01 onward are chronological results at the end of this document. Reports for earlier versions are historical. In particular, never run an old build in a checkout containing the archived ZIPs.
+
+## Reproduce 1.3
+
+Linux with Node 24, npm, Python 3.12, Playwright, /usr/bin/chromium, zip and unzip. Use a fresh clone, retain an independent copy of the downloaded archive and run the following in the repository root. UI fixtures only write synthetic screenshots under docs/dashboard. Run the timing benchmark without other workloads.
+
+```sh
+set -e
+sha256sum -c docs/dashboard/archives.sha256
+npm ci
+npm run check
+npm run lint
+npm test
+npm audit
+npm run build
+sha256sum LockMarks-dev-1.3.zip
+unzip -t LockMarks-dev-1.3.zip
+PYTHONPATH=tests python -c 'from package_check import extract; import tempfile; extract(tempfile.mkdtemp())'
+npm run release
+cmp dist/manifest.json release/manifest.json
+grep -q 'Developer only' dist/ui.js
+if grep -q 'Developer only' release/ui.js; then exit 1; fi
+python tests/ui.py
+for mode in search edges placement review privacy cross preview menus images races
+do
+  python tests/management.py "$mode"
+done
+python tests/graph_ui.py
+python tests/graph_ui.py dense
+python tests/graph_ui.py advanced
+python tests/graph_ui.py perf
+sha256sum -c docs/dashboard/archives.sha256
+git diff --exit-code -- LockMarks-dev.zip LockMarks-dev-1.1.zip LockMarks-dev-1.2.zip
+```
+
+To reproduce from a specific commit use `git archive <source-SHA>` piped to tar in two separate empty directories. Run the install, validation and build steps independently in each. Use cmp on the two generated ZIPs and compare to your preserved download. Tests/package verification compare all eight extracted files with dist. The ZIP root contains manifest.json, icon.png, page.html, popup.html, style.css, ui.js, worker.js and THIRD-PARTY.txt. Required permissions remain bookmarks, activeTab, storage and contextMenus. Optional HTTPS access remains solely for approved image downloads. No content scripts or new browser permissions. management.py and ui.py apply the page CSP on loopback. graph_ui.py uses instrumentation without enforcing extension CSP. These simulations exercise real rendering and IndexedDB with replacement Chrome APIs.
+
+## Synthetic evidence
+
+- [Search](dashboard/search.png) · Input, operators and pills compile identically. review alters the active query then deletes a source in a separate attempt. Both stale confirmations must refuse the write. advanced switches between valid, malformed and denied queries before resetting. See [500/1000 samples](dashboard/advanced.txt).
+- [Automatic](dashboard/edge-auto.png) · [Persistent](dashboard/edge-on.png) · [Corner](dashboard/corner.png) · [Narrow](dashboard/edge-narrow.png) · [Dense before](dashboard/dense-auto.png) · [Dense after](dashboard/dense-all.png). geometry.py compares transformed boundary intersections with actual text and checks every rendered label against viewport and control boxes. A narrow gap can make very long names physically impossible to fit. Deliberate text overlap is expected.
+- [Normal](dashboard/normal.png) · [Foreground](dashboard/foreground.png) · [Cleared](dashboard/cleared.png). The overlap fixture places two synthetic nodes at one coordinate before checking the active click and restored order. Search deliberately preserves camera and folds, superseding the old auto-fit expectation. Fit remains explicit.
+- [Anchors](dashboard/anchors.png) · [Custom](dashboard/custom.png) · [Narrow placement](dashboard/placement-narrow.png). Tests check all nine positions, small pointer movements, bounds, persistence, reset, keyboard and corrupt values.
+- privacy removes the prompt, invokes detached actions and compares the DOM and accessibility text to private synthetic markers. cross holds a mock image decode over a private relock and subsequent unlock. ui.py uses a 500-record encrypted fixture, downgrade from another tab and heap cleanup checks. No claim of forensic erasure.
+
+## NOT RUN on an installed browser
+
+Use README's owner checklist when installation is permitted. Verify toolbar and context-menu save, native changes and Sync implications, permission prompts and background revocation, real browser restart, device touch and OS storage pressure. Live publisher, cloud, real account and billing tests were not performed. No next-phase capability was implemented.
+
 # Phase 1.2 verification · 2027-01-02
 
 [Developer archive](../LockMarks-dev-1.2.zip) · [Feature inventory](../STATUS.md) · [Architecture](ARCHITECTURE.md) · [Checkpoint history](DEVELOPMENT.md)
@@ -259,3 +314,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D07** · PASS python tests/management.py review, python tests/graph_ui.py advanced, python tests/ui.py exit 0. Advanced 500/1000 live search 59.7/81.7 ms and submitted drawer 74.7/50.2 ms (single observations under concurrent load). 500 private unlock 1.298 s, cross-tab downgrade and zero retained retired references passed. Installed BLOCKED.
 
 **D08** · PASS python tests/management.py cross, menus, images and races and python tests/graph_ui.py exit 0. Cross-dashboard placement, lock broadcasts, URL revocation, 1000-record graph, independent drawer and transfer regressions. Installed BLOCKED.
+
+**D09** · PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
