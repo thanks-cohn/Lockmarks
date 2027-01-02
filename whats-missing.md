@@ -4,6 +4,9 @@
 
 ## What passed
 
+- E31 passed the dense drag coordinate and private lock tests. Two independent clean builds matched both archives. The [50 Free Map trials](docs/graph/E31-results.md) passed relative FPS. Pointer p95 failed at 1,000 records, and one pan interval exceeded 200 ms. A separate replay recorded a 304.7 ms long animation frame.
+
+
 - E30 passed 64 Node tests, TypeScript, lint, both focused consent and cancellation simulations, two clean archive reproductions, Store core simulation, four inactive-state checks and dense geometry assertions. Full results and historical failures are in [testing](docs/TESTING.md).
 
 ### Historical checkpoints

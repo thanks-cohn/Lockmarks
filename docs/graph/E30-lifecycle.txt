@@ -1,0 +1,36 @@
+LockMarks-E30-owner.zip 947875db2bc41832a88f5a2ba3c219e1c32d7fce46db0adc90f781389a3521f0
+156.0.8078.79
+workload 500 trials 5
+rAF baseline ms 16.663333333333338
+frames over 50 ms [83.30000000000018]
+warm 1 {"usable": 391, "search": 59.6, "drawer": 46.7, "feedback": 69.8, "settle": 817.7, "fps": 58.21, "medianFrame": 16.7, "p95": 16.8, "max": 83.3, "stalls50": 1}
+frames over 50 ms [66.59999999999945, 66.70000000000027]
+warm 2 {"usable": 360.8, "search": 64.6, "drawer": 37.3, "feedback": 52.8, "settle": 831, "fps": 57.8, "medianFrame": 16.7, "p95": 16.8, "max": 66.7, "stalls50": 2}
+frames over 50 ms []
+warm 3 {"usable": 267.7, "search": 146.1, "drawer": 62.7, "feedback": 65.6, "settle": 840.9, "fps": 59.01, "medianFrame": 16.7, "p95": 16.8, "max": 49.9, "stalls50": 0}
+frames over 50 ms []
+warm 4 {"usable": 268.5, "search": 123.3, "drawer": 83.1, "feedback": 69.4, "settle": 755.7, "fps": 59.8, "medianFrame": 16.7, "p95": 16.8, "max": 33.4, "stalls50": 0}
+frames over 50 ms [100]
+warm 5 {"usable": 237.9, "search": 52.5, "drawer": 63.9, "feedback": 49.3, "settle": 790.1, "fps": 57.21, "medianFrame": 16.7, "p95": 16.8, "max": 100, "stalls50": 1}
+medians {"usable": 268.5, "search": 64.6, "drawer": 62.7, "feedback": 65.6, "settle": 817.7, "fps": 58.21, "medianFrame": 16.7, "p95": 16.8, "max": 66.7, "stalls50": 1}
+before {'documents': 1, 'nodes': 3460, 'jsEventListeners': 3722}
+after 100 mode and drawer cycles {'documents': 1, 'nodes': 3492, 'jsEventListeners': 3722}
+idle 2s {'changes': 0, 'frames': 0, 'worlds': 1}
+LockMarks-E30-owner.zip 947875db2bc41832a88f5a2ba3c219e1c32d7fce46db0adc90f781389a3521f0
+156.0.8078.79
+workload 1000 trials 5
+rAF baseline ms 17.221399999999996
+frames over 50 ms [50.099999999999454, 50.099999999999454, 66.60000000000036, 66.80000000000018, 83.29999999999927, 100, 133.40000000000055]
+warm 1 {"usable": 462.9, "search": 124.4, "drawer": 144.4, "feedback": 134.4, "settle": 1754.5, "fps": 31.4, "medianFrame": 33.3, "p95": 50, "max": 133.4, "stalls50": 7}
+frames over 50 ms [50.099999999998545, 50.099999999999454, 50.100000000000364, 66.59999999999945, 66.60000000000036, 66.69999999999982, 83.39999999999964, 99.89999999999964]
+warm 2 {"usable": 416.7, "search": 130.3, "drawer": 163.8, "feedback": 118.4, "settle": 1732.7, "fps": 32.2, "medianFrame": 33.3, "p95": 50, "max": 99.9, "stalls50": 8}
+frames over 50 ms [50.099999999999454, 50.099999999999454, 50.100000000000364, 50.100000000000364, 50.100000000000364, 66.60000000000036, 66.69999999999982, 66.69999999999982, 100]
+warm 3 {"usable": 431.9, "search": 137.9, "drawer": 110.3, "feedback": 198.7, "settle": 1771.3, "fps": 30.3, "medianFrame": 33.3, "p95": 50.1, "max": 100, "stalls50": 9}
+frames over 50 ms [50.099999999998545, 50.100000000000364, 50.100000000000364, 50.100000000000364, 66.60000000000036, 66.69999999999891, 83.30000000000018]
+warm 4 {"usable": 479.8, "search": 123.9, "drawer": 122.7, "feedback": 158.7, "settle": 1896.8, "fps": 28.4, "medianFrame": 33.3, "p95": 50, "max": 83.3, "stalls50": 7}
+frames over 50 ms [50.099999999999454, 66.69999999999982, 66.69999999999982, 66.70000000000073, 116.69999999999982]
+warm 5 {"usable": 423.6, "search": 109.5, "drawer": 102.9, "feedback": 108.3, "settle": 1217.8, "fps": 32.4, "medianFrame": 33.3, "p95": 50, "max": 116.7, "stalls50": 5}
+medians {"usable": 431.9, "search": 124.4, "drawer": 122.7, "feedback": 134.4, "settle": 1754.5, "fps": 31.4, "medianFrame": 33.3, "p95": 50, "max": 100, "stalls50": 7}
+before {'documents': 1, 'nodes': 5960, 'jsEventListeners': 6722}
+after 100 mode and drawer cycles {'documents': 1, 'nodes': 6015, 'jsEventListeners': 6729}
+idle 2s {'changes': 0, 'frames': 0, 'worlds': 1}

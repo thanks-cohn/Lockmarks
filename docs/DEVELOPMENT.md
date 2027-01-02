@@ -384,3 +384,6 @@ Parent E29 5652003e4f4846774dea3ffc7ed40349beb157b1 verified. The 500-row automa
 
 ## E31 · D6 pointer work
 Verified E30 7f798cb9fe2ce130c7f8302cbdb940092e5d443a. After 134.4 ms median feedback at 1,000 entries, defer dense collision work to release. Both dense pointer checks and held automatic private lock passed. See [tests](TESTING.md). Keep active performance comparative qualification open.
+
+## E32 · D6 qualification hold
+Verified E31 998b80f85ee02adafb009ea13d5e9c1c30b5ce72. Retained 50 Free Map comparisons, lifecycle sample and three diagnostic replays. Relative FPS passed. Pointer p95 failed at 1,000 and a 216.6 ms interval remains unexplained. A separate replay recorded 304.7 ms of main-thread frame duration. E31 remains the test package. See [results](graph/E31-results.md) and [method](TESTING.md).

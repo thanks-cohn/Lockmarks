@@ -2,7 +2,7 @@
 
 **Production hold.** Current owner and Store packages, hashes, installation and rollback guidance are in [whats-missing.md](whats-missing.md) and [README](README.md). Historical E17–E26 results below remain tied to their own archives. All current browser tests used extracted files, simulated Chrome APIs and synthetic records. None establish installed Chrome behavior.
 
-## E31 · Current engineering qualification
+## E32 · Current engineering qualification
 
 | Requirement | Evidence | Disposition |
 |---|---|---|
@@ -22,7 +22,7 @@
 | D4 vault migration | Encrypted backup, wrong key, tamper, replacement, rotation and recovery tests. 100 lock cycles and 1.3 rollback rehearsal in simulation. | Same-identity installed rollback and fresh offline restoration pending |
 | D5 network | Optional HTTP and HTTPS only. Contact requires approval. Redirect target checked before request. Tracking-field HTTP 400 retry preserves content encoding. | Verify actual domains, denial, browser revocation, login walls and 499-row results |
 | D6 idle | Same graph implementation in E29 measured over 60 seconds per state, 500 and 1,000 rows. Largest increase 3.03 percentage points. | Passed this simulation under concurrent load. Low-end target unverified |
-| D6 active | E31 dense pointer alignment passed at both sizes. Prior 200 ms outliers remain unresolved. Dense motion uses stepped marker updates. | Hold for controlled per-layout FPS, gesture, memory and latency comparisons |
+| D6 active | [50 Free Map trials](docs/graph/E31-results.md) met relative FPS. Ready and drawer latency or pointer targets missed on some configurations. One Subtle pan interval reached 216.6 ms at 1,000 rows. A separate diagnostic frame lasted 304.7 ms. | Fail. Investigate the outlier and latency on controlled target hardware. The other seven layouts still need active comparisons. |
 | E1 package | Root manifest, permissions, CSP, CRC, icons, worker, licenses and developer UI separation checked. | Passed archive checks |
 | E2 reproduction | Two separate clean staged exports, each installed from lockfile and built both ZIPs. Both hashes matched twice. | Passed |
 | E3 installed Store | Managed Chromium cannot install this package. | Blocked |

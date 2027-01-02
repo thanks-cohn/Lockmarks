@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E32 · [Free Map comparisons](docs/graph/E31-results.md) · E31 remains the latest packaged source. Run python tests/compare.py to repeat all 50 trials. Hold on latency, installed Chrome and owner image evidence.
 E31 · Dense drag and private auto-lock passed. [Owner and Store archives](whats-missing.md). Hold pending comparative evidence and installed gates. Run python tests/graph_ui.py dense-drag.
 E30 · [Current qualification](QUALIFICATION.md) · [Owner test and hashes](whats-missing.md). Production hold. Run npm ci, npm run check, npm run lint, npm test, npm run build and npm run release. Resume with python tests/coverage.py auto and the private variant. Older handoffs follow.
 E26 handoff · See [what remains](whats-missing.md). E25 packages are reproducible and remain on production hold.

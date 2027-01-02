@@ -473,3 +473,19 @@ Both E31 archives matched in two independent clean staged builds using npm ci an
 
 d777961ed1f2be09975ef9fe4469804b9d696cb13544cd96e62f17d38fc1fc9a  LockMarks-E31-owner.zip
 947a5ad690b84285dcba4b18a4a27a61339d5856f3aa0d573c6f49f065cb879c  LockMarks-E31-store.zip
+
+## E32 · D6 comparison on E31
+
+Tested source and archives [998b80f85ee02adafb009ea13d5e9c1c30b5ce72](https://github.com/thanks-cohn/Lockmarks/commit/998b80f85ee02adafb009ea13d5e9c1c30b5ce72). See [results](graph/E31-results.md), [raw comparison trials](graph/E31-comparison.jsonl) and [earlier lifecycle samples](graph/E30-lifecycle.txt).
+
+Use Python with Playwright and Chromium 156.0.8078.79. Run `npm run build`, then `python -u tests/compare.py > /tmp/lockmarks-comparison.log` and `python tests/compare_summary.py < /tmp/lockmarks-comparison.log`. Both commands exited 0. The comparison script measures, and the report identifies failures. Exit 0 means all samples were collected. It does not establish that thresholds passed.
+
+Five rounds at each size rotated the starting mode across 1.2, 1.3, E31 Off, Subtle and Relaxed. The two historical ZIPs are hash-checked. Each trial used a new browser context, warm-up, then one measured load in a 1366×768 viewport, search, drawer submission, synthetic drag and five seconds of pan and wheel input. The browser is headless and the CPU is shared. No installed extension, physical low-end machine, network or real owner data was involved. Readiness begins when the synthetic bookmark API supplies its data. It excludes password entry and installation. The measured samples are Free Map only.
+
+Five trials cannot establish a reliable population tail. Pointer p95 is the largest of the five samples. At 1,000 rows, E31 Off median pointer feedback was 108 ms versus 127.8 ms in 1.3 and 134.4 ms in the separate E30 diagnostic. These are different runs. No causal attribution is implied. The 100 ms p95 target failed across all three E31 modes at 1,000. Subtle trial five recorded a 216.6 ms frame. Preserve this outlier irrespective of replay results.
+
+The E30 lifecycle runs ended with one document, no animation requests or observed changes over the final two seconds, +32 nodes and unchanged listener count at 500, +55 nodes and +7 listeners at 1,000. Some other checks ran during the lifecycle loops. Repeat with heap snapshots before diagnosing retained objects. The separate encrypted-vault weak-reference test is narrower.
+
+Three [diagnostic replays](graph/E31-replay.jsonl) with `python tests/compare.py --trace-subtle` exited 0. The worst pan interval in each replay was 66.7 ms. Chromium Long Animation Frames observed a separate 304.7 ms frame in replay one across the broader interaction sequence, with 290 ms of script time and 57 ms forced layout. These counters can overlap and include test activity. The original stalled frame was not instrumented and cannot be attributed to that event. Investigate script and layout timing on target hardware. Do not discard the original 216.6 ms result.
+
+Both `python tests/upgrade.py` and `STORE=1 python tests/ui.py` exited 0 on the exact E31 Store ZIP. Same-origin simulated upgrade and rollback preserved both newer native and vault edits. This does not test extension identity or an installed profile.
