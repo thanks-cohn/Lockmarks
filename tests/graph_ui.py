@@ -31,7 +31,7 @@ def run(p,base):
         data=collection(1000,'unique')
         for i,r in enumerate(data):
             r['url']=f'https://www.site-{i%500}.example.org/{i}'
-        load(data);click('settings')
+        load(data);click('settings');p.wait_for_timeout(180);click('Fit')
         cam=transform()
         shot('dense-auto');p.check('#parents')
         labels=p.locator('.labels span')
@@ -39,6 +39,8 @@ def run(p,base):
         assert set(labels.all_text_contents())=={f'site-{i}.example.org' for i in range(500)}
         assert transform()==cam
         shot('dense-all')
+        from geometry import names
+        assert names(p)==500
         click('closeDrawer');p.locator('.hub').first.press('Enter')
         p.locator('[id="−"]').click()
         expect(labels).to_have_count(500)
@@ -92,7 +94,7 @@ def run(p,base):
     p.keyboard.press('Escape');expect(p.locator('#preview')).to_be_hidden()
     camera=transform()
     p.fill('#query','Élan')
-    assert transform()!=camera
+    assert transform()==camera
     p.fill('#query','')
     assert transform()==camera
     p.fill('#query','not-a-bookmark');expect(p.locator('.caption')).to_contain_text('No matching')
@@ -129,7 +131,7 @@ def run(p,base):
         expect(p.locator('#list article')).to_have_count(2)
         shot(size+'-submitted')
         assert transform()==camera
-        p.fill('#draft','missing-title');p.locator('#find button').click()
+        p.fill('#draft','missing-title');p.locator('#find button[aria-label="Search drawer"]').click()
         expect(p.locator('#results')).to_contain_text('No bookmarks')
         click('clear')
         assert p.locator('#list').evaluate('el=>el.scrollTop')==scroll

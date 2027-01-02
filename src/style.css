@@ -880,3 +880,48 @@ dialog input[type="checkbox"] {
 body:has(.searchbar .tokens:not(:empty)) .caption {
   top: 112px;
 }
+#map .dim {
+  opacity: 0.2;
+  pointer-events: none;
+}
+#map.filtered .leaf:not(.dim) .dot,
+#map.filtered .hub:not(.dim) .core {
+  stroke: #1e2624;
+  stroke-width: 2;
+}
+#map.filtered .leaf:not(.dim) line,
+#map.filtered line:not(.dim):not(.leaf line) {
+  opacity: 1;
+  stroke-width: 1.8;
+}
+#map .matchCount {
+  font: bold 9px system-ui;
+  pointer-events: none;
+  fill: #111;
+  stroke: #fff;
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.labels.parents span {
+  white-space: normal;
+  max-width: var(--name-width);
+  overflow-wrap: anywhere;
+  text-align: center;
+  width: max-content;
+}
+.labels.parents span:before {
+  content: "";
+  height: 1px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--length, 0px);
+  transform-origin: left;
+  transform: rotate(var(--angle, 0rad));
+  background: currentColor;
+  opacity: 0.32;
+  z-index: -1;
+}
+.leaf.picked .outer {
+  display: block;
+}

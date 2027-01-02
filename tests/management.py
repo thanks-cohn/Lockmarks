@@ -24,6 +24,52 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'edges' in sys.argv:
+        from geometry import names
+        p.evaluate("""()=>localStorage.rows=JSON.stringify(['a','b','c'].map((title,i)=>({id:String(i+2),index:i,parentId:'1',title,dateAdded:1700000000000,url:'https://www.'+(i===2?'x'.repeat(60)+'.'+'y'.repeat(60):'atlas')+'.example.org/'+i})))""")
+        enter()
+        hub=p.locator('.hub[aria-label^="atlas"]').first
+        def pan(x,y):
+            hub.evaluate("""(n,[x,y])=>{
+             const root=document.querySelector('#map'),b=n.querySelector('.core').getBoundingClientRect()
+             const mouse=(target,type,a,c)=>target.dispatchEvent(new MouseEvent(type,{view:window,bubbles:true,cancelable:true,clientX:a,clientY:c,buttons:1}))
+             mouse(root,'mousedown',120,140)
+             mouse(window,'mousemove',120+x-b.x-b.width/2,140+y-b.y-b.height/2)
+             mouse(window,'mouseup',120,140)
+            }""",[x,y])
+            p.wait_for_timeout(180)
+        pan(8,9);shot('edge-auto')
+        click('settings');p.check('#parents');click('closeDrawer')
+        p.wait_for_timeout(230)
+        for x,y in [(8,9),(680,5),(1359,7),(1359,380),(1359,758),(680,758),(8,758),(-5,380)]:
+            pan(x,y);assert names(p)>0
+            if y==9:shot('edge-on')
+            if x==1359 and y==758:shot('corner')
+        pan(-2000,-2000);assert names(p)==0
+        click('Fit');assert names(p)==2
+        click('bookmarks');assert names(p)==2
+        click('closeDrawer');p.set_viewport_size({'width':390,'height':780})
+        click('Fit');assert names(p)>0;shot('edge-narrow')
+        p.set_viewport_size({'width':1366,'height':768});click('Fit');p.locator('[id="+"]').click()
+        names(p)
+        hub.press('Enter');p.fill('#query','title:a')
+        expect(hub.locator('text')).to_have_text('1')
+        assert hub.get_attribute('aria-expanded')=='false'
+        hub.press('Enter');names(p)
+        p.fill('#query','');shot('normal')
+        before=p.locator('.world').get_attribute('style')
+        order=p.locator('.leaf').evaluate_all('a=>a.map(n=>n.dataset.key)')
+        p.evaluate("""()=>{const [a,b]=document.querySelectorAll('.leaf'); b.setAttribute('transform',a.getAttribute('transform'))}""")
+        p.fill('#query','title:a');shot('foreground')
+        assert p.locator('.world').get_attribute('style')==before
+        assert p.locator('.leaf').last.get_attribute('data-key')=='chrome:2'
+        a.click();expect(card.locator('b')).to_have_text('a')
+        p.keyboard.press('Escape')
+        p.fill('#query','');expect(p.locator('.dim')).to_have_count(0)
+        assert p.locator('.leaf').evaluate_all('a=>a.map(n=>n.dataset.key)')==order
+        shot('cleared')
+        print('PASS measured edges, corners, drawer, narrow, collapse, overlap hit and order')
+        return
     if 'search' in sys.argv:
         q=p.locator('#query');d=p.locator('#draft')
         for field in ['Folder','Website','Tags','Title','URL','Layer 1']:
@@ -222,8 +268,8 @@ def test(p,base):
     labels=p.locator('#map .labels span')
     cam=p.locator('.world').get_attribute('style')
     shot('automatic')
-    p.check('#parents');expect(labels).to_have_count(1)
-    expect(labels).to_have_text('atlas.example.org')
+    p.check('#parents');expect(labels).to_have_count(2)
+    assert set(labels.all_text_contents())=={'atlas.example.org','docs.coast.example.org'}
     assert p.locator('.world').get_attribute('style')==cam
     shot('parents')
     click('closeDrawer')
@@ -236,7 +282,7 @@ def test(p,base):
     enter();click('settings')
     expect(p.locator('#cardMode')).to_have_value('click')
     expect(p.locator('#parents')).to_be_checked()
-    p.uncheck('#parents');expect(labels).not_to_have_count(1)
+    p.uncheck('#parents');expect(p.locator('.labels.parents')).to_have_count(0)
     click('closeDrawer')
     unlock()
     assert p.locator('.vaultline').bounding_box()['height']<36

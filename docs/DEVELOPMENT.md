@@ -163,3 +163,10 @@ Prior verified tip [6575cdb3fbf7be0b3f1b29c979a9d8c2dae3fe20](https://github.com
 R1–R4. filters.ts edits visible syntax so pills and typing cannot disagree. UI submits drawer drafts separately. graph.ts supplies matched IDs to menu.ts. Review checks source and query again. First test failed because an open filter panel intercepted Clear. Dismiss it on input. Next address graph order and geometry.
 
 PASS npm run check, lint, build and python tests/management.py search (exit 0 after panel fix). Synthetic capture dashboard/search.png. Installed BLOCKED.
+
+## D04 · WIP measured parent labels and stable foreground
+Prior verified tip [8da5dab515612a9aa2a7374a459a30b02e5a7010](https://github.com/thanks-cohn/Lockmarks/commit/8da5dab515612a9aa2a7374a459a30b02e5a7010).
+
+A3/A4. The prior search reframed and expanded the graph. Keep coordinates and folds, count collapsed matches, reorder within SVG layers and remove faded hit targets. First dense run expected 500 while only 456 intersected after opening the drawer. Fit before matched captures and compare every visible rectangle independently. Next position dashboard previews.
+
+PASS check, lint, build, python tests/management.py edges and python tests/graph_ui.py dense exit 0. Verified corners, partial and invisible boundaries, controls, 500 paired hosts, overlap clicks and clear. Installed BLOCKED.

@@ -249,3 +249,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D02** · PASS node --test tests/search.test.mjs 4/4, npm run check and lint exit 0. Packaged search NOT RUN.
 
 **D03** · PASS npm run check, lint, build and python tests/management.py search (exit 0 after panel fix). Synthetic capture dashboard/search.png. Installed BLOCKED.
+
+**D04** · PASS check, lint, build, python tests/management.py edges and python tests/graph_ui.py dense exit 0. Verified corners, partial and invisible boundaries, controls, 500 paired hosts, overlap clicks and clear. Installed BLOCKED.

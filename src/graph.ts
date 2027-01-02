@@ -1,3 +1,4 @@
+import { visible, placeLabels } from "./labels.ts";
 import { queryFor } from "./search.ts";
 import { controls, type Action } from "./menu.ts";
 import { prefs, previews } from "./preview.ts";
@@ -61,8 +62,7 @@ export function graph(
     initialized = false,
     gesture = false;
   let view: Box | undefined,
-    camera = zoomIdentity,
-    saved: ZoomTransform | undefined;
+    camera = zoomIdentity;
   let unlocked = false;
   let points: Point[] = [],
     hubs: Hub[] = [],
@@ -149,7 +149,7 @@ export function graph(
         if (x !== nx || y !== ny) {
           const shift = (t: ZoomTransform) =>
             zoomIdentity.translate(t.x + nx - x, t.y + ny - y).scale(t.k);
-          if (saved) saved = shift(saved);
+
           set(shift(camera));
         }
       }
@@ -163,8 +163,19 @@ export function graph(
     root,
     document.querySelector("aside")!,
     document.querySelector(".tools")!,
+    document.querySelector("#preview")!,
+    document.querySelector(".searchbar")!,
   ])
     observer.observe(el);
+  document.fonts.addEventListener("loadingdone", requestLabels, {
+    signal: abort.signal,
+  });
+  const watch = new MutationObserver(requestLabels);
+  watch.observe(document.querySelector(".searchbar")!, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+  });
   function requestLabels() {
     if (!dead && !frame)
       frame = requestAnimationFrame(() => {
@@ -182,6 +193,7 @@ export function graph(
         y: number;
         text: string;
         priv: boolean;
+        offset?: number;
       }[] = [];
     const tools = document.querySelector(".tools")!.getBoundingClientRect();
     occupied.push({ x: tools.x, y: tools.y, w: tools.width, h: tools.height });
@@ -223,17 +235,20 @@ export function graph(
     const allParents = mode === "Website" && prefs().parents;
     for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
       if (allParents) {
-        if (h.members.length > 1)
+        const x = camera.applyX(h.x),
+          y = camera.applyY(h.y);
+        if (visible(x, y, h.r * camera.k, right))
           texts.push({
             id: h.id,
             text: h.name,
-            x: camera.applyX(h.x),
-            y: camera.applyY(h.y) + h.core * camera.k + 13,
+            x,
+            y,
+            offset: h.core * camera.k + 6,
             priv: h.private,
           });
         continue;
       }
-      if (query && !matching.has(h.id)) continue;
+
       const x = camera.applyX(h.x),
         y = camera.applyY(h.y);
       if (
@@ -252,7 +267,7 @@ export function graph(
     }
     if (!allParents && camera.k > 2.3)
       for (const l of leaves)
-        if (!folded.has(l.home.id) && (!query || matching.has(key(l.point))))
+        if (!folded.has(l.home.id))
           add(
             key(l.point),
             title(l.point),
@@ -260,7 +275,13 @@ export function graph(
             camera.applyY(l.home.y + l.y) + 14,
             l.point.private,
           );
+    if (query)
+      texts.sort(
+        (a, b) => Number(matching.has(a.id)) - Number(matching.has(b.id)),
+      );
     labels
+      .classed("parents", allParents)
+      .style("--name-width", Math.max(10, Math.min(340, right - 12)) + "px")
       .selectAll<HTMLSpanElement, (typeof texts)[number]>("span")
       .data(texts, (d) => d.id)
       .join("span")
@@ -271,7 +292,14 @@ export function graph(
       .attr("class", (d) => (d.priv ? "secret" : ""))
       .each(function (d) {
         if (this.textContent !== d.text) this.textContent = d.text;
+        this.classList.toggle("dim", !!query && !matching.has(d.id));
+        if (allParents) {
+          this.dataset.x = String(d.x);
+          this.dataset.y = String(d.y);
+          this.dataset.offset = String(d.offset);
+        }
       });
+    if (allParents) placeLabels(labels.node()!, right);
   }
   function fit(list = hubs, maximum = 3.5) {
     if (!view || !list.length) return;
@@ -322,7 +350,23 @@ export function graph(
   function hidden() {
     islands
       .selectAll<SVGGElement, Hub>(".hub")
-      .attr("aria-expanded", (h) => String(!folded.has(h.id)));
+      .attr("aria-expanded", (h) => String(!folded.has(h.id)))
+      .each(function (h) {
+        const count =
+          query && folded.has(h.id)
+            ? h.members.filter((p) => matching.has(key(p))).length
+            : 0;
+        const badge = this.querySelector("text")!;
+        badge.textContent = count ? String(count) : "";
+        this.setAttribute(
+          "aria-label",
+          (h.private ? "Private · " : "") +
+            h.name +
+            " · " +
+            h.members.length +
+            (count ? " · " + count + " matching" : ""),
+        );
+      });
     dots
       .selectAll<SVGGElement, Leaf>(".leaf")
       .attr("display", (l) => (folded.has(l.home.id) ? "none" : null));
@@ -414,6 +458,11 @@ export function graph(
           .attr("tabindex", 0);
         for (const name of ["boundary", "outer", "core", "hit"])
           group.append("circle").attr("class", name);
+        group
+          .append("text")
+          .attr("text-anchor", "middle")
+          .attr("dy", ".35em")
+          .attr("class", "matchCount");
         return group;
       })
       .attr("data-hub", (h) => h.id)
@@ -461,7 +510,7 @@ export function graph(
       " · " +
       host(l.point);
     const choose = (l: Leaf, e: Event) => {
-      if (!dead) {
+      if (!dead && (!query || matching.has(key(l.point)))) {
         selected = l.home.id;
         preview.card(
           l.point,
@@ -477,6 +526,7 @@ export function graph(
       .on("pointerenter focus", (e, l) => {
         if (
           dead ||
+          (query && !matching.has(key(l.point))) ||
           menu.busy() ||
           gesture ||
           active ||
@@ -508,6 +558,9 @@ export function graph(
       )
       .join("line")
       .style("color", (d) => d.h.color);
+    groups.attr("data-order", (_, i) => i);
+    satellites.attr("data-order", (_, i) => i);
+    edges.attr("data-order", (_, i) => i);
     render = (movingLeaves = false) => {
       if (dead) return;
       groups.attr("transform", move);
@@ -559,7 +612,7 @@ export function graph(
     render(true);
     if (reset || !initialized) fit();
     initialized = true;
-    search(query, false);
+    search(query);
     if (animate && !reduced()) {
       const targets = leaves.map((l) => ({
         l,
@@ -584,12 +637,12 @@ export function graph(
       step(start);
     }
   }
-  function search(s: string, frameResults = true) {
+  function search(s: string) {
     if (dead) return;
     preview.clear();
     menu.reset();
     query = s.trim();
-    if (query && !saved) saved = camera;
+
     matching.clear();
     const result = queryFor(query, unlocked);
     let count = 0;
@@ -599,7 +652,6 @@ export function graph(
         matching.add(key(l.point));
         for (const h of l.links) {
           matching.add(h.id);
-          folded.delete(h.id);
         }
       }
     dots
@@ -622,14 +674,22 @@ export function graph(
             ? ""
             : "Save a bookmark to start your map",
     );
-    if (query && count && frameResults)
-      fit(
-        hubs.filter((h) => matching.has(h.id)),
-        6,
-      );
-    if (!query && saved) {
-      set(saved);
-      saved = undefined;
+    // Layer order is restored from the bound dataset, not the last query.
+    if (query || root.classList.contains("filtered")) {
+      root.classList.toggle("filtered", !!query);
+      for (const g of [dots.node()!, islands.node()!, cross.node()!]) {
+        const nodes = Array.from(g.children);
+        nodes.sort(
+          (a, b) =>
+            Number(a.classList.contains("dim")) * -1 +
+              Number(b.classList.contains("dim")) ||
+            Number(a.getAttribute("data-order")) -
+              Number(b.getAttribute("data-order")),
+        );
+        for (let i = 0; i < nodes.length; i++)
+          if (g.children[i] !== nodes[i])
+            g.insertBefore(nodes[i], g.children[i]);
+      }
     }
     hidden();
   }
@@ -645,7 +705,7 @@ export function graph(
       else if (cmd !== "Reset") mode = cmd;
       query = selected = focus = "";
       hint.text("");
-      saved = undefined;
+
       folded.clear();
       layout(true, cmd !== "Reset");
     } else
@@ -693,6 +753,7 @@ export function graph(
       stop();
       abort.abort();
       observer.disconnect();
+      watch.disconnect();
       cancelAnimationFrame(measure);
       cancelAnimationFrame(frame);
       behavior.on("zoom start end", null);
@@ -707,7 +768,7 @@ export function graph(
       points = [];
       hubs = [];
       leaves = [];
-      saved = undefined;
+
       active = undefined;
       sim = undefined;
       render = () => {};

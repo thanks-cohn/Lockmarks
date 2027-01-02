@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D03 · WIP integrate independent searches and reviewed scope. PASS npm run check, lint, build and python tests/management.py search (exit 0 after panel fix). Synthetic capture dashboard/search.png. Installed BLOCKED.
+D04 · WIP measured parent labels and stable foreground. PASS check, lint, build, python tests/management.py edges and python tests/graph_ui.py dense exit 0. Verified corners, partial and invisible boundaries, controls, 500 paired hosts, overlap clicks and clear. Installed BLOCKED.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -9,7 +9,7 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 |---|---|
 |A1 build.mjs, package_check.py|PASS version isolation. Clean package qualification NOT RUN|
 |R1–4 search and action scope|PASS parser and simulated UI, privacy pending|
-|A3–4 edge names and foreground|NOT RUN|
+|A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard preview placement|NOT RUN|
 |Lock and downgrade cleanup|NOT RUN|
 |Regression and performance|NOT RUN|

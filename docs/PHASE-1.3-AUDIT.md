@@ -34,3 +34,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D02** · R2–R4. search.ts parses before evaluation so invalid or locked input cannot broaden scope. Preserve real folder segments on new transfers, leave old vaults readable. Next connect the dashboard. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D03** · R1–R4. filters.ts edits visible syntax so pills and typing cannot disagree. UI submits drawer drafts separately. graph.ts supplies matched IDs to menu.ts. Review checks source and query again. First test failed because an open filter panel intercepted Clear. Dismiss it on input. Next address graph order and geometry. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D04** · A3/A4. The prior search reframed and expanded the graph. Keep coordinates and folds, count collapsed matches, reorder within SVG layers and remove faded hit targets. First dense run expected 500 while only 456 intersected after opening the drawer. Fit before matched captures and compare every visible rectangle independently. Next position dashboard previews. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
