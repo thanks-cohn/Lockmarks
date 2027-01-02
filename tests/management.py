@@ -443,10 +443,9 @@ def test(p,base):
         expect(p.locator('#cache0')).to_be_checked()
         click('resetLimit');expect(p.locator('#amount')).to_have_value('100')
         aborted = start('0', 2)
-        issued=p.evaluate('hits.length')
         click('lock');expect(p.locator('#p')).to_be_visible()
-        until(f'aborts==={aborted}')
-        assert p.evaluate('hits.length')==issued
+        assert p.evaluate("Number(sessionStorage.fixtureAborts)") == aborted
+        assert not p.evaluate('hits.length')
         print('PASS low/missing estimates, move, lock and tier aborts, new origins, locked trim')
         return
     if 'menus' in sys.argv:
@@ -650,7 +649,11 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     chrome.permissions={contains:async({origins})=>origins.every(o=>grants().includes(o)),request:async({origins})=>{if(!allow)return false;localStorage.grants=JSON.stringify([...new Set([...grants(),...origins])]);return true},getAll:async()=>({origins:grants()}),remove:async({origins})=>{localStorage.grants=JSON.stringify(grants().filter(o=>!origins.includes(o)));return true}}
     window.fetch=async(url,opts)=>{
       hits.push(url)
-      if(hold)return new Promise((_,reject)=>opts.signal.addEventListener('abort',()=>{aborts++;reject(Error('aborted'))}))
+      if(hold)return new Promise((_,reject)=>opts.signal.addEventListener('abort',()=>{
+        aborts++
+        sessionStorage.fixtureAborts=String(Number(sessionStorage.fixtureAborts||0)+1)
+        reject(Error('aborted'))
+      }))
       if(!url.endsWith('.png'))return new Response(url.endsWith('/c')?'': '<meta property="og:image" content="/image.png">',{headers:{'Content-Type':'text/html'}})
       const c=document.createElement('canvas');c.width=320;c.height=180
       const g=c.getContext('2d');g.fillStyle='#244452';g.fillRect(0,0,320,180);g.fillStyle='#e6c283';g.font='40px serif';g.fillText('Atlas',110,100)

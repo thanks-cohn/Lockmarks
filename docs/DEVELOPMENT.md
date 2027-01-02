@@ -347,3 +347,7 @@ E19 remote baseline 185fe0642299048eae264f15b0c2988c03271a. Kept the developer s
 ## E21 · Measure CPU and preserve coverage evidence
 
 E20 remote baseline a5438fa1b619785aa4340a8b9ccdfc1f8ccec682. Use process CPU and retain all slow frame intervals. The race harness now counts concurrent held requests across origins and verifies each is canceled. Generated screenshots remain outside tracked source.
+
+## E22 · Rehearse upgrade and rollback
+
+E21 baseline fd0cfe3b97499c13371412cd6ebad997fae6126f. Serve the archived 1.3 and Store 1.4 bundles at the same simulated origin. Verify private authorization and native identities, then return to 1.3 with edits made on 1.4. Initiation and abort counters in the image harness survive the page lock reload as test-only state.

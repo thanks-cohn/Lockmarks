@@ -399,3 +399,9 @@ The recovered developer core run and the Store-specific rerun passed. The develo
 Use `LOCKMARKS_PERF_SIZE=1000 LOCKMARKS_PERF_TRIALS=5 python tests/graph_ui.py perf` to retain every interval above 50 ms. The one-trial 1,000-record diagnostic recorded a maximum 766.6 ms frame and 683.3 ms p95 while other suites were active. Keep the outliers and rerun without overlapping suites before assigning a cause.
 
 Use `LOCKMARKS_PERF_SIZE=500 python tests/graph_ui.py idle-cpu` and repeat with 1000. The default 60-second window sums renderer process CPU normalized to one core. A preliminary three-second 500-record run measured Off 0.66%, Subtle 86.79% and Relaxed 64.76%. Both enabled modes exceeded the five-percentage-point budget in the short diagnostic. The modes remain unqualified.
+
+## E22 · Offline reload, cancellation and migration
+
+Both coverage.py invocations completed with exit 0. The private fixture rendered 440 correct pictures and icons and 500 immediate visuals before and after reload, matching the ordinary fixture. Zero requests to excluded URLs. The management.py races retry passed with all outstanding mock requests accounted for after move, private lock, tier change and page lock. The fixture uses sessionStorage to retain the abort count across full page reload. All 14 local management scenarios passed after the privacy and race retries. The live sample was not run.
+
+Run python tests/upgrade.py from the repository root. Exit 0 on Chromium 156.0.8078.79 with the archived 1.3 developer and E17 Store 1.4 bundles. Same-origin simulation preserved native identity, private access, search tags and new edits through rollback. The installed profile and extension identity are still untested.

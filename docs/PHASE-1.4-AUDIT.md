@@ -59,3 +59,5 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E20** · Packaged graph motion, views, advanced and dense simulations passed. Parallel diagnostic exceeded the frame threshold. Added explicit vault form and release tier assertions to the core harness.
 
 **E21** · Added repeatable renderer CPU measurement and 1,000-record frame diagnostics. Ordinary fixture passed 440 rendered pictures before and after simulated offline reload. Enabled motion is unqualified after the short CPU check.
+
+**E22** · Both layers rendered all 440 pictures and icons after simulated offline reload. Archive-to-candidate migration and rollback retained synthetic edits. Held-request cancellation passed with the mock counter persisted across the page reload.

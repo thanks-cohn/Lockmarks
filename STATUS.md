@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E22 · Both preview fixtures passed simulated offline reload. Packaged 1.3 → 1.4 → 1.3 rehearsal preserved new edits. Installed acceptance and graph performance remain open.
 E21 · Ordinary synthetic coverage passed before and after offline reload. Short ambient-motion CPU diagnostic exceeded budget. See the qualification matrix for current limits.
 E20 · Packaged browser diagnostics passed graph layout and dense search checks. Performance outliers and full visual coverage qualification remain open.
 E19 · Verify package integrity and developer-tier isolation and retain both reproducible candidate archives.
