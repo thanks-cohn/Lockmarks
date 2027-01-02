@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E11 · Record design-only AppData recovery proposal. PASS structural review of eleven feature rows, ten safety steps and four credential boundaries after correcting the row-count assertion. No runtime diff. All proposed cloud tests NOT RUN.
+E12 · Qualify simulated preview coverage on both layers. PASS 500 immediate visuals, 440 genuine images including 70 icons, zero wrong samples on both layers before and after request-free reload. Private reload first visual 177.2 ms, first image 470.6 ms. PASS simulated core, cross, live, images, scanload and five receipt and scan tests. No owner collection claims.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

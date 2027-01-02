@@ -24,6 +24,55 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'scanload' in sys.argv:
+        for n in (500,1000):
+            p.evaluate("""n=>localStorage.rows=JSON.stringify(Array.from({length:n},(_,i)=>({title:'Record '+i,id:String(i+2),url:(i?'http':'https')+'://atlas.example.org/'+i,parentId:'1',dateAdded:1700000000000,index:i})))""",n)
+            p.reload();p.fill('#p','synthetic-page');p.locator('button.primary').click()
+            expect(p.locator('.leaf')).to_have_count(n,timeout=20000)
+            click('settings')
+            p.evaluate("""()=>{
+              allow=true
+              const orig=fetch
+              window.ticks=0;window.stopped=false
+              window.fetch=async (u,o)=>{
+                if(u.endsWith('.png'))return orig(u,o)
+                window.started=true
+                return new Response(new ReadableStream({
+                  async pull(c){
+                    await new Promise(r=>setTimeout(r,5))
+                    c.enqueue(new Uint8Array(16384).fill(32))
+                  },cancel(){stopped=true}
+                }),{headers:{'Content-Length':'12','Content-Type':'text/html'}})
+              }
+              setInterval(()=>{if(window.started&&!stopped)ticks++},10)
+            }""")
+            click('refresh0');click('selectSites');click('approve')
+            expect(p.locator('#progress0')).to_contain_text('Scan limit',timeout=25000)
+            print(n,p.evaluate('[ticks,stopped]'))
+            assert p.evaluate('stopped&&ticks>2')
+        return
+    if 'live' in sys.argv:
+        click('settings')
+        p.evaluate("""()=>{
+          allow=true
+          const orig=fetch
+          const latch=new Promise(r=>window.finishBatch=r)
+          window.fetch=async(u,o)=>{await latch;return orig(u,o)}
+        }""")
+        click('cache0');click('approve')
+        expect(p.locator('#progress0')).to_contain_text('Checking')
+        click('closeDrawer')
+        p.locator('[data-key="chrome:2"]').press('Enter')
+        expect(card.locator('canvas')).to_be_visible()
+        expect(card.locator('img')).to_have_count(0)
+        p.evaluate('finishBatch()')
+        expect(card.locator('img')).to_be_visible(timeout=15000)
+        expect(card).to_contain_text('Atlas')
+        p.keyboard.press('Escape')
+        click('settings')
+        expect(p.locator('#progress0')).to_contain_text('2 saved',timeout=15000)
+        print('PASS pinned artwork upgraded without hover or reopening')
+        return
     if 'resume' in sys.argv:
         click('settings');p.evaluate('allow=true;hold=true')
         click('cache0');click('approve')

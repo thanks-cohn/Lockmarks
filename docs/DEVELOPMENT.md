@@ -289,3 +289,10 @@ Previous verified tip fe36104c5b0b2ffc8e8060d824afe13186e9cd48.
 Appendix 7 and 8. Separate dashboard, vault, account and recovery authority. Require explicit review and protected journal before any future evacuation. No live services or permission changes.
 
 PASS structural review of eleven feature rows, ten safety steps and four credential boundaries after correcting the row-count assertion. No runtime diff. All proposed cloud tests NOT RUN.
+
+## E12 · Qualify simulated preview coverage on both layers
+Previous verified tip 324ce528e299c3d016aac25dd0440ab0639e6eb5.
+
+P1–P6 controlled path. Both authorized synthetic collections reached expected counts. Real sample BLOCKED without a consented collection. Installed Chrome BLOCKED. Residual risks include transport behavior, concurrent scheduling across dashboards and interrupted refresh replacing a prior job. Next reconcile graph grouping and local dates.
+
+PASS 500 immediate visuals, 440 genuine images including 70 icons, zero wrong samples on both layers before and after request-free reload. Private reload first visual 177.2 ms, first image 470.6 ms. PASS simulated core, cross, live, images, scanload and five receipt and scan tests. No owner collection claims.

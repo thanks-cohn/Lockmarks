@@ -59,3 +59,37 @@ test("script content inert, structured metadata, hero and icon ordered", async (
     ["a", "b", "i"],
   );
 });
+
+test("decompressed stream, lowered budget and abort", async () => {
+  const html = " ".repeat(750000) + meta;
+  const compressed = new Blob([html])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  const result = await scan(
+    compressed.pipeThrough(new DecompressionStream("gzip")),
+    new AbortController().signal,
+    () => 512000,
+  );
+  assert.equal(result.used, 512000);
+  assert.equal(result.candidates.length, 0);
+  let count = 0;
+  const low = await scan(
+    new Blob([html]).stream(),
+    new AbortController().signal,
+    () => (++count < 6 ? 1000000 : 512000),
+  );
+  assert.equal(low.used, 512000);
+  const c = new AbortController();
+  let canceled = false;
+  const blocked = scan(
+    new ReadableStream({
+      cancel() {
+        canceled = true;
+      },
+    }),
+    c.signal,
+  );
+  c.abort();
+  await assert.rejects(blocked);
+  assert.ok(canceled);
+});
