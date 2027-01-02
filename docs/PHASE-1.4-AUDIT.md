@@ -1,0 +1,37 @@
+# Local completion · PARTIAL — HOLD
+[Production contract and budgets](LockMarks-Phase-1-Completion.md) · [tests](TESTING.md) · [log](DEVELOPMENT.md)
+
+A1645de descends from 761d0ef with only the owner brief added. Prior tested source 0311c8b. Previous installed and long-frame gaps remain. Browser policy blocks unpacked installs. No policy changes permitted. Only synthetic inputs for simulation. Preserve the shared ten-slot rules, encrypted overflow recovery and existing transfer journal because Chrome and extension storage cannot commit atomically.
+
+## Initial action trace
+Static review only. IDs name suites under tests. Cancel means abandon before commit. For interrupted writes inspect both copies before retry.
+
+|Entry and actions|Handler in src|Storage|Success|Cancel|Failure|Restart|Test|
+|---|---|---|---|---|---|---|---|
+|Toolbar capture, folder and tags, save|ui.popup|native or vault|new item|close|check capacity|read back|ui|
+|Context menu selection|worker → ui.inbound|session then service|review|dismiss|reselect|check target|ui|
+|Dashboard login, unlock and lock|ui.auth, closePrivate, lockPage|local credentials and memory|authorized scope|stay locked|retry password|authenticate|auth.test|
+|Graph pan, zoom, drag, group, fold, fit|graph, layout|memory|updated geometry|release|reset view|default view|graph_ui|
+|Graph or list search, pills, calendar, exclusions|search, ui.home|memory|separate matches|clear|correct terms|empty|search.test|
+|List expand, hover, pin, keyboard Enter, Open|ui.home, preview, openBookmark|memory|card or tab|Escape|refresh|no card|management|
+|Preview anchor, drag, keyboard placement, reset|preview, placement|local|bounded position|Escape|default|reload setting|placement.test|
+|Menu edit, add, tag, folder|ui.editor, actions|service|updated record|dismiss|refresh stale|read back|management|
+|Move, copy, delete and bulk review|ui.review, changeRecord|service journal|confirmed subset|back|retain uncertain copies|recovery|service.test|
+|HTML import and export|ui.manager|native or vault, files|committed rows or file|dismiss|inspect partial|reopen|management|
+|Settings passwords, backup and restore|ui.settings, downloadVault, restoreForm|local, encrypted file|readback|close|keep backup|unlock|service.test|
+|Image consent, refresh, clear and limits|images.Queue, cache|local and IndexedDB|cached or cleared|stop|review grants|check offline|management|
+|Developer simulation|ui.developer|local|tier changes|leave unchanged|Free|verify limits|model.test|
+
+## Capability disposition
+Hierarchy (native), tags (model), saved dates (layout/search), Layer 2 (service) and local settings (ui) require new qualification. Smart Collections, Relationship Discovery, Duplicate Discovery, named Graph Workspaces, durable manual node positioning and Command Palette are six separate deferred items. No two-device gate in local work.
+
+## Sequence
+Isolate builds first. Measure publisher stages before repairs. Test committed identities, grants, bounded streaming, queue barriers and visible offline pixels before expanding layouts. Separate membership from geometry and reconcile UTC display with local search. Attribute stalls before optimizing. Use D1–D6 then E including installed upgrade, rollback and independent package verification. No Store readiness inferred from simulations.
+
+## Initial archive inventory
+    3e1529652c7d06377feed2f054eae9fda1af2b315c7c13150c21ae4e35de2a81  LockMarks-dev-1.1.zip
+    97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65  LockMarks-dev-1.2.zip
+    7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232  LockMarks-dev-1.3.zip
+    373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b  LockMarks-dev.zip
+
+**E01** · Archived conflicting instructions and traced action families. Isolate outputs next because the old builder overwrites 1.3.

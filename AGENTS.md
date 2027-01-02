@@ -1,22 +1,5 @@
-# LockMarks! — Phase 1.3 agent instructions
-
-Read `CODEX-REQUEST.md` in full **before changes**. Work only on `phase-1.3-floating-preview-position`, forked from final Phase 1.2 commit `4a346ba69535a0ab7b35051b4dc0d80b128565ea`. Do not edit `phase-1.2-graph-management`, `phase-1.1-graph`, `work` or `main`. No reset, force-push, merge, publish or deploy. Phase 2, cloud services and billing are out of scope.
-
-Read docs/PHASE-1.3-AUDIT.md in full. Follow the execution order in CODEX-REQUEST.md. Protect existing archives before any build. Prioritize advanced search, edge labels, foreground rendering and privacy. The external website launcher is removed from scope and roadmap by owner decision (A2). Implement positioning only for the existing dashboard bookmark preview. No new permissions, website injection or toolbar repositioning. Continue independent work if blocked.
-
-- Before coding inspect `STATUS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, relevant source for dashboard previews/settings/state persistence and manifest. Record file owners, data flow, defaults and WHY decisions were made.
-- Use one consistent settings schema and existing local persistence. Default to prior behavior if no preference exists, and safely handle corrupted values. Do not persist private content, browsing histories, per-origin positions or secret data. Synchronize across tabs without a network service.
-- For dashboard preview positioning, distinguish drag from activation, clamp the card to the usable dashboard viewport, support keyboard placement and preserve lock cleanup. Persist only non-sensitive preferences.
-- Test dashboard preview default, nine anchors, custom persistence, reset, restart, keyboard/pointer interaction, invalid settings, edge placement, drawer transitions and privacy relock. Do not bypass admin policy to force browser install.
-- Maintain **production transparency**: keep `STATUS.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `README.md`, feature inventory, recovery, limitations and build instructions synced with code; record WHY as well as WHAT and name relevant implementation files and tests. Distinguish PASS / FAIL / BLOCKED / NOT RUN; never promote mocked checks to installed-Chrome success.
-- Build and verify a deterministic `LockMarks-dev-1.3.zip` with SHA-256, exact tested revision and manual Chrome instructions, keeping 1.2 and older ZIP files intact. Do not introduce unnecessary dependencies or new required browser permissions. Stop after Phase 1.3.
-
-- Additional required Phase 1.3 task: unified advanced search in graph and drawer with independent states, All/Folder/Website/Tags/Title/URL pills, folder:/website:/tag:/title:/url: operators, quoted values, AND-combined extra terms, authorized local autocomplete and nested folder ancestry. Read the full search addendum in CODEX-REQUEST.md. Share parser/matcher, preserve graph action scope and drawer Enter behavior, protect locked/tier-ineligible data and do not persist private queries. Test parser, packaged UI, privacy and dense datasets. Full qualification requires all retained Phase 1.3 gates. A partial development checkpoint must identify all missing gates.
-
-- Approved search expansion is mandatory: date:/before:/after: using saved dates (not browsing history), History calendar/presets, layer:1/2 with Layer 2 strictly unavailable until Password 2 unlock, has:/is: metadata filters and minus exclusions. Support multiple simultaneous/repeated operators, validate date boundaries and malformed queries, and qualify privacy, parser and UI regressions. Phase 1.3 must foreground graph matches and fade authorized nonmatches as specified. Verify hit testing, filtered actions, lock transitions and clearing search.
-
-- Permanent architecture direction: local-first default, optional Plus Google Drive AppData portability; design durable workspace features for versioned portable storage, preserve Layer 2 encryption and separate Google authentication from vault unlock. All eleven workspace capabilities in CODEX-REQUEST.md are mandatory for the next phase. Verify local restart and opted-in two-device round trips for every row. Do not begin next-phase implementation or OAuth/production changes before Phase 1.3 qualification and explicit kickoff.
-
+# LockMarks! Phase 1.4
+Read docs/LockMarks-Phase-1-Completion.md including its appendix in full, then docs/PHASE-1.4-AUDIT.md and STATUS.md. Work only on phase-1.4-stabilization-ambient-motion. Follow A → B → P → C → D → E. Preserve all prior protections and functionality including independent search, dashboard-only placement and lock cleanup. Archived briefs in docs/history/1.3 are historical. No external launcher, new permissions, live services, merge, publication or deployment. Phase 2 design only. Never overwrite earlier ZIPs or bypass browser policy.
 ## Mandatory checkpoint and handoff protocol
 
 For each coherent change use a short stable milestone ID. Before starting, inspect branch, local changes, upstream and remote SHA. Preserve other contributors' work. Check the last verified checkpoint and resume from evidence. Never overwrite a remote advance.
@@ -51,6 +34,6 @@ Keep one source of truth per topic and link it from README.md. Update affected s
 | docs/ARCHITECTURE.md | File and function map, entry points, event and data flow, storage schemas, lifecycle, permissions, trust boundaries, dependency versions and rationale, failure paths and cleanup |
 | Feature inventory linked from README | Per feature list owner modules, dependencies, defaults, setting persistence, Free/Plus and layer rules, tests, actual status, limitations and recovery |
 | docs/TESTING.md | Reproduction inputs, environment, commands, expected and observed results, exit codes, timings and outliers, synthetic evidence, manual checks, package contents and SHA-256 |
-| docs/PHASE-1.3-AUDIT.md | Decision IDs, evidence, rationale, fixes, residual risks, deferred work and verification links |
+| docs/PHASE-1.4-AUDIT.md | Decision IDs, evidence, rationale, fixes, residual risks, deferred work and verification links |
 
 Verify referenced paths and commands against the checkout. Explain non-obvious invariants and tradeoffs near the code. Keep plans separate from observed behavior. Document any changes to these decisions and rerun affected tests.

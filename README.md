@@ -1,4 +1,5 @@
 # LockMarks! · Tinker & Co.
+Phase 1.4 WIP · [Current audit and action inventory](docs/PHASE-1.4-AUDIT.md) · [Status](STATUS.md) · [Requirements](docs/LockMarks-Phase-1-Completion.md). Earlier instructions below describe archived versions. Do not run historical builds in this checkout.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

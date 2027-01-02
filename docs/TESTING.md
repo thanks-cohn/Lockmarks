@@ -333,3 +333,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D09** · PASS both clean builds, check, lint, audit, 33/33 Node tests, release selector exclusion, unzip and full simulated regression matrix (exit 0). SHA-256 7e756340109932cd7e55e50849012874e0c9b6afe11933eeadd542f520ceb232. Installed BLOCKED.
 
 **D10** · PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.
+
+**E01** · PASS disposable git archive of a1645de, npm ci, npm test 33/33, npm run build and four archive hashes. Installed Chromium BLOCKED by ExtensionInstallBlocklist.

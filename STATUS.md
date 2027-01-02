@@ -1,3 +1,8 @@
+# Phase 1.4 · PARTIAL — HOLD
+E01 · Reconcile Phase 1.4 scope and preserve baseline. PASS disposable git archive of a1645de, npm ci, npm test 33/33, npm run build and four archive hashes. Installed Chromium BLOCKED by ExtensionInstallBlocklist.
+
+Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
+
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
 D10 · PARTIAL Phase 1.3 developer handoff. PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.
 
