@@ -383,3 +383,5 @@ Additional checks on this package
 ## E18 · Recovered tests and clean package reproduction
 
 See [qualification](../QUALIFICATION.md) for clean export commands, checksums, 55 Node results and the simulated embedded-icon smoke scope.
+
+E19 added checks for ZIP CRC, PNG header, popup and worker entry points, and the presence of developer controls only in the developer build. Both package checks passed.

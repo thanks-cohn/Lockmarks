@@ -1,4 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
+E19 · Verify package integrity and developer-tier isolation and retain both reproducible candidate archives.
 E18 · Reproduced both E17 packages independently and recovered 55 passing Node tests. See [qualification](QUALIFICATION.md) for remaining gates.
 
 E17 · Add bounded ambient motion with reduced-motion override. PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.

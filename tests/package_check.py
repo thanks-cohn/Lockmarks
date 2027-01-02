@@ -15,6 +15,11 @@ def extract(directory):
         assert set(manifest['permissions'])=={'bookmarks','contextMenus','activeTab','storage'}
         assert manifest.get("optional_host_permissions")==["https://*/*"] and "host_permissions" not in manifest
         assert manifest["content_security_policy"]["extension_pages"]=="script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src https:; img-src 'self' blob:; base-uri 'none'"
+        assert z.testzip() is None
+        assert z.read('icon.png').startswith(b'\x89PNG\r\n\x1a\n')
+        assert (b'Developer only' in z.read('ui.js')) == (not store)
+        assert manifest['action']['default_popup'] == 'popup.html'
+        assert manifest['background']['service_worker'] == 'worker.js'
         z.extractall(directory)
         for name in files:
             assert (Path(directory)/name).read_bytes()==(output/name).read_bytes()

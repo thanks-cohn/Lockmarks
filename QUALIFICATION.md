@@ -22,6 +22,7 @@
 | Appendix 7–8 | Phase 2 design remains in [PHASE-2-DESIGN.md](docs/PHASE-2-DESIGN.md). | Keep live services out of Phase 1.4. |
 
 ## Reproduced packages
+The package checker tests ZIP CRCs, the PNG signature, manifest entry points and developer-tier UI isolation. The Store bundle excludes the developer control.
 
 In two separate directories extracted with `git archive`, run `npm ci`, `npm run build`, `python tests/package_check.py`, `npm run release` and `STORE=1 python tests/package_check.py`. Both outputs matched the preserved E17 delivery byte for byte in each run. Manifest V3 version 1.4.0, nine expected root entries, required permissions, optional HTTPS hosts and extracted bytes passed. All four historical archive digests match the audit inventory.
 

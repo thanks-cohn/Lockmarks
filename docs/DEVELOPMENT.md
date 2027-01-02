@@ -335,3 +335,7 @@ PASS check, lint, dev and Store package checks, two motion tests and python test
 ## E18 · Reproduce E17 and record remaining gates
 
 Verified E17 at remote SHA 5bc7a151bef1e7c1bd02861f1653b960fe03321a. Preserved both archives and documented the package and listing requirements in QUALIFICATION.md and STORE.md.
+
+## E19 · Retain qualification candidates
+
+E18 verified baseline fa03928db92d27a713744bc2a354052938d7bdb7. Added the two matching candidate archives and verified the checksums and developer UI isolation.
