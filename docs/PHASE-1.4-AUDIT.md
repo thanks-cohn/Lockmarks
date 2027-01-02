@@ -35,3 +35,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
     373c3ebddc071ee35fd5f89dd58458241c8e652104ce8581f955a20d10d2a30b  LockMarks-dev.zip
 
 **E01** · Archived conflicting instructions and traced action families. Isolate outputs next because the old builder overwrites 1.3.
+**E02** · Moved package, lockfile, manifest and archive checks together. Separate screenshot output protects historical evidence. Next measure P0.

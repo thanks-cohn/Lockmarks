@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E01 · Reconcile Phase 1.4 scope and preserve baseline. PASS disposable git archive of a1645de, npm ci, npm test 33/33, npm run build and four archive hashes. Installed Chromium BLOCKED by ExtensionInstallBlocklist.
+E02 · Isolate development and Store candidates. PASS npm ci --no-audit, check, lint, build, release, python tests/package_check.py with STORE unset and STORE=1. Eight files per ZIP, permission and CSP checks passed. Full qualification NOT RUN.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

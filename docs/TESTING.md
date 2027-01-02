@@ -335,3 +335,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **D10** · PASS python tests/graph_ui.py perf exit 0, 100 cycles, idle, local links, archived hashes and package extraction. Unresolved 449.9 ms frame. Installed Chrome BLOCKED. Manual owner verification NOT RUN.
 
 **E01** · PASS disposable git archive of a1645de, npm ci, npm test 33/33, npm run build and four archive hashes. Installed Chromium BLOCKED by ExtensionInstallBlocklist.
+
+**E02** · PASS npm ci --no-audit, check, lint, build, release, python tests/package_check.py with STORE unset and STORE=1. Eight files per ZIP, permission and CSP checks passed. Full qualification NOT RUN.

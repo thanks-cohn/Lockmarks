@@ -1,9 +1,9 @@
-"""Synthetic, packaged 1.3 checks. No external site traffic."""
+"""Synthetic, packaged 1.4 checks. No external site traffic."""
 import tempfile,functools,http.server,threading,json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from package_check import extract
-shots=Path("docs/dashboard")
+shots=Path("docs/phase14")
 shots.mkdir(exist_ok=True)
 def test(p,base):
     def click(id):p.locator('#'+id).click()

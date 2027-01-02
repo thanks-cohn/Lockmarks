@@ -219,3 +219,10 @@ Previous verified tip a1645de3a2971fef50e1887b66218f320b2b9bcc.
 Archived conflicting instructions and traced action families. Isolate outputs next because the old builder overwrites 1.3.
 
 PASS disposable git archive of a1645de, npm ci, npm test 33/33, npm run build and four archive hashes. Installed Chromium BLOCKED by ExtensionInstallBlocklist.
+
+## E02 · Isolate development and Store candidates
+Previous verified tip bf222ed4a2f72a8ebfda1cb24b48777cf3bb3e06.
+
+Moved package, lockfile, manifest and archive checks together. Separate screenshot output protects historical evidence. Next measure P0.
+
+PASS npm ci --no-audit, check, lint, build, release, python tests/package_check.py with STORE unset and STORE=1. Eight files per ZIP, permission and CSP checks passed. Full qualification NOT RUN.

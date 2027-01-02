@@ -35,7 +35,7 @@ writeFileSync(
       manifest_version: 3,
       icons: { 128: "icon.png" },
       name: "LockMarks!",
-      version: "1.3.0",
+      version: "1.4.0",
       permissions: ["bookmarks", "activeTab", "storage", "contextMenus"],
       optional_host_permissions: ["https://*/*"],
       action: { default_popup: "popup.html" },
@@ -62,7 +62,7 @@ const licenses = packages.map(
     pkg + "\n" + readFileSync("node_modules/" + pkg + "/LICENSE", "utf8"),
 );
 writeFileSync(outdir + "/THIRD-PARTY.txt", licenses.join("\n"));
-if (dev) {
+{
   const files = [
     "manifest.json",
     "icon.png",
@@ -79,7 +79,7 @@ if (dev) {
     utimesSync(path, 946684800, 946684800);
   }
   writeFileSync(
-    "LockMarks-dev-1.3.zip",
+    dev ? "LockMarks-dev-1.4.zip" : "LockMarks-1.4.0-Chrome-Store.zip",
     execFileSync("zip", ["-Xq", "-", ...files], {
       cwd: outdir,
       env: { ...process.env, TZ: "UTC" },

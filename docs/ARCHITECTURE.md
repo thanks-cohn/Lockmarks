@@ -102,3 +102,6 @@ D05. placement.ts reads previewPlacement from localStorage as {v:1,mode,x,y}. Au
 D06. ui.ts supplies a page-gate predicate to Session. check validates access immediately and by epoch after asynchronous work. Popup access remains independent, and explicit page-lock broadcasts revoke private popup sessions. Detached actions reject old generations. Graph review compares the filtered population by layer before commit and rechecks each original row. This deliberately rejects even unrelated changes within a matched layer. Close the dialog and review again. The Chrome API still lacks conditional deletes.
 
 D08 · Direct versions in package-lock.json are d3-drag, d3-force, d3-selection and d3-zoom 3.0.1, hash-wasm 4.13.0 and parse5 8.1.1. esbuild 0.28.2, TypeScript 6.0.3 and fake-indexeddb 6.2.9 are build or test tools. The maintenance guide explains each role. No new dependencies in 1.3. The two-dashboard test uses one Playwright context to exercise real storage events and BroadcastChannel with synthetic Chrome data.
+
+## 1.4 packaging
+build.mjs uses separate output roots with a shared fixed member list, normalized permissions and timestamps. DEV is false only on the release path. No change to CSP or grants. Run synthetic screenshot suites into docs/phase14 to protect historical evidence.
