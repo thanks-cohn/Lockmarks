@@ -1147,7 +1147,8 @@ function manager(v: View) {
         ? { path: value("privatePath").trim(), id: "" }
         : destination();
       if (!f.path) throw Error("Choose a folder.");
-      const ds = bookmarks(await file.text(), f.path);
+      const pictures = new Map(),
+        ds = bookmarks(await file.text(), f.path, pictures);
       guard(token);
       const existing = new Set((priv ? v.secret : v.normal).map((r) => r.url));
       let duplicates = 0;
@@ -1179,7 +1180,10 @@ function manager(v: View) {
               ". Review Chrome before retrying.",
       );
       guard(token);
-      completion(priv ? 1 : 0, added, $("panel"), settings, true);
+      completion(priv ? 1 : 0, added, $("panel"), settings, {
+        drafts: ds,
+        pictures,
+      });
     });
   }
 }

@@ -1,8 +1,9 @@
 import { scanSettings } from "./scan.ts";
 import * as cache from "./cache.ts";
-import { pattern, download, permitted } from "./publisher.ts";
+import { pattern, download, permitted, embedded } from "./publisher.ts";
 import type { Session } from "./service.ts";
-import type { Entry } from "./model.ts";
+import { constellation } from "./art.ts";
+import type { Entry, Draft } from "./model.ts";
 import type { Point } from "./layout.ts";
 const bus = new BroadcastChannel("thumbnail-control");
 const $ = (id: string) =>
@@ -19,12 +20,24 @@ const estimate = async () => {
     /* optional */
   }
 };
+let current: { p: Point; box: HTMLElement } | undefined;
+function changed(r: Entry, l: number) {
+  if (
+    current &&
+    Number(current.p.private) === l &&
+    current.p.id === r.id &&
+    current.p.url === r.url
+  )
+    thumbnail(current.p, current.box);
+}
 let release = () => {};
 export function detach() {
+  current = undefined;
   release();
   release = () => {};
 }
 class Queue {
+  importing = Promise.resolve();
   session?: Session;
   rows: Entry[] = [];
   stop = new AbortController();
@@ -145,14 +158,22 @@ class Queue {
           guard();
           this.report("Checking " + (i + 1) + " of " + rows.length);
           this.attempted.add(id);
-          const blob = await download(r.url, signal, validate);
+          const { blob, icon } = await download(r.url, signal, validate);
           await validate();
           if (
             (await permitted(origin)) &&
-            (await cache.storeImage(id, k, blob, scope.revision, guard))
-          )
+            (await cache.storeImage(
+              id,
+              k,
+              blob,
+              scope.revision,
+              guard,
+              icon ? "icon" : "full",
+            ))
+          ) {
             done++;
-          else skip++;
+            changed(r, this.l);
+          } else skip++;
         } catch (e) {
           guard();
           if ((e as Error).name === "QuotaExceededError")
@@ -184,9 +205,13 @@ export function thumbnail(p: Point, box: HTMLElement) {
   const q = queues[Number(p.private)],
     guard = q.guard();
   box.dataset.layer = String(q.l);
+  current = { p, box };
+  if (localStorage.getItem("textOnly") === "true") return;
   let active = true,
     url = "";
   const frame = document.createElement("figure");
+  frame.append(constellation(p));
+  box.prepend(frame);
   release = () => {
     active = false;
     frame.remove();
@@ -196,14 +221,19 @@ export function thumbnail(p: Point, box: HTMLElement) {
     guard();
     const k = await q.keys(),
       scope = await cache.rule(k);
-    if (!scope.origins.includes(pattern(p.url) || "")) return;
+
     await q.check(p, guard);
     const hit = await cache.cached(await cache.imageID(p, k), k, guard);
     guard();
-    if (!hit || !active) return;
+    if (
+      !hit ||
+      !active ||
+      (hit.kind !== "embedded" && !scope.origins.includes(pattern(p.url) || ""))
+    )
+      return;
     const img = document.createElement("img"),
       caption = document.createElement("figcaption");
-    img.alt = "Publisher preview";
+    img.alt = hit.kind === "full" ? "Publisher preview" : "Bookmark icon";
     img.src = url = URL.createObjectURL(hit.blob);
     caption.textContent = "Cached " + new Date(hit.date).toLocaleDateString();
     await img.decode();
@@ -211,6 +241,8 @@ export function thumbnail(p: Point, box: HTMLElement) {
     if (active && (await cache.rule(k)).revision === scope.revision) {
       guard();
       if (!active) return;
+      if (hit.kind === "full") frame.replaceChildren();
+      else frame.classList.add("icon");
       frame.append(img, caption);
       box.prepend(frame);
     }
@@ -308,7 +340,10 @@ export function completion(
   committed: Entry[],
   panel: HTMLElement,
   open: () => Promise<void>,
-  imported = false,
+  imported?: {
+    drafts: Draft[];
+    pictures: Map<Draft, { icon: string; uri: string }>;
+  },
 ) {
   const q = queues[layer];
   if (!q.session) return;
@@ -319,10 +354,34 @@ export function completion(
     ' available in this import</p><button id="getImages">Get preview images</button><button id="later">Later</button>';
   if (imported) {
     const guard = q.guard();
-    void (async () => {
-      const rule = await cache.rule(await q.keys());
+    q.importing = (async () => {
+      const k = await q.keys(),
+        rule = await cache.rule(k);
+      const signal = q.stop.signal;
+      for (const [i, r] of committed.entries()) {
+        guard();
+        const data = imported.pictures.get(imported.drafts[i]);
+        if (!data?.icon || imported.drafts[i].url !== r.url) continue;
+        try {
+          const blob = await embedded(data.icon, signal);
+          await q.check(r, guard);
+          if (
+            await cache.storeImage(
+              await cache.imageID(r, k),
+              k,
+              blob,
+              rule.revision,
+              guard,
+              "embedded",
+            )
+          )
+            changed(r, q.l);
+        } catch {
+          guard();
+        }
+      }
       guard();
-      if (rule.auto) await q.start(true, "recent", rule.origins);
+      if (rule.auto) void q.start(true, "recent", rule.origins).catch(() => {});
     })().catch(() => {});
   }
   action("later", async () => panel.replaceChildren());
@@ -394,6 +453,7 @@ async function configure(q: Queue, mode = "all") {
         return;
       }
       granted = true;
+      await q.importing;
       guard();
       const unused = await cache.consent(
         k,
@@ -423,7 +483,7 @@ async function configure(q: Queue, mode = "all") {
 export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
   panel.insertAdjacentHTML(
     "beforeend",
-    `<section id="imageSettings"><h3>Bookmark preview images</h3>
+    `<section id="imageSettings"><h3>Bookmark preview images</h3><label class="switch"><input id="textOnly" type="checkbox">Text-only cards</label>
  <small id="usage"></small><label>Combined image cache limit</label><div class="amount"><input aria-label="Cache size" id="amount" inputmode="decimal"><select aria-label="Units" id="unit"><option>MB</option><option>GB</option></select></div>
  <small>Chrome limits how much storage this extension can use. Your cache limit is a maximum, not reserved space. Available space varies by device and is shared with other LockMarks data. Chrome may clear stored data. Keep an encrypted backup of your private bookmarks.</small>
  <p>Reducing the limit may remove older images.</p><button id="applyLimit">Apply</button><button id="resetLimit">Reset to 100 MB</button><div id="warning"></div><div role="alert" id="imageError"></div>
@@ -437,6 +497,12 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
    )
    .join("")}</section>`,
   );
+  const textOnly = $("textOnly")!;
+  textOnly.checked = localStorage.getItem("textOnly") === "true";
+  textOnly.onchange = () => {
+    localStorage.setItem("textOnly", String(textOnly.checked));
+    redraw();
+  };
   scanSettings($("imageSettings")!);
   if ($("unlockImages")) action("unlockImages", unlock);
   for (const id of ["applyLimit", "resetLimit"])
@@ -497,3 +563,12 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
     }
   void meter();
 }
+
+function redraw() {
+  if ($("textOnly"))
+    $("textOnly")!.checked = localStorage.getItem("textOnly") === "true";
+  if (current) thumbnail(current.p, current.box);
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "textOnly") redraw();
+});

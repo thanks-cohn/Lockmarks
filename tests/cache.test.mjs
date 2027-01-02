@@ -124,3 +124,27 @@ test("revocation invalidates both layers, independent reapproval and guarded cle
   );
   assert.deepEqual((await rule(k)).origins, origins.slice(1));
 });
+
+test("embedded icons need no site grant and cannot replace a full picture", async () => {
+  const guard = () => {};
+  await clearLayer(0, true);
+  await setLimit(100000);
+  const blob = new Blob(["local"]);
+  const id = "embedded";
+  const first = (await rule()).revision;
+  assert.ok(await storeImage(id, undefined, blob, first, guard, "embedded"));
+  assert.equal((await cached(id, undefined, guard)).kind, "embedded");
+  await consent(undefined, ["https://atlas.example.org/*"], guard);
+  const next = (await rule()).revision;
+  assert.ok(await storeImage(id, undefined, blob, next, guard));
+  assert.equal(
+    await storeImage(id, undefined, blob, next, guard, "icon"),
+    false,
+  );
+  await clearLayer(0, true);
+  assert.equal(await cached(id, undefined, guard), undefined);
+  assert.equal(
+    await storeImage(id, undefined, blob, next, guard, "embedded"),
+    false,
+  );
+});

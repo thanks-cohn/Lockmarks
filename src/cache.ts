@@ -86,7 +86,13 @@ async function reveal(bytes: Uint8Array, id: string, k: Protection) {
     ),
   );
 }
-type Row = { id: string; l: LayerIndex; size: number; rank: number };
+type Row = {
+  kind?: "embedded" | "icon" | "full";
+  id: string;
+  l: LayerIndex;
+  size: number;
+  rank: number;
+};
 type Rule = {
   auto?: boolean;
   revision: string;
@@ -214,7 +220,7 @@ export async function consent(
     const prior = s.rules[l];
     s.rules[l] = { auto, scope, revision: crypto.randomUUID(), grants };
     if (!scope || prior.grants.some((g) => !grants.includes(g)))
-      discard(s, db, (r) => r.l === l);
+      discard(s, db, (r) => r.l === l && r.kind !== "embedded");
     return prior.grants.filter(
       (g) => !s.rules.some((r) => r.grants.includes(g)),
     );
@@ -266,15 +272,16 @@ export async function cached(
   const req = await transaction((s, db) => {
     guard();
     const row = s.rows.find((r) => r.id === id && r.l === l);
-    if (!row || !s.rules[l].scope) return;
+    if (!row || (!s.rules[l].scope && row.kind !== "embedded")) return;
     if (touch) row.rank = ++s.clock;
-    return db.get(id);
+    return { data: db.get(id), kind: row.kind };
   }, touch);
-  if (!req?.result) return;
+  if (!req?.data.result) return;
   guard();
-  const bytes = await reveal(req.result, id, k);
+  const bytes = await reveal(req.data.result, id, k);
   guard();
   return {
+    kind: req.kind ?? "full",
     date: new DataView(bytes.buffer, bytes.byteOffset).getFloat64(0),
     blob: new Blob([new Uint8Array(bytes.slice(8))], { type: "image/webp" }),
   };
@@ -285,6 +292,7 @@ export async function storeImage(
   blob: Blob,
   revision: string,
   guard: () => void,
+  kind: "embedded" | "icon" | "full" = "full",
 ) {
   const raw = new Uint8Array(8 + blob.size);
   new DataView(raw.buffer).setFloat64(0, Date.now());
@@ -295,7 +303,13 @@ export async function storeImage(
     transaction((s, db) => {
       guard();
       if (
-        !s.rules[l].scope ||
+        (kind !== "embedded" && !s.rules[l].scope) ||
+        (kind !== "full" &&
+          s.rows.some(
+            (r) =>
+              r.id === id &&
+              (!r.kind || r.kind === "full" || r.kind === "embedded"),
+          )) ||
         s.rules[l].revision !== revision ||
         data.length > s.limit
       )
@@ -303,7 +317,7 @@ export async function storeImage(
       discard(s, db, (r) => r.id === id);
       trim(s, db, s.limit - data.length);
       db.put(data, id);
-      s.rows.push({ id, l, size: data.length, rank: ++s.clock });
+      s.rows.push({ kind, id, l, size: data.length, rank: ++s.clock });
       return true;
     });
   try {

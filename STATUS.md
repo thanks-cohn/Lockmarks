@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E05 · Stream bounded HTML in a packaged worker. PASS six scan and publisher tests, check, lint, both builds and nine-file package checks. Simulated management.py races and scan passed. 20 MB early stop at 32768 inspected bytes, 750 KB tag missed at 512 KB and found at 1 MB, beyond 8 MB ignored. Real compression and 1000-row responsiveness NOT RUN.
+E06 · Recover embedded icons and render local card art. PASS five cache tests, check, lint, both builds and package checks. python tests/coverage.py offline imported 500 ordinary rows, reloaded, rendered Record 370 at intrinsic width 32 without requests, and verified text-only Open. Inspected synthetic card. Private fixture NOT RUN.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

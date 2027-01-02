@@ -26,6 +26,23 @@ def test(p,base):
     expect(p.locator('.leaf')).to_have_count(500,timeout=90000)
     print('receipt',p.get_by_text('Get preview images',exact=True).count(),flush=True)
     assert not p.evaluate('hits.length')
+    if 'offline' in sys.argv:
+        p.wait_for_timeout(5000)
+        assert not p.evaluate("hits.length")
+        login()
+        expect(p.locator('.leaf')).to_have_count(500)
+        p.evaluate("""()=>[...document.querySelectorAll('.leaf')].find(e=>e.__data__.point.title==='Record 370').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))""")
+        expect(p.locator('#preview .constellation')).to_be_visible()
+        expect(p.locator('#preview img')).to_be_visible()
+        assert p.eval_on_selector('#preview img','i=>i.naturalWidth')==32
+        p.screenshot(path='/tmp/icon14.png')
+        p.keyboard.press('Escape');p.click('#settings');p.check('#textOnly');p.click('#closeDrawer')
+        p.locator('.leaf').first.press('Enter')
+        expect(p.locator('#visit')).to_be_visible()
+        expect(p.locator('#preview figure')).to_have_count(0)
+        assert not p.evaluate('hits.length')
+        print('PASS embedded offline, fallback and text-only')
+        return
     if historical:p.click('#settings')
     else:
         p.click('#getImages');expect(p.locator('#batch0')).to_have_value('recent')

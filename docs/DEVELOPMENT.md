@@ -247,3 +247,10 @@ Previous verified tip d2eec785b88fd92b330acc9b479c8c43d63382d4.
 P2/P5 WIP. Avoid whole-document parsing and declared length rejection. Support direct images and ordered same-origin fallbacks. Cross-origin consent, rendering quality and failure reporting remain open.
 
 PASS six scan and publisher tests, check, lint, both builds and nine-file package checks. Simulated management.py races and scan passed. 20 MB early stop at 32768 inspected bytes, 750 KB tag missed at 512 KB and found at 1 MB, beyond 8 MB ignored. Real compression and 1000-row responsiveness NOT RUN.
+
+## E06 · Recover embedded icons and render local card art
+Previous verified tip f53f0911787a60e873d9b93e7faf229c90de11eb.
+
+P2/P6 WIP. Preserve icon bytes outside bookmark payloads and guard against quality downgrade. Full fixture coverage, remote ICON_URI and cross-tab completion pending.
+
+PASS five cache tests, check, lint, both builds and package checks. python tests/coverage.py offline imported 500 ordinary rows, reloaded, rendered Record 370 at intrinsic width 32 without requests, and verified text-only Open. Inspected synthetic card. Private fixture NOT RUN.

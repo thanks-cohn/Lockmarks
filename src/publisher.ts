@@ -157,17 +157,18 @@ export async function download(
     return thumbnail(type, bytes, cancel);
   }
   const response = await get(page);
-  if (response.type !== "text/html") return raster(response);
+  if (response.type !== "text/html")
+    return { blob: await raster(response), icon: false };
   const result = await scan(response.body, cancel);
   let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
   const seen = new Set([page]);
-  for (const { raw } of result.candidates) {
+  for (const { raw, icon } of result.candidates) {
     const url = resolve(raw, page);
     if (!url || seen.has(url) || pattern(url) !== origin || remaining <= 0)
       continue;
     seen.add(url);
     try {
-      return await raster(await get(url));
+      return { blob: await raster(await get(url)), icon };
     } catch (error) {
       cancel.throwIfAborted();
       failure = error;
@@ -205,4 +206,18 @@ export async function thumbnail(
   } finally {
     bitmap.close();
   }
+}
+
+export async function embedded(icon: string, signal: AbortSignal) {
+  if (icon.length > 5400000) throw Error("Size");
+  const match =
+    /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/]+=*)$/i.exec(icon);
+  if (!match) throw Error("Format");
+  const data = atob(match[2]);
+  if (data.length > 4000000) throw Error("Size");
+  return thumbnail(
+    match[1].toLowerCase(),
+    Uint8Array.from(data, (c) => c.charCodeAt(0)),
+    signal,
+  );
 }

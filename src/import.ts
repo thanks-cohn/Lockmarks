@@ -8,7 +8,11 @@ function children(n: Node) {
 function text(n: Node): string {
   return "value" in n ? n.value : children(n).map(text).join("");
 }
-export function bookmarks(html: string, path: string) {
+export function bookmarks(
+  html: string,
+  path: string,
+  pictures?: Map<Draft, { icon: string; uri: string }>,
+) {
   const rows: Draft[] = [];
   // parse5 builds an inert tree. No browser resource loading or DOM insertion.
   const stack: Node[] = [parse(html)];
@@ -30,6 +34,11 @@ export function bookmarks(html: string, path: string) {
         tags: split(attr("tags")),
         path,
       });
+      if (pictures && (attr("icon") || attr("icon_uri")))
+        pictures.set(rows.at(-1)!, {
+          icon: attr("icon"),
+          uri: attr("icon_uri"),
+        });
     }
     for (const c of [...children(node)].reverse()) stack.push(c);
   }

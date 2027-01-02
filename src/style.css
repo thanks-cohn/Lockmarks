@@ -949,3 +949,7 @@ body:has(.searchbar .tokens:not(:empty)) .caption {
 #preview #grip:active {
   cursor: grabbing;
 }
+#preview figure {position:relative;flex-shrink:0}
+.constellation {width:100%;border-radius:9px;display:block}
+#preview .icon img {position:absolute;left:50%;top:30%;transform:translate(-50%,-30%);width:auto;max-width:42%;max-height:50%;object-fit:contain;background:#fff;padding:3px}
+#imageSettings fieldset {min-width:0;margin:10px 0;border:1px solid #dbd7cc;border-radius:10px}
