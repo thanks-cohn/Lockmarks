@@ -280,6 +280,7 @@ function action(id: string, fn: () => Promise<void>) {
   const el = $(id)!;
   el.onclick = async (e) => {
     e.preventDefault();
+    if (!el.isConnected || el.disabled) return;
     el.disabled = true;
     try {
       await fn();

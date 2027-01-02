@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D05 · WIP dashboard preview placement. PASS node --test tests/placement.test.mjs 1/1, check, lint, build and python tests/management.py placement exit 0. Auto, nine anchors, drag, keyboard, bounds, reload, corrupt values, reset and lock. Installed BLOCKED.
+D06 · WIP guard sessions and reject retired actions. PASS check, lint, build, node --test tests/service.test.mjs 8/8 and python tests/management.py privacy exit 0 including direct denial, stale callbacks after reauthentication and empty page after prompt removal. Installed BLOCKED.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -11,7 +11,7 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 |R1–4 search and action scope|PASS parser and simulated UI, privacy pending|
 |A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard placement.ts, preview.ts, localStorage|PASS simulated placement and schema, both tiers, Auto default|
-|Lock and downgrade cleanup|NOT RUN|
+|Lock cleanup, ui.ts and service.ts|PASS simulated privacy, downgrade replay pending|
 |Regression and performance|NOT RUN|
 |Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
 |A2 external launcher|Removed by owner. No implementation|

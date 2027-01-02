@@ -38,3 +38,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D04** · A3/A4. The prior search reframed and expanded the graph. Keep coordinates and folds, count collapsed matches, reorder within SVG layers and remove faded hit targets. First dense run expected 500 while only 456 intersected after opening the drawer. Fit before matched captures and compare every visible rectangle independently. Next position dashboard previews. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D05** · A2/R5. placement.ts handles only the dashboard card. Use remaining travel fractions so viewport changes do not overwrite custom placement. A dedicated grip separates movement from Open. Inspected desktop, drawer and narrow screenshots. Next test stale sessions. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D06** · R1/R2. Enforce page authorization at Session entry and after awaits. Ignore disconnected forms, review and visit controls. Check the matching population at confirmation. Without these guards retained handlers might reuse a later session. Next run complete regressions. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

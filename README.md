@@ -9,6 +9,8 @@ Use Filters in either search. Try `folder:"Field notes" -title:old`, `tag:music 
 
 Settings → Graph previews → Preview position offers Auto, nine anchors and Custom. Drag the grip or focus it and use arrows (Shift for larger steps). Home or Reset position restores Auto. Only the dashboard card moves.
 
+**Privacy on shared computers** · Password 1 hides this page from casual viewers. Chrome still shows Layer 1 bookmarks. Password 2 unlocks the encrypted private vault locally. Both locks work on Free and Plus. A future Google sign-in cannot substitute for Password 2. Opening links can leave history and network traces. An unlocked session, compromised browser or modified extension may expose content. Locking cannot guarantee memory erasure. Missing prompts or failed passwords cannot identify a viewer. There is no monitoring or email alert.
+
 ## Historical 1.2 handoff
 
 [Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)

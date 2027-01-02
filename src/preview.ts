@@ -120,6 +120,7 @@ export function previews(box: HTMLElement, visit: (p: Point) => Promise<void>) {
     const button = text("button", "Open ↗");
     button.id = "visit";
     button.onclick = () =>
+      button.isConnected &&
       void visit(p).catch(() => (button.textContent = "Unavailable"));
     info.append(
       header,

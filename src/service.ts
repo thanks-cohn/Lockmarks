@@ -91,10 +91,15 @@ export function same(a: Entry, b: Entry) {
     a.date === b.date &&
     a.path === b.path &&
     a.url === b.url &&
+    JSON.stringify(a.segments) === JSON.stringify(b.segments) &&
     JSON.stringify(a.tags) === JSON.stringify(b.tags)
   );
 }
 export class Session {
+  private allowed: () => boolean;
+  constructor(allowed: () => boolean = () => true) {
+    this.allowed = allowed;
+  }
   #k?: Keys;
   #e?: Envelope;
   plus = false;
@@ -108,9 +113,12 @@ export class Session {
     this.#e = undefined;
   }
   check(token = this.epoch) {
-    return () => {
-      if (this.epoch !== token) throw Error("Session expired.");
+    const valid = () => {
+      if (!this.allowed() || this.epoch !== token)
+        throw Error("Session expired.");
     };
+    valid();
+    return valid;
   }
   write<T>(fn: (guard: () => void) => Promise<T>) {
     const guard = this.check();

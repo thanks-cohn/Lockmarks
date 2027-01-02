@@ -177,3 +177,10 @@ Prior verified tip [d8cd7a90a303ed15005c9d7a574d5f3651bdc7c3](https://github.com
 A2/R5. placement.ts handles only the dashboard card. Use remaining travel fractions so viewport changes do not overwrite custom placement. A dedicated grip separates movement from Open. Inspected desktop, drawer and narrow screenshots. Next test stale sessions.
 
 PASS node --test tests/placement.test.mjs 1/1, check, lint, build and python tests/management.py placement exit 0. Auto, nine anchors, drag, keyboard, bounds, reload, corrupt values, reset and lock. Installed BLOCKED.
+
+## D06 · WIP guard sessions and reject retired actions
+Prior verified tip [977b74d904eeff5e5bd1c5e22c0ffe0923f33d00](https://github.com/thanks-cohn/Lockmarks/commit/977b74d904eeff5e5bd1c5e22c0ffe0923f33d00).
+
+R1/R2. Enforce page authorization at Session entry and after awaits. Ignore disconnected forms, review and visit controls. Check the matching population at confirmation. Without these guards retained handlers might reuse a later session. Next run complete regressions.
+
+PASS check, lint, build, node --test tests/service.test.mjs 8/8 and python tests/management.py privacy exit 0 including direct denial, stale callbacks after reauthentication and empty page after prompt removal. Installed BLOCKED.

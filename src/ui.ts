@@ -88,8 +88,10 @@ addEventListener("pageshow", (e) => {
 });
 channel.onmessage = (e) => {
   if (DEV && e.data === "tier") run(resetTier)();
-  else if (e.data === "page" && !mini) lockPage();
-  else if (e.data === "private" && (session.open || $("second")))
+  else if (e.data === "page") {
+    if (!mini) lockPage();
+    else if (session.open || $("second")) run(closePrivate)();
+  } else if (e.data === "private" && (session.open || $("second")))
     run(closePrivate)();
 };
 const password = (id: string, text: string) =>
@@ -135,17 +137,24 @@ async function start() {
 function guard(token: number) {
   if (token !== generation) throw Error("Locked.");
 }
-const session = new Session(),
-  mini = document.body.className === "popup";
+const mini = document.body.className === "popup";
+const session = new Session(() => mini || !!gate);
 type View = Awaited<ReturnType<Session["view"]>>;
 let tab: chrome.tabs.Tab,
   layer = false,
   paint = 0;
 function click(id: string, fn: () => Promise<unknown>) {
-  const b = $(id);
+  const b = $(id),
+    bound = generation;
   if (b)
     b.onclick = run(async () => {
-      if (b.disabled) return;
+      if (
+        b.disabled ||
+        !b.isConnected ||
+        bound !== generation ||
+        (!mini && !gate)
+      )
+        return;
       b.disabled = true;
       try {
         await fn();
@@ -155,8 +164,11 @@ function click(id: string, fn: () => Promise<unknown>) {
     });
 }
 function form(id: string, fn: () => Promise<unknown>) {
-  $(id).onsubmit = (e) => {
+  const form = $(id),
+    bound = generation;
+  form.onsubmit = (e) => {
     e.preventDefault();
+    if (!form.isConnected || bound !== generation || (!mini && !gate)) return;
     const b = $(id).querySelector("button.primary") as HTMLButtonElement;
     if (b.disabled) return;
     b.disabled = true;
@@ -406,6 +418,19 @@ async function review(
     if (scope && expected !== scope())
       throw Error("Search changed. Review again.");
     const query = queryFor(expected || "", session.open);
+    // A changed matching population requires a new proposal, even if all
+    // originally selected records survived. Never silently expand the batch.
+    if (matching) {
+      for (const priv of new Set(rows.map((r) => r.private))) {
+        const ids = (view: View) =>
+          (priv ? view.secret : view.normal)
+            .filter((r) => query.matches({ ...r, private: priv }))
+            .map((r) => r.id)
+            .sort();
+        if (JSON.stringify(ids(v)) !== JSON.stringify(ids(snapshot)))
+          throw Error("Search changed. Review again.");
+      }
+    }
     for (const r of rows) {
       const current = (r.private ? snapshot.secret : snapshot.normal).find(
         (x) => x.id === r.id,
@@ -842,6 +867,7 @@ async function home() {
     points,
     (name, rows, matching) =>
       void run(async () => {
+        if (abort.signal.aborted || !gate) return;
         if (name === "Open") return openBookmark(rows[0]);
         show("bookmarks");
         if (["move", "view", "tags"].includes(name))
@@ -912,6 +938,7 @@ async function settings() {
     exists = !!(await vault());
   guard(token);
   $("panel").innerHTML = `<h3>Settings · Backup &amp; Restore</h3>
+ <p>Password 1 hides this page. Chrome still shows Layer 1. Password 2 unlocks your encrypted private vault locally. Both locks are available on Free and Plus. A future Google sign-in cannot unlock the vault.</p>
  <p>Encrypted backups include all private records, even hidden ones. Chrome bookmarks, ordinary tags and Password 1 stay outside. Uninstall may erase local data. Old files need their original password.</p>
  ${btn("restore", "Restore backup")} ${btn("change1", "Change Password 1")}
  ${session.open ? btn("change2", "Change Password 2") + btn("deleteVault", "Delete private vault") : "<p>Unlock Private to download, change Password 2 or delete.</p>"}

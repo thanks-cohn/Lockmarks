@@ -231,3 +231,22 @@ test("private image lifecycle across password rotation, backup, replacement and 
   await s.destroy("after");
   assert.equal((await c.usage()).total, 0);
 });
+test("page denial blocks direct reads and writes before native access, including stale guards", async () => {
+  let allowed = false,
+    called = false;
+  const s = new Session(() => allowed);
+  await assert.rejects(s.view(), /expired/);
+  await assert.rejects(s.authenticate("unknown", false), /expired/);
+  await assert.rejects(s.save(false, [], "1"), /expired/);
+  allowed = true;
+  const guard = s.check();
+  const pending = s.write(async () => {
+    called = true;
+  });
+  s.lock();
+  allowed = false;
+  await assert.rejects(pending, /expired/);
+  allowed = true;
+  assert.throws(guard, /expired/);
+  assert.equal(called, false);
+});
