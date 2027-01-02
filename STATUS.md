@@ -1,5 +1,5 @@
 # LockMarks! · Phase 1.3 · phase-1.3-floating-preview-position
-D06 · WIP guard sessions and reject retired actions. PASS check, lint, build, node --test tests/service.test.mjs 8/8 and python tests/management.py privacy exit 0 including direct denial, stale callbacks after reauthentication and empty page after prompt removal. Installed BLOCKED.
+D07 · WIP qualify search at scale and changed review membership. PASS python tests/management.py review, python tests/graph_ui.py advanced, python tests/ui.py exit 0. Advanced 500/1000 live search 59.7/81.7 ms and submitted drawer 74.7/50.2 ms (single observations under concurrent load). 500 private unlock 1.298 s, cross-tab downgrade and zero retained retired references passed. Installed BLOCKED.
 
 [A1–A4 and R1–R7](docs/PHASE-1.3-AUDIT.md) · [Evidence](docs/TESTING.md) · [Log](docs/DEVELOPMENT.md)
 
@@ -8,10 +8,10 @@ Resume with `git status -sb && git fetch origin phase-1.3-floating-preview-posit
 |Gate and owner|Status and next action|
 |---|---|
 |A1 build.mjs, package_check.py|PASS version isolation. Clean package qualification NOT RUN|
-|R1–4 search and action scope|PASS parser and simulated UI, privacy pending|
+|R1–4 search and action scope|PASS parser, simulated searches, review invalidation and dense checks|
 |A3–4 graph.ts, labels.ts, style.css|PASS packaged geometry.py via edges and dense|
 |Dashboard placement.ts, preview.ts, localStorage|PASS simulated placement and schema, both tiers, Auto default|
-|Lock cleanup, ui.ts and service.ts|PASS simulated privacy, downgrade replay pending|
+|Lock cleanup, ui.ts and service.ts|PASS simulated privacy, cross-tab downgrade PASS|
 |Regression and performance|NOT RUN|
 |Installed Chromium|BLOCKED managed installation policy. Manual owner checks NOT RUN|
 |A2 external launcher|Removed by owner. No implementation|

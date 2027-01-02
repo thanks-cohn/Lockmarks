@@ -24,6 +24,27 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'review' in sys.argv:
+        unlock();click('closeDrawer')
+        p.fill('#query','website:atlas.example.org')
+        def review():
+            p.locator('.hub:not(.dim)').first.press('Shift+F10')
+            p.locator('#context button').filter(has_text='Move 2 matching').click()
+            expect(p.locator('#reviewCount')).to_have_text('2')
+        review()
+        p.evaluate("""()=>{const q=document.querySelector('#query');q.value='title:Atlas';q.dispatchEvent(new Event('input'))}""")
+        click('confirmReview');expect(p.locator('#problem')).to_contain_text('changed')
+        click('abortReview');click('closeDrawer')
+        p.fill('#query','website:atlas.example.org');review()
+        p.evaluate("""async()=>{const a=(await chrome.bookmarks.getTree())[0].children[0].children
+          localStorage.rows=JSON.stringify(a.filter(x=>x.id!=='3'))}""")
+        click('confirmReview');expect(p.locator('#problem')).to_contain_text('changed')
+        click('abortReview');click('closeDrawer')
+        assert p.evaluate('JSON.parse(localStorage.rows).length')==2
+        click('unlock');expect(p.locator('.leaf')).to_have_count(2)
+        unlock();expect(p.locator('.leaf.secret')).to_have_count(0)
+        print('PASS scope change and source deletion prevent stale writes')
+        return
     if 'privacy' in sys.argv:
         unlock();click('manage');click('addPrivate')
         p.fill('#title','HiddenCanary');p.fill('#url','https://canary.example.org/one')

@@ -40,3 +40,5 @@ The external website launcher is explicitly canceled, not deferred or blocked. E
 **D05** · A2/R5. placement.ts handles only the dashboard card. Use remaining travel fractions so viewport changes do not overwrite custom placement. A dedicated grip separates movement from Open. Inspected desktop, drawer and narrow screenshots. Next test stale sessions. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
 
 **D06** · R1/R2. Enforce page authorization at Session entry and after awaits. Ignore disconnected forms, review and visit controls. Check the matching population at confirmation. Without these guards retained handlers might reuse a later session. Next run complete regressions. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)
+
+**D07** · R1/R2/R6. Mutated graph query and deleted a native source mid-review in disposable data. Neither attempt wrote a private record. Checked rapid valid, invalid, denied and reset states without moving any coordinates. Remaining packaged replays and performance next. [Evidence](TESTING.md) · [history](DEVELOPMENT.md)

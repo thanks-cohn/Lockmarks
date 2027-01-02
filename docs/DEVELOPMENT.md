@@ -184,3 +184,10 @@ Prior verified tip [977b74d904eeff5e5bd1c5e22c0ffe0923f33d00](https://github.com
 R1/R2. Enforce page authorization at Session entry and after awaits. Ignore disconnected forms, review and visit controls. Check the matching population at confirmation. Without these guards retained handlers might reuse a later session. Next run complete regressions.
 
 PASS check, lint, build, node --test tests/service.test.mjs 8/8 and python tests/management.py privacy exit 0 including direct denial, stale callbacks after reauthentication and empty page after prompt removal. Installed BLOCKED.
+
+## D07 · WIP qualify search at scale and changed review membership
+Prior verified tip [df33732f79a1c18b612646086e0c1e7e6d2d6235](https://github.com/thanks-cohn/Lockmarks/commit/df33732f79a1c18b612646086e0c1e7e6d2d6235).
+
+R1/R2/R6. Mutated graph query and deleted a native source mid-review in disposable data. Neither attempt wrote a private record. Checked rapid valid, invalid, denied and reset states without moving any coordinates. Remaining packaged replays and performance next.
+
+PASS python tests/management.py review, python tests/graph_ui.py advanced, python tests/ui.py exit 0. Advanced 500/1000 live search 59.7/81.7 ms and submitted drawer 74.7/50.2 ms (single observations under concurrent load). 500 private unlock 1.298 s, cross-tab downgrade and zero retained retired references passed. Installed BLOCKED.

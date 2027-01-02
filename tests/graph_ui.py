@@ -27,6 +27,38 @@ def run(p,base):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'advanced' in sys.argv:
+        for n in [500,1000]:
+            load(collection(n))
+            result=p.evaluate("""async n=>{
+                const graph=document.querySelector('#query'),world=document.querySelector('.world')
+                const signature=()=>[world.style.transform,...[...document.querySelectorAll('.leaf,.hub')].map(e=>e.getAttribute('transform')).sort()].join('|')
+                const initial=signature()
+                const type=(input,value)=>{input.value=value;input.dispatchEvent(new Event('input'))}
+                const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+                const pattern='layer:1 has:folder is:untagged date:2023 -title:missing url:/'+(n-1)
+                let start=performance.now()
+                type(graph,pattern);await paint()
+                const live=performance.now()-start
+                for(const value of ['folder:','layer:2','date:2023-02-29','-has:tag','url:never','',pattern])type(graph,value)
+                await paint()
+                const visible=()=>[...document.querySelectorAll('.leaf:not(.dim)')].map(x=>x.dataset.key)
+                const hits=visible()
+                const stable=signature()===initial
+                document.querySelector('#bookmarks').click();await paint()
+                type(document.querySelector('#draft'),'title:Twin is:untagged')
+                start=performance.now()
+                document.querySelector('#find').requestSubmit();await paint()
+                const drawer=performance.now()-start
+                const rows=document.querySelectorAll('#list article').length
+                const independent=visible().join()===hits.join()
+                type(graph,'');await paint()
+                return {hits,stable,live,drawer,rows,independent,restored:visible().length}
+            }""",n)
+            print('advanced',n,result)
+            assert result['hits']==['chrome:'+str(n+999)] and result['stable'] and result['independent'] and result['rows']==2 and result['restored']==n
+        print('PASS advanced dense, rapid input, overlay independence and stable coordinates')
+        return
     if 'dense' in sys.argv:
         data=collection(1000,'unique')
         for i,r in enumerate(data):
