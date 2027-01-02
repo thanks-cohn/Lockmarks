@@ -32,13 +32,13 @@ def run(p,base):
         load(rows)
         ids={'chrome:'+r['id'] for r in rows}
         click('layoutPicker');shot('chooser')
-        names=p.locator('[data-layout]').evaluate_all('a=>a.map(x=>x.dataset.layout)')
+        names=p.locator("#layouts [data-layout]").evaluate_all('a=>a.map(x=>x.dataset.layout)')
         assert len(names)==8
         p.keyboard.press('Escape')
         p.fill('#query','atlas')
         for i,name in enumerate(names):
             click('layoutPicker')
-            p.locator('[data-layout]').nth(i).click()
+            p.locator("#layouts [data-layout]").nth(i).click()
             expect(p.locator('#layoutPicker')).to_contain_text(name)
             for group in ('Folder','History','Tags','Website'):
                 click(group)

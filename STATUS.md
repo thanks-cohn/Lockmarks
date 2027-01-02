@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E15 · Connect eight layouts and independent group controls. PASS check, lint, both builds, package checks and python tests/graph_ui.py views on development ZIP b251e89c. 32 simulated combinations, retained query, 36 exact IDs, five keyboard focus returns and reload. Narrow screenshots inspected. Full interactive matrix NOT RUN.
+E16 · Route radial labels and declutter time lanes. PASS check, lint, builds, package checks, five chart tests and simulated graph_ui.py views after narrowing an overbroad picker selector that counted the map. Reviewed radial, picker, pulse overview, focused and narrow screenshots.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

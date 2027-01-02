@@ -141,3 +141,5 @@ charts.chartFor takes a disposable membership model. It mutates geometry objects
 
 ## E15 · Chart rendering
 graphPrefs.ts validates graphPreferences v1 and rewrites only grouping, layout, saved date granularity and motion. The chooser uses synthetic inline SVG. Storage events synchronize tabs. The graph owns camera and fold maps, focus IDs, guides and labels in memory. Only Free Map runs the force simulation or hub drag. Graph controls reuse current authorized points. Switching layouts retains search and picks, while Reset clears the graph query. Chart focus limits context menu scope. Nested tree folding follows parent references. Disposal clears chart state. Remaining visual defects include radial labels, dense time lanes and large focus marks.
+
+E16 · Reserve horizontal space in radial Fit for screened labels and leader lines. Hide individual Pulsar marks until focus to avoid implying multiple time bins. Scale pulse disk area by member count. Dense overview omits colliding labels, so use zoom, keyboard or the drawer for complete names.

@@ -49,3 +49,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E13** · C foundation. Introduce folder identity paths and separate membership from Free Map coordinates. Use local calendar display to match date predicates. New layouts and interactive folder qualification pending.
 **E14** · C WIP. Pure chart model consumes authorized membership and computes branches, age bands, bounded neighbor rankings, clusters and time bins. Dashboard integration pending.
 **E15** · C WIP. Reuse the dashboard camera, labels, search, preview and actions. Adapt historical mode-reset assertions to retained search and persisted grouping. Visual review exposed dense Pulsar lanes, radial labels crossing groups and oversized focused marks. Correct next.
+**E16** · C visual correction. Use outer rails, branch-aware labels, aggregated Pulsar marks, smaller focused views and a wider picker. Dense single-date mobile lanes still suppress colliding labels.

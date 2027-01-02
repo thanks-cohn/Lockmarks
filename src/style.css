@@ -968,3 +968,9 @@ body:has(.searchbar .tokens:not(:empty)) .caption {
 #chartInfo:empty {display:none}
 #chartInfo button {color:#126570;text-decoration:underline}
 .guide {pointer-events:none;fill:none;stroke:#5895aa;stroke-width:1;opacity:.65}
+#layouts {max-width:94vw}
+#map[data-layout="Pulsar"]:not(.inspecting) .core {fill:currentColor;fill-opacity:.28;filter:drop-shadow(0 0 3px #6dc6cf88)}
+#map[data-layout="Pulsar"]:not(.inspecting) .matchCount {font-size:8px}
+#map:not([data-layout="Free Map"]) .leaf line {vector-effect:non-scaling-stroke}
+#map .reason {pointer-events:none;paint-order:stroke;stroke:#fffdf7;stroke-width:3px}
+#map .leaf:focus-visible .dot, #map .hub:focus-visible .core {stroke:#261761;stroke-width:3px}

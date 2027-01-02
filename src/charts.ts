@@ -207,7 +207,7 @@ export function chartFor(model: Geometry, o: Options): Chart {
           id,
           name: name + " · " + day,
           members: [],
-          y: lanes.get(lane)! * 110,
+          y: lanes.get(lane)! * 42,
         });
       const h = bins.get(id)!;
       h.members.push(l.point);
@@ -218,20 +218,29 @@ export function chartFor(model: Geometry, o: Options): Chart {
     chart.hubs = [...bins.values()];
     for (const h of chart.hubs) {
       h.x = axis.get(saved(h.members[0].date, bin))!;
-      h.r = 40;
-      h.core = 4 * Math.sqrt(h.members.length);
+      h.r = 18;
+      h.core = 8 * Math.sqrt(h.members.length);
     }
-    for (const [lane, y] of lanes) {
-      const first = chart.hubs.find((h) => h.y === y * 110);
-      if (first)
-        chart.tracks.push({
-          x: 0,
-          y: y * 110,
-          rx: Math.max(1, axis.size - 1) * 124,
-          ry: 0,
-          label: JSON.parse(lane)[0] ? "Private" : "Saved",
-        });
+    const rowHeight = Math.max(
+      44,
+      Math.max(0, ...chart.hubs.map((h) => h.core)) * 2 + 14,
+    );
+    for (const h of chart.hubs) {
+      h.y = (h.y / 42) * rowHeight;
+      h.r = h.core + 7;
     }
+    if (!focus)
+      for (const [lane, y] of lanes) {
+        const first = chart.hubs.find((h) => h.y === y * rowHeight);
+        if (first)
+          chart.tracks.push({
+            x: -60,
+            y: y * rowHeight,
+            rx: Math.max(1, axis.size - 1) * 124,
+            ry: 0,
+            label: JSON.parse(lane)[0] ? "Private" : "Saved",
+          });
+      }
   }
   if (layout === "Synapse" && focus) {
     const center = chart.leaves.find((l) => key(l.point) === focus);
@@ -291,6 +300,10 @@ export function chartFor(model: Geometry, o: Options): Chart {
     groups = byHome(chart.leaves);
   chart.hubs.forEach((h, i) => {
     const current = groups.get(h) ?? [];
+    if (pulse && !focus) {
+      for (const l of current) l.x = l.y = 0;
+      return;
+    }
     if (!pulse) {
       h.x = (i % cols) * (orbital ? 390 : 225);
       h.y = Math.floor(i / cols) * (orbital ? 250 : 225);

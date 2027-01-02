@@ -263,8 +263,46 @@ export function graph(
           ? 1e5
           : h.members.length;
     const allParents = mode === "Website" && prefs().parents;
+    const rails = kind === "Hierarchical Radial" && !allParents;
+    guides.selectAll(".leader").remove();
+    if (rails && view) {
+      const room = view;
+      for (const side of [-1, 1]) {
+        const rail = hubs
+          .filter(
+            (h) =>
+              !concealed(h) &&
+              Math.sign(h.x || 1) === side &&
+              visible(camera.applyX(h.x), camera.applyY(h.y), 3, right),
+          )
+          .sort((a, b) => priority(b) - priority(a))
+          .slice(0, Math.max(1, Math.floor(room.h / 25)))
+          .sort((a, b) => a.y - b.y);
+        const narrow = room.w < 580;
+        for (const [i, h] of rail.entries()) {
+          const x =
+            room.x + room.w / 2 + side * (room.w / 2 - (narrow ? 46 : 104));
+          const y = room.y + 18 + ((i + 0.5) * (room.h - 32)) / rail.length;
+          const text =
+            narrow && h.name.length > 10 ? h.name.slice(0, 9) + "…" : h.name;
+          const before = texts.length;
+          add(h.id, text, x, y, h.private);
+          if (texts.length === before) continue;
+          const end = camera.invert([x - side * (narrow ? 40 : 86), y]);
+          const elbow = end[0] - (side * (12 + (i % 2) * 12)) / camera.k;
+          guides
+            .append("path")
+            .attr("class", "leader")
+            .attr(
+              "d",
+              "M" + h.x + " " + h.y + "L" + elbow + " " + end[1] + "H" + end[0],
+            )
+            .attr("vector-effect", "non-scaling-stroke");
+        }
+      }
+    }
     for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
-      if (concealed(h)) continue;
+      if (rails || concealed(h)) continue;
       if (allParents) {
         const x = camera.applyX(h.x),
           y = camera.applyY(h.y);
@@ -288,6 +326,10 @@ export function graph(
         priority(h) < 1e5
       )
         continue;
+      if (kind === "Pulsar" && !scope) {
+        add(h.id, h.name, x - 121, y, h.private);
+        continue;
+      }
       add(
         h.id,
         (folded.has(h.id) ? "+ " : "") + h.name,
@@ -296,7 +338,7 @@ export function graph(
         h.private,
       );
     }
-    if (!allParents && camera.k > 2.3)
+    if (!rails && !allParents && camera.k > 2.3)
       for (const l of leaves)
         if (!concealed(l.home) && !folded.has(l.home.id))
           add(
@@ -356,10 +398,15 @@ export function graph(
           bottom = Math.max(bottom, y + 12);
         }
     }
+    const margin =
+      kind === "Hierarchical Radial" ? Math.min(view.w * 0.55, 448) : 18;
     const k = clamp(
-      Math.min((view.w - 18) / (right - left), (view.h - 24) / (bottom - top)),
+      Math.min(
+        (view.w - margin) / (right - left),
+        (view.h - 24) / (bottom - top),
+      ),
       kind === "Free Map" ? 0.025 : 0.0001,
-      maximum,
+      scope ? Math.min(maximum, 1.65) : maximum,
     );
     const [x, y] = center(view);
     set(
@@ -411,7 +458,7 @@ export function graph(
       .attr("aria-expanded", (h) => String(!folded.has(h.id)))
       .each(function (h) {
         const count =
-          query && folded.has(h.id)
+          query && (folded.has(h.id) || (kind === "Pulsar" && !scope))
             ? h.members.filter((p) => matching.has(key(p))).length
             : 0;
         const badge = this.querySelector("text")!;
@@ -432,7 +479,11 @@ export function graph(
     dots
       .selectAll<SVGGElement, Leaf>(".leaf")
       .attr("display", (l) =>
-        concealed(l.home) || folded.has(l.home.id) ? "none" : null,
+        (kind === "Pulsar" && !scope) ||
+        concealed(l.home) ||
+        folded.has(l.home.id)
+          ? "none"
+          : null,
       );
     cross
       .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
@@ -790,6 +841,8 @@ export function graph(
         else guides.append("path").attr("d", "M0 " + t.y + "h" + t.rx);
       }
     }
+    root.dataset.layout = kind;
+    root.classList.toggle("inspecting", !!scope);
     legend();
     bind();
     render(true);
@@ -840,6 +893,9 @@ export function graph(
           matching.add(h.id);
         }
       }
+    if (query && chart)
+      for (const h of hubs)
+        if (h.members.some((p) => matching.has(key(p)))) matching.add(h.id);
     dots
       .selectAll<SVGGElement, Leaf>(".leaf")
       .classed("dim", (l) => !!query && !matching.has(key(l.point)));
@@ -911,7 +967,7 @@ export function graph(
           ? chart?.total
             ? chart.total + " neighbors"
             : "No neighbors"
-          : (hubs[0]?.name ?? "Overview")
+          : (hubs.find((h) => h.id === scope)?.name ?? "Overview")
         : "Overview") +
       " · " +
       (kind === "Orbital"
@@ -928,6 +984,11 @@ export function graph(
       b.onclick = run;
       info.append(b);
     }
+    if (kind === "Pulsar" && !scope)
+      button("Change interval", () => {
+        bin = bin === "month" ? "week" : bin === "week" ? "day" : "month";
+        layout(true, false);
+      });
     if (scope) button("Back", () => drill(""));
     if (kind === "Synapse" && scope && (chart?.total ?? 0) > limit)
       button("Show more", () => {

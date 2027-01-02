@@ -317,3 +317,10 @@ Previous verified tip ba2bdd509e62b9879cca55e2214650d88862534b.
 C WIP. Reuse the dashboard camera, labels, search, preview and actions. Adapt historical mode-reset assertions to retained search and persisted grouping. Visual review exposed dense Pulsar lanes, radial labels crossing groups and oversized focused marks. Correct next.
 
 PASS check, lint, both builds, package checks and python tests/graph_ui.py views on development ZIP b251e89c. 32 simulated combinations, retained query, 36 exact IDs, five keyboard focus returns and reload. Narrow screenshots inspected. Full interactive matrix NOT RUN.
+
+## E16 · Route radial labels and declutter time lanes
+Previous verified tip 52e90310e99cddfb06268e16fadc0af2944b7cdc.
+
+C visual correction. Use outer rails, branch-aware labels, aggregated Pulsar marks, smaller focused views and a wider picker. Dense single-date mobile lanes still suppress colliding labels.
+
+PASS check, lint, builds, package checks, five chart tests and simulated graph_ui.py views after narrowing an overbroad picker selector that counted the map. Reviewed radial, picker, pulse overview, focused and narrow screenshots.
