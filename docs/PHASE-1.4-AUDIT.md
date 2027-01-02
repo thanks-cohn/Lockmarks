@@ -40,3 +40,4 @@ Isolate builds first. Measure publisher stages before repairs. Test committed id
 **E04** · P1 WIP. Return eligible records after restore and confirmed identities after partial import. Keep scope in memory for privacy. No automatic retrieval on unlock. Pending synthetic future restore test, race rerun, queue durability and coverage.
 **E05** · P2/P5 WIP. Avoid whole-document parsing and declared length rejection. Support direct images and ordered same-origin fallbacks. Cross-origin consent, rendering quality and failure reporting remain open.
 **E06** · P2/P6 WIP. Preserve icon bytes outside bookmark payloads and guard against quality downgrade. Full fixture coverage, remote ICON_URI and cross-tab completion pending.
+**E07** · P2 WIP. Keep additional approvals separate because a CDN grant should never authorize a bookmark visit. Inspect redirects before following and retry only mapped rows. Dual fixture measurements underway.

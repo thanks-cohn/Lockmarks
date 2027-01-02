@@ -5,24 +5,38 @@ from playwright.sync_api import sync_playwright,expect
 from package_check import extract
 
 historical='baseline' in sys.argv
+private='private' in sys.argv
+layer='1' if private else '0'
 
 def test(p,base):
     p.set_default_timeout(30000)
     p.on('dialog',lambda d:d.accept())
-    def login():
+    def login(first=False):
         p.goto(base+'page.html')
         p.fill('#p','fixture-only')
         if p.locator('#again').count(): p.fill('#again','fixture-only')
         p.locator('button.primary').click()
         expect(p.locator('#bookmarks')).to_be_visible()
-    login()
-    p.click('#bookmarks');p.click('#manage')
-    p.select_option('#destination','1')
+        if private:
+            if first:
+                p.click('#settings');p.select_option('#tier','plus')
+                expect(p.locator('#tier')).to_have_count(0)
+            p.click('#unlock')
+            p.fill('#second','private-fixture')
+            if p.locator('#repeat').count():p.fill('#repeat','private-fixture')
+            p.click('#privateForm button.primary')
+            expect(p.locator('.vaultline')).to_be_visible()
+            if not first:p.click('#closeDrawer')
+    login(True)
+    if not private:p.click('#bookmarks')
+    p.click('#manage')
+    if private:p.fill('#privatePath','Field notes')
+    else:p.select_option('#destination','1')
     html=p.evaluate('''()=>Array.from({length:500},(_,i)=>
     '<a href="'+(i>=470?'http':'https')+'://atlas.example.org/'+i+(i>=280&&i<330?'.png':'')+'"'+
     (i>=370&&i<410?' ICON="'+picture(i,32).toDataURL()+'"':'')+'>Record '+i+'</a>').join('')''')
     p.set_input_files('#importFile',dict(name='fixture.html',mimeType='text/html',buffer=html.encode()))
-    p.click('#import')
+    p.click('#importPrivate' if private else '#import')
     expect(p.locator('.leaf')).to_have_count(500,timeout=90000)
     print('receipt',p.get_by_text('Get preview images',exact=True).count(),flush=True)
     assert not p.evaluate('hits.length')
@@ -45,38 +59,46 @@ def test(p,base):
         return
     if historical:p.click('#settings')
     else:
-        p.click('#getImages');expect(p.locator('#batch0')).to_have_value('recent')
+        p.click('#getImages');expect(p.locator('#batch'+layer)).to_have_value('recent')
         if 'receipt' in sys.argv:
-            p.click('#refresh0');p.click('#decline');assert not p.evaluate('hits.length');return
-    p.click('#cache0')
+            p.click('#refresh'+layer);p.click('#decline');assert not p.evaluate('hits.length');return
+    p.click('#cache'+layer)
     print(p.inner_text('#imageConsent h3'),flush=True)
     p.click('#approve')
-    expect(p.locator('#progress0')).to_contain_text('saved',timeout=180000)
-    print(p.inner_text('#progress0'),p.evaluate('''()=>[hits.filter(x=>!x.endsWith('.png')).length,hits.filter(x=>x.endsWith('.png')).length,JSON.parse(localStorage.grants).length,writes,deletes]'''),flush=True)
+    expect(p.locator('#progress'+layer)).to_contain_text('saved',timeout=420000)
+    print(p.inner_text('#progress'+layer),p.evaluate('''()=>[hits.filter(x=>!x.endsWith('.png')).length,hits.filter(x=>x.endsWith('.png')).length,JSON.parse(localStorage.grants).length,writes,deletes]'''),flush=True)
     assert not p.evaluate("hits.some(x=>x.startsWith('http:'))")
+    if not historical:
+        assert not p.evaluate("hits.some(x=>x.includes('cdn.'))")
+        p.click('#hosts'+layer);p.click('#selectSites');p.click('#approve')
+        expect(p.locator('#progress'+layer)).to_contain_text('100 saved',timeout=300000)
+        print('review',p.inner_text('#progress'+layer),flush=True)
     for offline in [False,True]:
         if offline:
             login()
             expect(p.locator('.leaf')).to_have_count(500)
         else:p.click('#closeDrawer')
-        print('offline',offline,p.evaluate('''async()=>{
+        stats=p.evaluate('''async historical=>{
           let visible=0,wrong=0,art=0
           const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
           for(const el of document.querySelectorAll('.leaf')){
             const i=Number(el.__data__.point.url.split('/').pop().split('.')[0])
             el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
-            for(let k=0;k<8&&!document.querySelector('#preview img');k++)await new Promise(r=>setTimeout(r,5))
+            for(let k=0;k<(historical||i>=440?8:400)&&!document.querySelector('#preview img');k++)await new Promise(r=>setTimeout(r,5))
             const img=document.querySelector('#preview img')
             if(img&&img.getBoundingClientRect().width){
               ctx.drawImage(img,0,0)
               const [r,g]=ctx.getImageData(0,0,1,1).data
-              if(Math.abs(r-i%25*10)>5||Math.abs(g-Math.floor(i/25)*12)>5||img.naturalWidth!==(i>=370?32:320))wrong++
+              if(i>=440||Math.abs(r-i%25*10)>5||Math.abs(g-Math.floor(i/25)*12)>5||img.naturalWidth!==(i>=370?32:320))wrong++
               visible++
             }
             if(document.querySelector('#preview .constellation'))art++
           }
           return {visible,wrong,art,reads}
-        }'''),flush=True)
+        }''',historical)
+        print('offline',offline,stats,flush=True)
+        if not historical:
+            assert stats['visible']==440 and stats['art']==130 and stats['wrong']==0
         if offline:assert not p.evaluate('hits.length')
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     if historical:

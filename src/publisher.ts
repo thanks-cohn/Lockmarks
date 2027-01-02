@@ -100,23 +100,46 @@ export async function download(
   page: string,
   signal: AbortSignal,
   validate: () => Promise<void>,
+  hosts: string[] = [],
+  discover: (site: string) => void = () => {},
+  uri?: string,
 ) {
   const origin = pattern(page);
   if (!origin) return reject();
   const cancel = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
   let remaining = 8000000;
-  async function get(url: string) {
+  const contacted = new Set<string>();
+  async function get(
+    url: string,
+    depth = 0,
+  ): Promise<{ type: string; body: ReadableStream<Uint8Array> }> {
+    const site = pattern(url);
+    if (!site) throw Error("Unsafe URL");
+    if (site !== origin && !hosts.includes(site)) {
+      discover(site);
+      throw Error("Approval needed");
+    }
     await validate();
-    if (pattern(url) !== origin || !(await permitted(origin!)))
-      throw Error("Permission");
+    if (!(await permitted(site))) throw Error("Permission");
+    contacted.add(site);
     cancel.throwIfAborted();
     const response = await fetch(url, {
       signal: cancel,
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      redirect: "error",
+      redirect: "manual",
       cache: "no-store",
     });
+    if (
+      response.type === "opaqueredirect" ||
+      (response.status >= 300 && response.status < 400)
+    ) {
+      await response.body?.cancel();
+      const location = response.headers.get("location");
+      const next = location && resolve(location, url);
+      if (!next || depth >= 2) throw Error("Redirect unavailable");
+      return get(next, depth + 1);
+    }
     const type =
       response.headers
         .get("content-type")
@@ -158,17 +181,18 @@ export async function download(
   }
   const response = await get(page);
   if (response.type !== "text/html")
-    return { blob: await raster(response), icon: false };
+    return { blob: await raster(response), icon: false, contacted };
   const result = await scan(response.body, cancel);
   let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
+  const candidates = [...result.candidates];
+  if (uri) candidates.push({ raw: uri, icon: true });
   const seen = new Set([page]);
-  for (const { raw, icon } of result.candidates) {
+  for (const { raw, icon } of candidates) {
     const url = resolve(raw, page);
-    if (!url || seen.has(url) || pattern(url) !== origin || remaining <= 0)
-      continue;
+    if (!url || seen.has(url) || remaining <= 0) continue;
     seen.add(url);
     try {
-      return { blob: await raster(await get(url)), icon };
+      return { blob: await raster(await get(url)), icon, contacted };
     } catch (error) {
       cancel.throwIfAborted();
       failure = error;

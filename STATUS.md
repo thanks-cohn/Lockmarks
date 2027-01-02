@@ -1,5 +1,5 @@
 # Phase 1.4 · PARTIAL — HOLD
-E06 · Recover embedded icons and render local card art. PASS five cache tests, check, lint, both builds and package checks. python tests/coverage.py offline imported 500 ordinary rows, reloaded, rendered Record 370 at intrinsic width 32 without requests, and verified text-only Open. Inspected synthetic card. Private fixture NOT RUN.
+E07 · Separate image-host approval from bookmark access. PASS 10 cache and publisher tests, check, lint, both builds and package checks after correcting candidate array typing. Unauthorized redirects made no secondary requests. P4 end-to-end result pending.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
 

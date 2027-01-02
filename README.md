@@ -4,6 +4,7 @@ Run npm ci, npm run check, npm run lint and npm test. npm run build writes dist 
 After HTML import or vault restore choose Get preview images or Later. Review sites under Settings → Bookmark preview images. Optional visits disclose IP and page activity. Automatic HTML retrieval requires separate consent. After reopening use All missing. Backups exclude preview images.
 Settings → Bookmark preview images → Scan larger pages raises the HTML scan limit from 512 KB to 2 MB by default when enabled. Choose 513–8,000 decimal KB. Retry with Review sites. Changing the limit does not download anything.
 Preview cards start with local constellation art. Text-only cards in Settings hide visuals. Embedded raster icons from bookmark HTML may appear offline even without site grants. Clearing the layer image cache removes those copies.
+After downloading, use Review additional image hosts to approve selected HTTPS image sources. The browser may ask again. A hidden redirect target cannot be followed safely.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

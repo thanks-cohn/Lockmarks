@@ -148,3 +148,17 @@ test("embedded icons need no site grant and cannot replace a full picture", asyn
     false,
   );
 });
+
+test("separate image-only approval cannot authorize page visits or race Clear", async () => {
+  const pages = ["https://atlas.example.org/*"],
+    hosts = ["https://cdn.example.org/*"];
+  await consent(undefined, pages, guard, false, hosts);
+  const r = await rule();
+  assert.deepEqual(r.origins, pages);
+  assert.deepEqual(r.hosts, hosts);
+  await clearLayer(0, true);
+  await assert.rejects(
+    consent(undefined, pages, guard, false, hosts, r.revision),
+  );
+  assert.deepEqual((await rule()).hosts, []);
+});

@@ -345,3 +345,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **E05** · PASS six scan and publisher tests, check, lint, both builds and nine-file package checks. Simulated management.py races and scan passed. 20 MB early stop at 32768 inspected bytes, 750 KB tag missed at 512 KB and found at 1 MB, beyond 8 MB ignored. Real compression and 1000-row responsiveness NOT RUN.
 
 **E06** · PASS five cache tests, check, lint, both builds and package checks. python tests/coverage.py offline imported 500 ordinary rows, reloaded, rendered Record 370 at intrinsic width 32 without requests, and verified text-only Open. Inspected synthetic card. Private fixture NOT RUN.
+
+**E07** · PASS 10 cache and publisher tests, check, lint, both builds and package checks after correcting candidate array typing. Unauthorized redirects made no secondary requests. P4 end-to-end result pending.

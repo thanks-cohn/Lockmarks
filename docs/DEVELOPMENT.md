@@ -254,3 +254,10 @@ Previous verified tip f53f0911787a60e873d9b93e7faf229c90de11eb.
 P2/P6 WIP. Preserve icon bytes outside bookmark payloads and guard against quality downgrade. Full fixture coverage, remote ICON_URI and cross-tab completion pending.
 
 PASS five cache tests, check, lint, both builds and package checks. python tests/coverage.py offline imported 500 ordinary rows, reloaded, rendered Record 370 at intrinsic width 32 without requests, and verified text-only Open. Inspected synthetic card. Private fixture NOT RUN.
+
+## E07 · Separate image-host approval from bookmark access
+Previous verified tip c067806f1f8f5f164b235b3f08328053fc9214e8.
+
+P2 WIP. Keep additional approvals separate because a CDN grant should never authorize a bookmark visit. Inspect redirects before following and retry only mapped rows. Dual fixture measurements underway.
+
+PASS 10 cache and publisher tests, check, lint, both builds and package checks after correcting candidate array typing. Unauthorized redirects made no secondary requests. P4 end-to-end result pending.

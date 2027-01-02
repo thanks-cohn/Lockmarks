@@ -42,6 +42,8 @@ class Queue {
   rows: Entry[] = [];
   stop = new AbortController();
   activeOrigins: string[] = [];
+  pending = new Map<string, Set<string>>();
+  hints = new Map<string, { url: string; uri: string }>();
   recent = new Map<string, string>();
   status = "";
   signature = "";
@@ -59,6 +61,8 @@ class Queue {
   lock() {
     this.cancel();
     this.activeOrigins = [];
+    this.hints.clear();
+    this.pending.clear();
     this.recent.clear();
     this.attempted.clear();
     this.session = undefined;
@@ -81,6 +85,7 @@ class Queue {
     if (this.signature === sig) return;
     this.cancel();
     this.status = "";
+    this.pending.clear();
     this.signature = sig;
     this.session = session;
     this.rows = rows;
@@ -100,6 +105,12 @@ class Queue {
   report(s: string) {
     this.status = s;
     say("progress" + this.l, s);
+    const button = $("hosts" + this.l);
+    if (button) {
+      button.hidden = !this.pending.size;
+      button.textContent =
+        "Review additional image hosts (" + this.pending.size + ")";
+    }
   }
   async start(manual: boolean, mode = "all", selected?: string[]) {
     const guard = this.guard(),
@@ -119,6 +130,12 @@ class Queue {
           this.report(rows.length + " skipped · Manual download only");
         return;
       }
+      const retry = new Set(
+        selected?.flatMap((h) => Array.from(this.pending.get(h) ?? [])),
+      );
+      if (mode === "hosts")
+        for (const h of selected ?? []) this.pending.delete(h);
+      else this.pending.clear();
       if (manual) this.attempted.clear();
       let done = 0,
         failed = 0,
@@ -130,7 +147,9 @@ class Queue {
         if (
           (mode === "recent" && this.recent.get(r.id) !== r.url) ||
           !origin ||
-          (selected && !selected.includes(origin)) ||
+          (mode === "hosts"
+            ? !retry.has(id)
+            : selected && !selected.includes(origin)) ||
           !scope.origins.includes(origin)
         ) {
           skip++;
@@ -143,7 +162,7 @@ class Queue {
           guard();
         };
         try {
-          if (mode !== "all") {
+          if (mode !== "all" && mode !== "hosts") {
             await validate();
             const hit = await cache.cached(id, k, guard, false);
             if (hit) {
@@ -158,10 +177,22 @@ class Queue {
           guard();
           this.report("Checking " + (i + 1) + " of " + rows.length);
           this.attempted.add(id);
-          const { blob, icon } = await download(r.url, signal, validate);
+          const hint = this.hints.get(r.id);
+          const { blob, icon, contacted } = await download(
+            r.url,
+            signal,
+            validate,
+            scope.hosts,
+            (h) => {
+              guard();
+              if (!this.pending.has(h)) this.pending.set(h, new Set());
+              this.pending.get(h)!.add(id);
+            },
+            hint?.url === r.url ? hint.uri : undefined,
+          );
           await validate();
           if (
-            (await permitted(origin)) &&
+            (await Promise.all([...contacted].map(permitted))).every(Boolean) &&
             (await cache.storeImage(
               id,
               k,
@@ -361,6 +392,8 @@ export function completion(
       for (const [i, r] of committed.entries()) {
         guard();
         const data = imported.pictures.get(imported.drafts[i]);
+        if (data?.uri && pattern(data.uri) && imported.drafts[i].url === r.url)
+          q.hints.set(r.id, { url: r.url, uri: data.uri });
         if (!data?.icon || imported.drafts[i].url !== r.url) continue;
         try {
           const blob = await embedded(data.icon, signal);
@@ -399,19 +432,23 @@ async function configure(q: Queue, mode = "all") {
   const target = q.rows.filter(
     (r) => mode !== "recent" || q.recent.get(r.id) === r.url,
   );
-  const origins = target
-    .map((r) => pattern(r.url))
-    .filter((x): x is string => !!x);
+  const reviewing = mode === "hosts";
+  const origins = reviewing
+    ? [...q.pending.keys()]
+    : target.map((r) => pattern(r.url)).filter((x): x is string => !!x);
   const dialog = document.createElement("dialog");
   dialog.id = "imageConsent";
   dialog.innerHTML =
     "<h3>Layer " +
     (q.l + 1) +
     " · " +
-    origins.length +
-    " eligible · " +
-    (target.length - origins.length) +
-    " excluded</h3><p>Downloading preview images contacts bookmarked sites and approved image hosts and may reveal your IP address and the pages you saved. Images use storage on this device (combined limit: " +
+    (reviewing
+      ? "Review additional image hosts"
+      : origins.length +
+        " eligible · " +
+        (target.length - origins.length) +
+        " excluded") +
+    "</h3><p>Downloading preview images contacts bookmarked sites and approved image hosts and may reveal your IP address and the pages you saved. Images use storage on this device (combined limit: " +
     cache.format(limit) +
     ", shared by both layers). Some sites have no preview. You can cancel or clear the cache at any time. Sent requests cannot be recalled.</p>" +
     (q.l
@@ -423,7 +460,8 @@ async function configure(q: Queue, mode = "all") {
       input = document.createElement("input");
     input.type = "checkbox";
     input.value = o;
-    input.checked = !scope.origins.length || scope.origins.includes(o);
+    input.checked =
+      !reviewing && (!scope.origins.length || scope.origins.includes(o));
     label.className = "switch";
     label.append(input, o);
     dialog.querySelector("div")!.append(label);
@@ -457,11 +495,15 @@ async function configure(q: Queue, mode = "all") {
       guard();
       const unused = await cache.consent(
         k,
-        mode === "all"
-          ? approved
-          : [...new Set([...scope.origins, ...approved])],
+        reviewing
+          ? scope.origins
+          : mode === "all"
+            ? approved
+            : [...new Set([...scope.origins, ...approved])],
         guard,
         auto,
+        reviewing ? [...new Set([...scope.hosts, ...approved])] : scope.hosts,
+        scope.revision,
       );
       guard();
       q.cancel();
@@ -493,7 +535,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
        ? '<h3>Layer 2</h3><button id="unlockImages">Unlock Private</button>'
        : `<h3>Layer ${l + 1}</h3><label class="switch"><input id="cache${l}" type="checkbox"> Cache Layer ${l + 1} images</label>
  <small>${l ? "Download only on confirmation." : "Download only on confirmation."}</small>
- <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
+ <select aria-label="Layer ${l + 1} preview scope" id="batch${l}">${recent.size ? '<option value="recent">This import</option>' : ""}<option value="missing">All missing</option><option value="all">Refresh all</option></select><button id="refresh${l}">Review sites</button><button hidden id="hosts${l}"></button><button id="stop${l}">Cancel downloads</button><button id="clear${l}">${l ? "Clear stored images" : "Clear cache"}</button><div role="status" id="progress${l}"></div>`,
    )
    .join("")}</section>`,
   );
@@ -556,6 +598,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
       );
       action("clear" + l, () => clear(true));
       action("refresh" + l, () => configure(q, $("batch" + l)!.value));
+      action("hosts" + l, () => configure(q, "hosts"));
       action("stop" + l, async () => {
         q.cancel();
         notify(l);

@@ -44,7 +44,7 @@ test("permission before every fetch and strict requests", async () => {
   globalThis.fetch = async (u, o) => {
     calls++;
     assert.equal(o.credentials, "omit");
-    assert.equal(o.redirect, "error");
+    assert.equal(o.redirect, "manual");
     assert.equal(o.referrerPolicy, "no-referrer");
     assert.equal(o.cache, "no-store");
     allow = false;
@@ -76,4 +76,37 @@ test("active images and large declared raster dimensions rejected", () => {
   v.setUint32(16, 8000);
   v.setUint32(20, 8000);
   assert.throws(() => dimensions("image/png", b));
+});
+
+test("discovered hosts require layer consent even with a Chrome grant, redirect policy applies before contact", async () => {
+  const cdn = "https://cdn.example.org/*";
+  globalThis.chrome = { permissions: { contains: async () => true } };
+  for (const destination of [
+    "https://cdn.example.org/img",
+    "http://localhost/secret",
+    "https://127.0.0.1/x",
+    null,
+  ]) {
+    const hits = [],
+      pending = [];
+    globalThis.fetch = async (u, opts) => {
+      assert.equal(opts.redirect, "manual");
+      hits.push(u);
+      return new Response(null, {
+        status: 302,
+        headers: destination ? { location: destination } : {},
+      });
+    };
+    await assert.rejects(
+      download(
+        url,
+        new AbortController().signal,
+        async () => {},
+        [],
+        (site) => pending.push(site),
+      ),
+    );
+    assert.deepEqual(hits, [url]);
+    assert.deepEqual(pending, destination?.includes("cdn.") ? [cdn] : []);
+  }
 });

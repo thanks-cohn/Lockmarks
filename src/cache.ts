@@ -94,6 +94,7 @@ type Row = {
   rank: number;
 };
 type Rule = {
+  hosts?: Uint8Array;
   auto?: boolean;
   revision: string;
   scope?: Uint8Array;
@@ -182,9 +183,14 @@ export async function rule(k: Protection) {
   const origins: string[] = r.scope
     ? JSON.parse(new TextDecoder().decode(await reveal(r.scope, "scope", k)))
     : [];
+  const hosts: string[] = r.hosts
+    ? JSON.parse(new TextDecoder().decode(await reveal(r.hosts, "hosts", k)))
+    : [];
+  const tokens = await grantTokens(hosts);
   // Removed Chrome permissions must not revive when another layer regains access.
   const grants = await Promise.all(origins.map((o) => digest("grant " + o)));
   return {
+    hosts: hosts.filter((_, i) => r.grants.includes(tokens[i])),
     auto: r.auto === true,
     revision: r.revision,
     origins: origins.filter((_, i) => r.grants.includes(grants[i])),
@@ -209,16 +215,29 @@ export async function consent(
   origins: string[],
   guard: () => void,
   auto = false,
+  hosts: string[] = [],
+  expected?: string,
 ) {
   const l = k ? 1 : 0;
   const scope = origins.length
     ? await protect(utf.encode(JSON.stringify(origins)), "scope", k)
     : undefined;
-  const grants = await grantTokens(origins);
+  const grants = await grantTokens([...new Set([...origins, ...hosts])]);
+  const payload = hosts.length
+    ? await protect(utf.encode(JSON.stringify(hosts)), "hosts", k)
+    : undefined;
   return transaction((s, db) => {
     guard();
     const prior = s.rules[l];
-    s.rules[l] = { auto, scope, revision: crypto.randomUUID(), grants };
+    if (expected !== undefined && prior.revision !== expected)
+      throw Error("Consent changed");
+    s.rules[l] = {
+      hosts: payload,
+      auto,
+      scope,
+      revision: crypto.randomUUID(),
+      grants,
+    };
     if (!scope || prior.grants.some((g) => !grants.includes(g)))
       discard(s, db, (r) => r.l === l && r.kind !== "embedded");
     return prior.grants.filter(
