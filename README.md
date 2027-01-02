@@ -1,8 +1,15 @@
 # LockMarks! · Tinker & Co.
 
-Phase 1.2 is in progress on phase-1.2-graph-management. Build with npm ci and npm run build. Use LockMarks-dev-1.2.zip exclusively. Settings controls hover or click previews and optional parent hostnames. Back up the encrypted vault before changing installation paths.
+[Download LockMarks-dev-1.2.zip](./LockMarks-dev-1.2.zip) · [Qualification](docs/TESTING.md) · [Feature inventory](STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Development history](docs/DEVELOPMENT.md)
+
+Version 1.2.0 · developer build from `7c8633033226334e21da975a3d40b28833410206` on `phase-1.2-graph-management`
+
+SHA-256 `97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65`
+
+Back up the encrypted vault before changing installation paths. Keep the existing installation until you verify recovery. Use a disposable unsynced Chrome profile and synthetic bookmarks. Extract the ZIP, open chrome://extensions, enable developer mode where permitted and load the directory containing manifest.json. Installed behavior is BLOCKED here by administrator policy.
 
 Right-click a graph target or use Shift+F10. Ctrl or Cmd with click or Space toggles bookmarks. Shift-drag selects visible dots. Review each direction separately. Fit returns to overview. Settings offers independent optional image downloads. Clear stored images under Layer 2 also turns off automatic retrieval.
+
 ## Historical Phase 1.1 handoff
 
 [Download LockMarks-dev-1.1.zip](./LockMarks-dev-1.1.zip) · [Status](STATUS.md) · [Development log](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Test report and screenshots](docs/TESTING.md)

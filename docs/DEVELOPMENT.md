@@ -130,3 +130,7 @@ PASS python tests/management.py preview on the extracted 97117110 archive with s
 ## 2027-01-02 · P14 · Measure 500-bookmark interaction latency and idle behavior
 
 PASS median targets, 100 mode and drawer cycles and two seconds idle without graph mutations or frames. Against 1.1, usable 200.5 → 332.1 ms, graph search 34.8 → 53.6 ms, drawer 33.2 → 52.7 ms, pointer 56.2 → 63.3 ms, settle 680.7 → 736.4 ms, FPS 56.81 → 57.6. FAIL individual pointer run 105.9 ms. Each run had one frame over 50 ms. See management/performance.txt. The separate menu replay failed when deselection ran before review appeared. Fix test synchronization next.
+
+## 2027-01-02 · P15 · Package the reproducible 1.2 developer archive
+
+PASS git archive of 7c8633033226334e21da975a3d40b28833410206, npm ci, check, lint, 27 Node tests, audit (zero reported vulnerabilities), two byte-identical builds, unzip integrity, root file comparison and release selector exclusion. SHA-256 97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65. Older ZIP checksums unchanged. Installed BLOCKED. Final UI replays ongoing.
