@@ -1,4 +1,5 @@
 # LockMarks! · Tinker & Co.
+[Current qualification matrix](QUALIFICATION.md) · [Store listing draft](STORE.md)
 Phase 1.4 WIP · [Current audit and action inventory](docs/PHASE-1.4-AUDIT.md) · [Status](STATUS.md) · [Requirements](docs/LockMarks-Phase-1-Completion.md). Earlier instructions below describe archived versions. Do not run historical builds in this checkout.
 Run npm ci, npm run check, npm run lint and npm test. npm run build writes dist and LockMarks-dev-1.4.zip. npm run release writes release and LockMarks-1.4.0-Chrome-Store.zip. Compare each using python tests/package_check.py and STORE=1 python tests/package_check.py respectively. These are unqualified candidates.
 After HTML import or vault restore choose Get preview images or Later. Review sites under Settings → Bookmark preview images. Optional visits disclose IP and page activity. Automatic HTML retrieval requires separate consent. After reopening use All missing. Backups exclude preview images.

@@ -379,3 +379,7 @@ Additional checks on this package
 **E16** · PASS check, lint, builds, package checks, five chart tests and simulated graph_ui.py views after narrowing an overbroad picker selector that counted the map. Reviewed radial, picker, pulse overview, focused and narrow screenshots.
 
 **E17** · PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.
+
+## E18 · Recovered tests and clean package reproduction
+
+See [qualification](../QUALIFICATION.md) for clean export commands, checksums, 55 Node results and the simulated embedded-icon smoke scope.

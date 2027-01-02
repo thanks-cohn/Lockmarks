@@ -331,3 +331,7 @@ Previous verified tip c743e1fa8e4a602f7301bfc35caf5ef6bbaaf767.
 C motion WIP. Move projected groups together without restarting physics. Keep ordered geometry still. CPU and frame qualification pending. Migration default remains Off.
 
 PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.
+
+## E18 · Reproduce E17 and record remaining gates
+
+Verified E17 at remote SHA 5bc7a151bef1e7c1bd02861f1653b960fe03321a. Preserved both archives and documented the package and listing requirements in QUALIFICATION.md and STORE.md.

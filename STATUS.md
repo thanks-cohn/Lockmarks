@@ -1,4 +1,6 @@
 # Phase 1.4 · PARTIAL — HOLD
+E18 · Reproduced both E17 packages independently and recovered 55 passing Node tests. See [qualification](QUALIFICATION.md) for remaining gates.
+
 E17 · Add bounded ambient motion with reduced-motion override. PASS check, lint, dev and Store package checks, two motion tests and python tests/graph_ui.py motion. Simulated freeze, reduced motion, 100 visibility events, settings reload, Off and lock. This was not 100 vault unlock cycles.
 
 Resume with `git status -sb && git fetch origin phase-1.4-stabilization-ambient-motion && git rev-list --left-right --count HEAD...FETCH_HEAD`. Expect 0 0. Read AGENTS.md and [current audit](docs/PHASE-1.4-AUDIT.md). Preview coverage, graph expansion, local qualification and submission gates pending. Earlier reports below are historical only.
