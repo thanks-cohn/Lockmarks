@@ -1,3 +1,4 @@
+import { chooser, modes, preferences as graphPrefs } from "./graphPrefs.ts";
 import { saved } from "./calendar.ts";
 import { filters } from "./filters.ts";
 import { queryFor } from "./search.ts";
@@ -389,7 +390,7 @@ function recovery(v: View) {
     )
     .join("");
 }
-let mode = "Website",
+let mode = graphPrefs().mode,
   controller: ReturnType<typeof graph> | undefined;
 let cleanup = () => {};
 async function openBookmark(p: Point) {
@@ -560,10 +561,10 @@ async function home() {
     index,
     private: index >= v.normal.length,
   }));
-  const modes = ["Website", "Tags", "History", "Folder"];
+  mode = graphPrefs().mode;
   if (!controller) {
-    main.innerHTML = `<div id="map"></div>
- <nav class="tools"><header>${brand}${btn("settings", "⚙︎")}</header><div class="stack">
+    main.innerHTML = `<div id="map"></div><div id="chartInfo"></div><dialog id="layouts"></dialog>
+ <nav class="tools"><header>${brand}${btn("settings", "⚙︎")}</header><div class="stack"><small>Layout</small><button id="layoutPicker" aria-label="Choose layout"></button><small>Group by</small>
  ${modes.map((m, i) => btn(m, "<span>" + ["◎", "♯", "◷", "▱"][i] + "</span>" + m)).join("")}
  ${btn("Days / months", "Days / months")}<hr>${btn("bookmarks", "<span>☷</span>Bookmarks")}${btn("unlock", "Unlock Private")}${btn("lock", "Lock Page")}</div></nav>
  ${btn("compact", "☰ Menu")}
@@ -837,14 +838,24 @@ async function home() {
     abort.signal,
     submit,
   );
+  const saveGraph = chooser(abort.signal, (p) => {
+    mode = p.mode;
+    controller?.configure(p);
+    buttons();
+    nav.classList.remove("visible");
+    controller?.resize();
+  });
   for (const id of [...modes, "Days / months", "Fit", "Reset", "+", "−"])
     $(id).onclick = () => {
-      if (modes.includes(id)) mode = id;
-      if (!["Fit", "+", "−"].includes(id)) {
-        $("query").value = "";
-        redrawQuery();
+      if (modes.includes(id)) saveGraph({ mode: id });
+      else if (id === "Days / months") saveGraph({ day: !graphPrefs().day });
+      else {
+        if (id === "Reset") {
+          $("query").value = "";
+          redrawQuery();
+        }
+        controller?.command(id);
       }
-      controller?.command(id);
       buttons();
       nav.classList.remove("visible");
       controller?.resize();

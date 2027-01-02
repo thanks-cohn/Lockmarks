@@ -373,3 +373,5 @@ Additional checks on this package
 **E13** · PASS check, lint, both builds and package checks, 48/48 Node tests covering repeated folder names, invalid ancestors, local midnight, DST, unknown dates and existing regressions.
 
 **E14** · PASS check, lint, node --test tests/charts.test.mjs 5/5. ID and coordinate checks across 32 combinations at 0, 1, 12 and 1000 items. Browser layout interactions NOT RUN.
+
+**E15** · PASS check, lint, both builds, package checks and python tests/graph_ui.py views on development ZIP b251e89c. 32 simulated combinations, retained query, 36 exact IDs, five keyboard focus returns and reload. Narrow screenshots inspected. Full interactive matrix NOT RUN.

@@ -310,3 +310,10 @@ Previous verified tip 7318bb4c46f3334eeddcf6eb290a72a209499ba4.
 C WIP. Pure chart model consumes authorized membership and computes branches, age bands, bounded neighbor rankings, clusters and time bins. Dashboard integration pending.
 
 PASS check, lint, node --test tests/charts.test.mjs 5/5. ID and coordinate checks across 32 combinations at 0, 1, 12 and 1000 items. Browser layout interactions NOT RUN.
+
+## E15 · Connect eight layouts and independent group controls
+Previous verified tip ba2bdd509e62b9879cca55e2214650d88862534b.
+
+C WIP. Reuse the dashboard camera, labels, search, preview and actions. Adapt historical mode-reset assertions to retained search and persisted grouping. Visual review exposed dense Pulsar lanes, radial labels crossing groups and oversized focused marks. Correct next.
+
+PASS check, lint, both builds, package checks and python tests/graph_ui.py views on development ZIP b251e89c. 32 simulated combinations, retained query, 36 exact IDs, five keyboard focus returns and reload. Narrow screenshots inspected. Full interactive matrix NOT RUN.

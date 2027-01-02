@@ -1,3 +1,10 @@
+import { chartFor, layouts, type Chart } from "./charts.ts";
+import {
+  preferences as graphPrefs,
+  type GraphPrefs,
+  uses,
+} from "./graphPrefs.ts";
+import { saved } from "./calendar.ts";
 import { visible, placeLabels } from "./labels.ts";
 import { queryFor } from "./search.ts";
 import { controls, type Action } from "./menu.ts";
@@ -7,6 +14,7 @@ import { zoom, zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { drag, dragEnable } from "d3-drag";
 import {
   arrange,
+  membership,
   physics,
   key,
   title,
@@ -41,7 +49,8 @@ export function graph(
     .append("svg")
     .attr("class", "world")
     .attr("aria-label", "Bookmark map");
-  const cross = world.append("g"),
+  const guides = world.append("g").attr("class", "guide"),
+    cross = world.append("g"),
     islands = world.append("g"),
     dots = world.append("g"),
     labels = surface.append("div").attr("class", "labels");
@@ -51,8 +60,17 @@ export function graph(
     .attr("class", "caption")
     .attr("role", "status");
   const abort = new AbortController();
+  const info = document.getElementById("chartInfo")!;
+  let prefsState = graphPrefs(),
+    kind = prefsState.layout,
+    chart: Chart | undefined,
+    scope = "",
+    limit = 20,
+    bin: "month" | "day" | "week" = "month";
+  const cameras = new Map<string, ZoomTransform>(),
+    folds = new Map<string, Set<string>>();
   let mode = initialMode,
-    day = false,
+    day = prefsState.day,
     dead = false,
     blocked = false,
     frame = 0,
@@ -72,7 +90,7 @@ export function graph(
     selected = "",
     active: Hub | undefined;
   let sim: ReturnType<typeof physics> | undefined;
-  const folded = new Set<string>();
+  let folded = new Set<string>();
   const matching = new Set<string>();
   let render: (movingLeaves?: boolean) => void = () => {};
   let completeRegroup: (() => void) | undefined,
@@ -85,7 +103,12 @@ export function graph(
       preview.clear();
       highlight();
     },
-    () => ({ points, hubs, query, matching }),
+    () => ({
+      points: scope ? leaves.map((l) => l.point) : points,
+      hubs,
+      query,
+      matching,
+    }),
     (h) => fit([h], 7),
   );
   const behavior = zoom<HTMLElement, unknown>()
@@ -108,8 +131,15 @@ export function graph(
         if (focus) highlight();
       }
     })
-    .on("end", () => {
+    .on("end", (e) => {
       gesture = false;
+      if (e.sourceEvent && kind === "Pulsar" && !scope) {
+        const next = camera.k > 2 ? "day" : camera.k > 0.8 ? "week" : "month";
+        if (next !== bin) {
+          bin = next;
+          layout(false, false);
+        }
+      }
     })
     .on("zoom", (e) => {
       if (dead || blocked) return;
@@ -234,6 +264,7 @@ export function graph(
           : h.members.length;
     const allParents = mode === "Website" && prefs().parents;
     for (const h of [...hubs].sort((a, b) => priority(b) - priority(a))) {
+      if (concealed(h)) continue;
       if (allParents) {
         const x = camera.applyX(h.x),
           y = camera.applyY(h.y);
@@ -267,7 +298,7 @@ export function graph(
     }
     if (!allParents && camera.k > 2.3)
       for (const l of leaves)
-        if (!folded.has(l.home.id))
+        if (!concealed(l.home) && !folded.has(l.home.id))
           add(
             key(l.point),
             title(l.point),
@@ -313,9 +344,21 @@ export function graph(
       top = Math.min(top, h.y - h.r);
       bottom = Math.max(bottom, h.y + h.r);
     }
+    if (kind !== "Free Map") {
+      const allowed = new Set(list);
+      for (const l of leaves)
+        if (allowed.has(l.home)) {
+          const x = l.home.x + l.x,
+            y = l.home.y + l.y;
+          left = Math.min(left, x - 12);
+          right = Math.max(right, x + 12);
+          top = Math.min(top, y - 12);
+          bottom = Math.max(bottom, y + 12);
+        }
+    }
     const k = clamp(
       Math.min((view.w - 18) / (right - left), (view.h - 24) / (bottom - top)),
-      0.025,
+      kind === "Free Map" ? 0.025 : 0.0001,
       maximum,
     );
     const [x, y] = center(view);
@@ -347,7 +390,22 @@ export function graph(
       .classed("related", (d) => d.h.id === id || key(d.l.point) === id);
     requestLabels();
   }
+  function concealed(h: Hub) {
+    let parent = chart?.parents.get(h);
+    while (parent) {
+      if (folded.has(parent.id)) return true;
+      parent = chart?.parents.get(parent);
+    }
+    return false;
+  }
   function hidden() {
+    guides
+      .selectAll<SVGPathElement, Hub>("path.branch")
+      .attr("display", (h) => (concealed(h) ? "none" : null));
+    islands
+      .selectAll<SVGGElement, Hub>(".hub")
+      .attr("display", (h) => (concealed(h) ? "none" : null));
+
     islands
       .selectAll<SVGGElement, Hub>(".hub")
       .attr("aria-expanded", (h) => String(!folded.has(h.id)))
@@ -357,7 +415,11 @@ export function graph(
             ? h.members.filter((p) => matching.has(key(p))).length
             : 0;
         const badge = this.querySelector("text")!;
-        badge.textContent = count ? String(count) : "";
+        badge.textContent = count
+          ? String(count)
+          : ["Clustered", "Pulsar", "Orbital"].includes(kind)
+            ? String(h.members.length)
+            : "";
         this.setAttribute(
           "aria-label",
           (h.private ? "Private · " : "") +
@@ -369,16 +431,30 @@ export function graph(
       });
     dots
       .selectAll<SVGGElement, Leaf>(".leaf")
-      .attr("display", (l) => (folded.has(l.home.id) ? "none" : null));
+      .attr("display", (l) =>
+        concealed(l.home) || folded.has(l.home.id) ? "none" : null,
+      );
     cross
       .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
       .attr("display", (d) =>
-        folded.has(d.h.id) || folded.has(d.l.home.id) ? "none" : null,
+        concealed(d.h) ||
+        concealed(d.l.home) ||
+        folded.has(d.h.id) ||
+        folded.has(d.l.home.id)
+          ? "none"
+          : null,
       );
     requestLabels();
   }
   function toggle(h: Hub) {
     if (dead) return;
+    if (
+      !scope &&
+      ["Clustered", "Orbital", "Pulsar", "Hierarchical Radial"].includes(kind)
+    ) {
+      drill(h.id);
+      return;
+    }
     selected = h.id;
     if (folded.has(h.id)) folded.delete(h.id);
     else folded.add(h.id);
@@ -424,7 +500,9 @@ export function graph(
     signal: abort.signal,
   });
   const dragging = drag<SVGGElement, Hub>()
-    .filter((e) => !e.button && !e.shiftKey && !menu.busy())
+    .filter(
+      (e) => kind === "Free Map" && !e.button && !e.shiftKey && !menu.busy(),
+    )
     .container(() => world.node()!)
     .clickDistance(4)
     .on("start", (_, h) => {
@@ -483,7 +561,11 @@ export function graph(
         if (e.key === "f") fit([h], 7);
       })
       .call(dragging);
-    groups.select(".boundary").attr("r", (h) => h.r);
+    groups
+      .select(".boundary")
+      .attr("r", (h) =>
+        ["Clustered", "Free Map", "Synapse"].includes(kind) ? h.r : 0,
+      );
     groups.select(".outer").attr("r", (h) => h.core + 3);
     groups.select(".core").attr("r", (h) => h.core);
     groups.select(".hit").attr("r", (h) => h.core);
@@ -508,9 +590,20 @@ export function graph(
       (l.point.private ? "Private · " : "") +
       title(l.point) +
       " · " +
-      host(l.point);
+      host(l.point) +
+      " · " +
+      saved(l.point.date) +
+      " · " +
+      l.point.path +
+      (chart?.reasons.get(key(l.point))
+        ? " · " + chart.reasons.get(key(l.point))
+        : "");
     const choose = (l: Leaf, e: Event) => {
       if (!dead && (!query || matching.has(key(l.point)))) {
+        if (kind === "Synapse" && !scope) {
+          drill(key(l.point));
+          return;
+        }
         selected = l.home.id;
         preview.card(
           l.point,
@@ -549,7 +642,47 @@ export function graph(
       });
     satellites.select(".dot").attr("r", 3.25);
     satellites.select(".outer").attr("r", 5);
-    const spokes = satellites.select<SVGLineElement>("line");
+    const spokes = satellites
+      .select<SVGLineElement>("line")
+      .attr(
+        "display",
+        kind === "Horizontal Tree" || (kind === "Synapse" && scope)
+          ? "none"
+          : null,
+      );
+    satellites
+      .selectAll<SVGPathElement, Leaf>("path.route")
+      .data((l) =>
+        kind === "Horizontal Tree" || (kind === "Synapse" && scope) ? [l] : [],
+      )
+      .join("path")
+      .attr("class", "route")
+      .attr("d", (l) =>
+        kind === "Horizontal Tree"
+          ? "M0 0H" + -l.x / 2 + "V" + -l.y + "H" + -l.x
+          : "M0 0Q" +
+            (-l.x / 2 + l.y * 0.14) +
+            " " +
+            (-l.y / 2 - l.x * 0.14) +
+            " " +
+            -l.x +
+            " " +
+            -l.y,
+      )
+      .style("fill", "none")
+      .style("stroke", "currentColor")
+      .style("pointer-events", "none");
+    satellites
+      .selectAll<SVGTextElement, Leaf>("text.reason")
+      .data((l) => (chart?.reasons.has(key(l.point)) ? [l] : []))
+      .join("text")
+      .attr("class", "reason")
+      .attr("text-anchor", "middle")
+      .attr("y", -9)
+      .attr("font-size", 10)
+      .attr("fill", "#30425c")
+      .text((l) => chart?.reasons.get(key(l.point)) ?? "");
+
     const edges = cross
       .selectAll<SVGLineElement, { l: Leaf; h: Hub }>("line")
       .data(
@@ -571,11 +704,15 @@ export function graph(
         spokes
           .attr(
             "x2",
-            (l) => -l.x * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+            (l) =>
+              -l.x *
+              Math.max(0, 1 - l.home.core / Math.max(1, Math.hypot(l.x, l.y))),
           )
           .attr(
             "y2",
-            (l) => -l.y * Math.max(0, 1 - l.home.core / Math.hypot(l.x, l.y)),
+            (l) =>
+              -l.y *
+              Math.max(0, 1 - l.home.core / Math.max(1, Math.hypot(l.x, l.y))),
           );
       edges
         .attr("x1", (d) => d.l.home.x + d.l.x)
@@ -604,16 +741,62 @@ export function graph(
     );
     const prior = new Map((reset ? [] : hubs).map((h) => [h.id, h]));
     const aspect = clamp(view.w / view.h, 0.6, 2.4);
-    ({ hubs, leaves } = arrange(points, mode, day, aspect, prior));
-    sim = physics(hubs, aspect);
-    sim.tick(hubs.length > 300 ? 26 : 42);
-    for (const h of hubs) h.fx = h.fy = null;
+    guides.selectAll("*").remove();
+    chart = undefined;
+    if (kind === "Free Map") {
+      ({ hubs, leaves } = arrange(points, mode, day, aspect, prior));
+      sim = physics(hubs, aspect);
+      sim.tick(hubs.length > 300 ? 26 : 42);
+      for (const h of hubs) h.fx = h.fy = null;
+    } else {
+      sim = undefined;
+      chart = chartFor(membership(points, mode, day), {
+        layout: kind,
+        mode,
+        aspect,
+        focus: scope,
+        limit,
+        bin,
+      });
+      ({ hubs, leaves } = chart);
+      const parents = chart.parents;
+      guides
+        .selectAll("path.branch")
+        .data([...parents.keys()])
+        .join("path")
+        .attr("class", "branch")
+        .attr("d", (h) => {
+          const p = parents.get(h)!;
+          return (
+            "M" +
+            p.x +
+            " " +
+            p.y +
+            (kind === "Horizontal Tree"
+              ? "H" + (p.x + h.x) / 2 + "V" + h.y + "H" + h.x
+              : "L" + h.x + " " + h.y)
+          );
+        });
+      for (const t of chart.tracks) {
+        if (t.ry)
+          guides
+            .append("ellipse")
+            .attr("cx", t.x)
+            .attr("cy", t.y)
+            .attr("rx", t.rx)
+            .attr("ry", t.ry)
+            .append("title")
+            .text(t.label);
+        else guides.append("path").attr("d", "M0 " + t.y + "h" + t.rx);
+      }
+    }
+    legend();
     bind();
     render(true);
     if (reset || !initialized) fit();
     initialized = true;
-    search(query);
-    if (animate && !reduced()) {
+    search(query, true);
+    if (animate && kind === "Free Map" && !reduced()) {
       const targets = leaves.map((l) => ({
         l,
         x: l.x,
@@ -637,10 +820,13 @@ export function graph(
       step(start);
     }
   }
-  function search(s: string) {
+  function search(s: string, retain = false) {
     if (dead) return;
     preview.clear();
-    menu.reset();
+    if (retain) {
+      menu.close();
+      menu.paint();
+    } else menu.reset();
     query = s.trim();
 
     matching.clear();
@@ -693,21 +879,86 @@ export function graph(
     }
     hidden();
   }
+  function drill(id: string) {
+    if (!scope) cameras.set(kind, camera);
+    scope = id;
+    limit = 20;
+    layout(true, false);
+    if (kind === "Hierarchical Radial" && id) {
+      const target = hubs.find((h) => h.id === id);
+      if (target)
+        fit(
+          hubs.filter(
+            (h) =>
+              h === target ||
+              h.ancestors?.some((a) => a.id === target.ancestors?.at(-1)?.id),
+          ),
+        );
+    }
+    if (!id && cameras.has(kind)) set(cameras.get(kind)!);
+  }
+  function legend() {
+    info.replaceChildren();
+    if (kind === "Free Map") return;
+    const text = document.createElement("span");
+    text.textContent =
+      kind +
+      " · " +
+      mode +
+      " · " +
+      (scope
+        ? kind === "Synapse"
+          ? chart?.total
+            ? chart.total + " neighbors"
+            : "No neighbors"
+          : (hubs[0]?.name ?? "Overview")
+        : "Overview") +
+      " · " +
+      (kind === "Orbital"
+        ? "≤30 days / ≤365 / older / undated"
+        : kind === "Pulsar"
+          ? "Saved by " + bin + " · area shows count"
+          : kind === "Synapse"
+            ? "Select a bookmark for shared links"
+            : uses[layouts.indexOf(kind)]);
+    info.append(text);
+    function button(name: string, run: () => void) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = run;
+      info.append(b);
+    }
+    if (scope) button("Back", () => drill(""));
+    if (kind === "Synapse" && scope && (chart?.total ?? 0) > limit)
+      button("Show more", () => {
+        limit += 20;
+        layout(true, false);
+      });
+  }
+  function configure(p: GraphPrefs) {
+    if (dead) return;
+    if (!scope && initialized) cameras.set(kind, camera);
+    folds.set(kind, folded);
+    const switched = kind !== p.layout;
+    kind = p.layout;
+    mode = p.mode;
+    day = p.day;
+    prefsState = p;
+    folded = folds.get(kind) ?? new Set();
+    scope = "";
+    focus = "";
+    hint.text("");
+    layout(true, !switched);
+    if (switched && cameras.has(kind)) set(cameras.get(kind)!);
+  }
   function command(cmd: string) {
     if (!view || dead) return;
     if (cmd === "Fit") fit();
-    else if (
-      cmd === "Reset" ||
-      cmd === "Days / months" ||
-      ["Tags", "Website", "History", "Folder"].includes(cmd)
-    ) {
-      if (cmd === "Days / months") day = !day;
-      else if (cmd !== "Reset") mode = cmd;
-      query = selected = focus = "";
-      hint.text("");
-
+    else if (cmd === "Reset") {
+      query = selected = focus = scope = "";
       folded.clear();
-      layout(true, cmd !== "Reset");
+      menu.reset();
+      layout(true, false);
     } else
       surface.call(behavior.scaleBy, cmd === "+" ? 1.3 : 1 / 1.3, center(view));
   }
@@ -729,6 +980,7 @@ export function graph(
   resize();
   return {
     preferencesChanged,
+    configure,
     dismiss: preview.clear,
     drawer: preview.interrupt,
     resize,
@@ -740,6 +992,7 @@ export function graph(
       menu.reset();
       if (dead) return;
       points = data;
+      scope = "";
       hint.text("");
       focus = "";
       layout(!initialized, false);
@@ -765,6 +1018,10 @@ export function graph(
         .on("click keydown focus blur pointerenter pointerleave", null)
         .datum(null);
 
+      info.replaceChildren();
+      chart = undefined;
+      cameras.clear();
+      folds.clear();
       root.replaceChildren();
       points = [];
       hubs = [];

@@ -953,3 +953,18 @@ body:has(.searchbar .tokens:not(:empty)) .caption {
 .constellation {width:100%;border-radius:9px;display:block}
 #preview .icon img {position:absolute;left:50%;top:30%;transform:translate(-50%,-30%);width:auto;max-width:42%;max-height:50%;object-fit:contain;background:#fff;padding:3px}
 #imageSettings fieldset {min-width:0;margin:10px 0;border:1px solid #dbd7cc;border-radius:10px}
+.tools {max-height:calc(100vh - 72px);overflow:auto}
+.stack small {font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#656960;padding:4px 9px}
+#layoutPicker {border:1px solid #dcd9cb;font-size:12px}
+#layouts {width:min(710px,94vw);padding:18px;border:none;border-radius:22px;background:#fffdf7;color:#233036}
+#layouts::backdrop {background:#16272b48}
+#layouts h2 {font-size:18px;margin:0 0 12px}
+#layouts section {display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+#layouts section button {border:1px solid #ddd9cd;display:grid;gap:6px;text-align:left;align-content:start;padding:10px}
+#layouts section button[aria-pressed=true] {background:#e6f3f0;border-color:#318284}
+#layouts svg {height:64px;width:100%}
+#layouts small {color:#4d605e;line-height:1.4}
+#chartInfo {position:fixed;z-index:2;top:59px;left:50%;transform:translateX(-50%);background:#fffdf6ef;color:#30404b;border-radius:12px;padding:4px 10px;font-size:12px;max-width:min(96vw,680px);width:max-content;max-height:18vh;overflow:auto}
+#chartInfo:empty {display:none}
+#chartInfo button {color:#126570;text-decoration:underline}
+.guide {pointer-events:none;fill:none;stroke:#5895aa;stroke-width:1;opacity:.65}

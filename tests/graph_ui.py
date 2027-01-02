@@ -27,6 +27,39 @@ def run(p,base):
           const a=[...document.querySelectorAll('#map .boundary')].map(e=>e.getBoundingClientRect())
           return a.every(r=>r.x>=0&&r.y>=70&&r.right<=innerWidth&&r.bottom<=innerHeight)
         }""")
+    if 'views' in sys.argv:
+        rows=collection(36)
+        load(rows)
+        ids={'chrome:'+r['id'] for r in rows}
+        click('layoutPicker');shot('chooser')
+        names=p.locator('[data-layout]').evaluate_all('a=>a.map(x=>x.dataset.layout)')
+        assert len(names)==8
+        p.keyboard.press('Escape')
+        p.fill('#query','atlas')
+        for i,name in enumerate(names):
+            click('layoutPicker')
+            p.locator('[data-layout]').nth(i).click()
+            expect(p.locator('#layoutPicker')).to_contain_text(name)
+            for group in ('Folder','History','Tags','Website'):
+                click(group)
+                assert p.input_value('#query')=='atlas'
+                assert set(p.locator('.leaf').evaluate_all('a=>a.map(x=>x.dataset.key)'))==ids
+                assert not p.locator('[transform*="NaN"]').count()
+            p.fill('#query','')
+            click('Fit');shot('layout'+str(i))
+            if i>=3:
+                target='.leaf' if name=='Synapse' else '.hub'
+                p.locator(target).first.press('Enter')
+                expect(p.locator('#chartInfo')).to_contain_text('Back')
+                shot('focus'+str(i))
+                p.locator('#chartInfo button').first.click()
+                expect(p.locator('.leaf')).to_have_count(len(rows))
+            p.fill('#query','atlas')
+        load(rows)
+        expect(p.locator('#layoutPicker')).to_contain_text('Pulsar')
+        view(390,844);shot('narrow-chart')
+        print('PASS 32 combinations, search retention, focus return, reload')
+        return
     if 'advanced' in sys.argv:
         for n in [500,1000]:
             load(collection(n))
@@ -130,7 +163,7 @@ def run(p,base):
     p.fill('#query','')
     assert transform()==camera
     p.fill('#query','not-a-bookmark');expect(p.locator('.caption')).to_contain_text('No matching')
-    click('Tags');assert not p.input_value('#query')
+    click('Tags');assert p.input_value('#query')=='not-a-bookmark'
     click('Website');click('Reset')
     assert p.evaluate("original===document.querySelector('#map svg')")
     p.evaluate('delete window.original')
@@ -181,6 +214,7 @@ def run(p,base):
     for n,kind in [(0,'mixed'),(1,'one'),(500,'one'),(500,'unique'),(206,'mixed'),(1000,'mixed')]:
         load(collection(n,kind))
         if n==206:click('Tags')
+        elif n==1000:click('Website')
         p.wait_for_timeout(400)
         fitcheck()
         if n:

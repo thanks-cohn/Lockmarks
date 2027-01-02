@@ -267,6 +267,7 @@ export function controls(
   root.addEventListener("pointercancel", end, opts);
   return {
     reset,
+    paint,
     close,
     busy: () => !!(box || menu),
     set(fn: Action) {
