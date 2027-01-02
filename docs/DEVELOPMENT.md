@@ -240,3 +240,10 @@ Previous verified tip 49b003d5362592ad49936c1b40af96b584ba2f87.
 P1 WIP. Return eligible records after restore and confirmed identities after partial import. Keep scope in memory for privacy. No automatic retrieval on unlock. Pending synthetic future restore test, race rerun, queue durability and coverage.
 
 PASS check, lint, build, npm test 34/34, python tests/coverage.py receipt and python tests/management.py images. Simulated 500-row receipt, cancel without visits, opt-in isolation, private reload and clear retry. Inspected synthetic narrow and desktop views. Installed BLOCKED.
+
+## E05 · Stream bounded HTML in a packaged worker
+Previous verified tip d2eec785b88fd92b330acc9b479c8c43d63382d4.
+
+P2/P5 WIP. Avoid whole-document parsing and declared length rejection. Support direct images and ordered same-origin fallbacks. Cross-origin consent, rendering quality and failure reporting remain open.
+
+PASS six scan and publisher tests, check, lint, both builds and nine-file package checks. Simulated management.py races and scan passed. 20 MB early stop at 32768 inspected bytes, 750 KB tag missed at 512 KB and found at 1 MB, beyond 8 MB ignored. Real compression and 1000-row responsiveness NOT RUN.

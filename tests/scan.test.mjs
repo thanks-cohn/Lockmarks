@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { scan, settings } from "../src/scan.ts";
+const meta = '<meta property="og:image" content="/café.png">';
+async function probe(text, n = 512000, split = 65536) {
+  const bytes = new TextEncoder().encode(text);
+  let offset = 0,
+    canceled = false;
+  const stream = new ReadableStream({
+    pull(c) {
+      if (offset === bytes.length) return c.close();
+      const a = bytes.subarray(offset, offset + split);
+      offset += a.length;
+      c.enqueue(a);
+    },
+    cancel() {
+      canceled = true;
+    },
+  });
+  return {
+    ...(await scan(stream, new AbortController().signal, () => n)),
+    canceled,
+  };
+}
+test("large decoded page cancels early, split UTF-8 and exact scan boundaries", async () => {
+  const first = await probe(meta + "</head>" + " ".repeat(20000000));
+  assert.equal(first.used, 32768);
+  assert.ok(first.canceled);
+  const n = Buffer.byteLength(meta);
+  assert.equal((await probe(meta, n - 1, 1)).candidates.length, 0);
+  assert.equal((await probe(meta, n, 1)).candidates[0].raw, "/café.png");
+  const late = " ".repeat(750000) + meta;
+  const off = await probe(late);
+  assert.equal(off.used, 512000);
+  assert.ok(off.limited && off.canceled);
+  assert.equal((await probe(late, 1000000)).candidates.length, 1);
+  assert.equal(
+    (await probe(" ".repeat(8000001) + meta, 8000000)).candidates.length,
+    0,
+  );
+});
+test("settings fail closed, retain valid custom budget and reject fractions", () => {
+  for (const raw of [
+    "bad",
+    "null",
+    ...[-1, 512, 513.5, 8001].map((kb) => JSON.stringify({ on: true, kb })),
+  ])
+    assert.deepEqual(settings(raw), { on: false, kb: 2000 });
+  assert.deepEqual(settings('{"on":false,"kb":513}'), { on: false, kb: 513 });
+});
+test("script content inert, structured metadata, hero and icon ordered", async () => {
+  const r = await probe(
+    "<script>" +
+      meta +
+      '</script><script type="application/ld+json">{"image":{"url":"a"}}</script><link rel="icon" href="i"><article><img class="hero" src="b"></article>',
+  );
+  assert.deepEqual(
+    r.candidates.map((x) => x.raw),
+    ["a", "b", "i"],
+  );
+});

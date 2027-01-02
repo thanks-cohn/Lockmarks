@@ -1,3 +1,4 @@
+import { scanSettings } from "./scan.ts";
 import * as cache from "./cache.ts";
 import { pattern, download, permitted } from "./publisher.ts";
 import type { Session } from "./service.ts";
@@ -436,6 +437,7 @@ export function imageSettings(panel: HTMLElement, unlock: () => Promise<void>) {
    )
    .join("")}</section>`,
   );
+  scanSettings($("imageSettings")!);
   if ($("unlockImages")) action("unlockImages", unlock);
   for (const id of ["applyLimit", "resetLimit"])
     action(id, async () => {

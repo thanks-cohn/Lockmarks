@@ -1,4 +1,5 @@
-import { parse, type DefaultTreeAdapterMap } from "parse5";
+import { scan } from "./scan.ts";
+import { collector } from "./metadata.ts";
 // Host permissions cannot narrow ports. Accept only default-port public-looking DNS names.
 export function pattern(url: string) {
   try {
@@ -26,28 +27,6 @@ export function pattern(url: string) {
     return u.origin + "/*";
   } catch {
     return;
-  }
-}
-export function metadataImage(html: string, page: string) {
-  const stack: DefaultTreeAdapterMap["node"][] = [parse(html)];
-  while (stack.length) {
-    const n = stack.pop()!;
-    if ("tagName" in n && n.tagName === "meta") {
-      const attr = (name: string) =>
-        n.attrs.find((a) => a.name === name)?.value;
-      if (
-        /^(og:image(:url|:secure_url)?|twitter:image(:src)?)$/i.test(
-          attr("property") || attr("name") || "",
-        ) &&
-        attr("content")
-      ) {
-        const url = new URL(attr("content")!, page).href;
-        if (pattern(url) && pattern(url) === pattern(page)) return url;
-      }
-    }
-    if ("childNodes" in n)
-      for (let i = n.childNodes.length - 1; i >= 0; i--)
-        stack.push(n.childNodes[i]);
   }
 }
 function reject(): never {
@@ -103,6 +82,20 @@ export function dimensions(mime: string, bytes: Uint8Array) {
 }
 export const permitted = async (origin: string) =>
   !!(await globalThis.chrome?.permissions?.contains({ origins: [origin] }));
+function resolve(raw: string, page: string) {
+  try {
+    const url = new URL(raw, page).href;
+    return pattern(url) ? url : undefined;
+  } catch {
+    return;
+  }
+}
+export function metadataImage(html: string, page: string) {
+  for (const item of collector()(html).candidates) {
+    const url = resolve(item.raw, page);
+    if (url && pattern(url) === pattern(page)) return url;
+  }
+}
 export async function download(
   page: string,
   signal: AbortSignal,
@@ -110,11 +103,12 @@ export async function download(
 ) {
   const origin = pattern(page);
   if (!origin) return reject();
-  const timeout = AbortSignal.timeout(12000),
-    cancel = AbortSignal.any([signal, timeout]);
-  async function get(url: string, image: boolean) {
+  const cancel = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+  let remaining = 8000000;
+  async function get(url: string) {
     await validate();
-    if (pattern(url) !== origin || !(await permitted(origin!))) return reject();
+    if (pattern(url) !== origin || !(await permitted(origin!)))
+      throw Error("Permission");
     cancel.throwIfAborted();
     const response = await fetch(url, {
       signal: cancel,
@@ -129,29 +123,26 @@ export async function download(
         ?.split(";")[0]
         .trim()
         .toLowerCase() || "";
-    const max = image ? 4000000 : 512000;
-    if (
-      !response.ok ||
-      response.redirected ||
-      !response.body ||
-      Number(response.headers.get("content-length")) > max ||
-      !(image
-        ? ["image/png", "image/jpeg", "image/webp"].includes(type)
-        : type === "text/html")
-    ) {
+    if (!response.ok || response.redirected || !response.body) {
       await response.body?.cancel();
-      return reject();
+      throw Error("HTTP " + response.status);
     }
-    const reader = response.body.getReader(),
+    return { type, body: response.body };
+  }
+  async function raster({ type, body }: Awaited<ReturnType<typeof get>>) {
+    const reader = body.getReader(),
       chunks: Uint8Array[] = [];
     let size = 0;
     try {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(type))
+        throw Error("Format");
       while (true) {
         cancel.throwIfAborted();
-        const { done, value } = await reader.read();
+        const { value, done } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > max) reject();
+        remaining -= value.length;
+        if (size > 4000000 || remaining < 0) throw Error("Size");
         chunks.push(value);
       }
     } finally {
@@ -163,12 +154,32 @@ export async function download(
       bytes.set(part, offset);
       offset += part.length;
     }
-    return { type, bytes };
+    return thumbnail(type, bytes, cancel);
   }
-  const html = await get(page, false);
-  const url = metadataImage(new TextDecoder().decode(html.bytes), page);
-  if (!url) return reject();
-  const { type, bytes } = await get(url, true);
+  const response = await get(page);
+  if (response.type !== "text/html") return raster(response);
+  const result = await scan(response.body, cancel);
+  let failure: unknown = Error(result.limited ? "Scan limit" : "No metadata");
+  const seen = new Set([page]);
+  for (const { raw } of result.candidates) {
+    const url = resolve(raw, page);
+    if (!url || seen.has(url) || pattern(url) !== origin || remaining <= 0)
+      continue;
+    seen.add(url);
+    try {
+      return await raster(await get(url));
+    } catch (error) {
+      cancel.throwIfAborted();
+      failure = error;
+    }
+  }
+  throw failure;
+}
+export async function thumbnail(
+  type: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  cancel: AbortSignal,
+) {
   const { w, h } = dimensions(type, bytes);
   cancel.throwIfAborted();
   const bitmap = await createImageBitmap(new Blob([bytes], { type }), {

@@ -2,6 +2,7 @@
 Phase 1.4 WIP · [Current audit and action inventory](docs/PHASE-1.4-AUDIT.md) · [Status](STATUS.md) · [Requirements](docs/LockMarks-Phase-1-Completion.md). Earlier instructions below describe archived versions. Do not run historical builds in this checkout.
 Run npm ci, npm run check, npm run lint and npm test. npm run build writes dist and LockMarks-dev-1.4.zip. npm run release writes release and LockMarks-1.4.0-Chrome-Store.zip. Compare each using python tests/package_check.py and STORE=1 python tests/package_check.py respectively. These are unqualified candidates.
 After HTML import or vault restore choose Get preview images or Later. Review sites under Settings → Bookmark preview images. Optional visits disclose IP and page activity. Automatic HTML retrieval requires separate consent. After reopening use All missing. Backups exclude preview images.
+Settings → Bookmark preview images → Scan larger pages raises the HTML scan limit from 512 KB to 2 MB by default when enabled. Choose 513–8,000 decimal KB. Retry with Review sites. Changing the limit does not download anything.
 
 
 Phase 1.3 development · [Status and feature inventory](STATUS.md) · [Audit](docs/PHASE-1.3-AUDIT.md) · [Test evidence](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Development log](docs/DEVELOPMENT.md)

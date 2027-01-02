@@ -24,6 +24,23 @@ def test(p,base):
     enter()
     a,b=[p.locator(f'[data-key="chrome:{i}"] .dot') for i in (2,3)]
     hint=p.locator('.node-hint');card=p.locator('#preview')
+    if 'scan' in sys.argv:
+        click('settings');expect(p.locator('#scanOn')).not_to_be_checked()
+        p.press('#scanOn','Space');expect(p.locator('#scanKB')).to_have_value('2000')
+        p.fill('#scanKB','9000');p.press('#scanKB','Tab')
+        expect(p.locator('#scanValue')).to_contain_text('whole number')
+        p.fill('#scanKB','750');p.press('#scanKB','Tab')
+        click('scanOn');enter();click('settings')
+        expect(p.locator('#scanKB')).to_have_value('750')
+        click('scanOn');expect(p.locator('#scanValue')).to_contain_text('750')
+        other=p.context.new_page();other.goto(base+'page.html')
+        other.evaluate("localStorage.scanBudget='bad'")
+        expect(p.locator('#scanOn')).not_to_be_checked()
+        other.close();click('scanReset')
+        expect(p.locator('#scanValue')).to_contain_text('512')
+        assert not p.evaluate('hits.length')
+        print('PASS scan settings, invalid input, keyboard, reload, tab sync, reset')
+        return
     if 'cross' in sys.argv:
         unlock()
         click('manage');click('addPrivate')

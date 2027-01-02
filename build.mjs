@@ -15,7 +15,7 @@ rmSync(outdir, { recursive: true, force: true });
 mkdirSync(outdir, { recursive: true });
 const { metafile } = await build({
   metafile: true,
-  entryPoints: ["src/ui.ts", "src/worker.ts"],
+  entryPoints: ["src/ui.ts", "src/worker.ts", "src/scanner.ts"],
   outdir,
   bundle: true,
   define: { DEV: String(dev) },
@@ -70,6 +70,7 @@ writeFileSync(outdir + "/THIRD-PARTY.txt", licenses.join("\n"));
     "popup.html",
     "style.css",
     "worker.js",
+    "scanner.js",
     "ui.js",
     "THIRD-PARTY.txt",
   ];

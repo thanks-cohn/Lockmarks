@@ -8,7 +8,7 @@ def extract(directory):
     path=Path("LockMarks-1.4.0-Chrome-Store.zip" if store else "LockMarks-dev-1.4.zip")
     print(path,hashlib.sha256(path.read_bytes()).hexdigest(),flush=True)
     with zipfile.ZipFile(path) as z:
-        files={'manifest.json','page.html','popup.html','style.css','icon.png','ui.js','worker.js','THIRD-PARTY.txt'}
+        files={'manifest.json','page.html','popup.html','style.css','icon.png','ui.js','worker.js','scanner.js','THIRD-PARTY.txt'}
         assert sorted(z.namelist())==sorted(files)==sorted(x.name for x in output.iterdir())
         manifest=json.loads(z.read('manifest.json'))
         assert manifest['version']=='1.4.0' and manifest['manifest_version']==3
