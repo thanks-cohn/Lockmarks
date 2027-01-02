@@ -1,5 +1,7 @@
 # Latest Codex request — Layer 2 image management
 
+Implementation status on 2027-01-02 · PASS simulated Free controls, isolation, cancellation, recovery and persistence. Installed Chrome BLOCKED. See [qualification](TESTING.md) and [image lifecycle](ARCHITECTURE.md).
+
 Requested 2027-01-01. Status: REQUESTED / NOT RUN. Preserve ongoing Phase 1.2 work and qualification; this is an additive request, not authorization to publish or merge.
 
 Add Settings → Layer 2 → Clear stored images. Require Layer 2 to be unlocked and confirm the destructive image-only operation. Remove Layer 2 thumbnails, favicons, website previews and associated persistent caches and in-memory image data under extension control. Revoke applicable object URLs and cancel or invalidate pending image fetches so they cannot repopulate cleared caches. Preserve all bookmarks, URLs, titles, tags, graph positions, sizes, passwords and entitlements. Leave Layer 1 images untouched, including shared-cache cases; inspect existing storage before choosing implementation. Replace removed images with generic icons.

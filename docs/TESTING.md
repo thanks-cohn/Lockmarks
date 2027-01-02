@@ -1,5 +1,57 @@
-# Phase 1.2 verification
-Run npm run build then python tests/management.py. Tests now read only LockMarks-dev-1.2.zip. The previous version reports below are historical.
+# Phase 1.2 verification · 2027-01-02
+
+[Developer archive](../LockMarks-dev-1.2.zip) · [Feature inventory](../STATUS.md) · [Architecture](ARCHITECTURE.md) · [Checkpoint history](DEVELOPMENT.md)
+
+Source `7c8633033226334e21da975a3d40b28833410206` produced version 1.2.0. The later review timing fix changes only test code. SHA-256 `97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65`.
+
+|Area|Result|Evidence and boundary|
+|---|---|---|
+|Build and dependencies|PASS|Clean Git archive, npm ci, type check, lint, 27 Node tests and npm audit. Two deterministic builds matched the committed ZIP. Release omits the developer selector. Old ZIPs unchanged.|
+|Manifest and CSP|PASS|package_check.py verifies eight root files, manifest v3, exact four required permissions, optional HTTPS, policy and bytes against dist. management.py serves the extracted CSP over loopback. graph_ui.py uses loopback without CSP for instrumentation.|
+|Simulated browser|PASS|Chromium 156, disposable contexts, synthetic bookmarks and mocked grants/fetch. Preview, menus, images, races, dense, core and graph suites. P14 recorded an asynchronous test failure, corrected and rerun at P16.|
+|Timing|PASS median targets, FAIL one pointer sample|[Three warm runs](management/performance.txt). Median usable 332.1 ms, live search 53.6 ms, drawer 52.7 ms, feedback 63.3 ms, settle 736.4 ms, 57.6 FPS. First feedback 105.9 ms. Longest frame 100 ms. DOM count rose by 32 over 100 cycles, listeners unchanged, no idle frames or mutations over two seconds. The separate replay began after the timed runs.|
+|Installed extension|BLOCKED|Managed Chromium denies unpacked installations. No policy changes. Actual permission prompts, background worker dispatch, native Chrome writes, toolbar, OS restarts and uninstall recovery remain unqualified.|
+|Owner and external checks|NOT RUN|No actual user data, live publisher traffic, physical touch hardware, real disk exhaustion, Chrome Sync or cross-device testing. Failure injections and page reloads are simulations.|
+
+## Reproduce
+
+Use Node 24 with npm, zip, unzip, Python 3 with Playwright and /usr/bin/chromium. In a fresh checkout of this branch run the following commands from the root. Tests write synthetic captures to docs/management. Use a disposable checkout to avoid changing the recorded images. Run performance separately.
+
+```sh
+npm ci
+npm run check
+npm run lint
+npm test
+npm audit
+npm run build
+sha256sum LockMarks-dev-1.2.zip
+unzip -t LockMarks-dev-1.2.zip
+npm run release
+grep -q 'Developer only' dist/ui.js
+! grep -q 'Developer only' release/ui.js
+python tests/ui.py
+python tests/graph_ui.py
+python tests/graph_ui.py dense
+for scenario in preview menus images races
+do
+  python tests/management.py "$scenario" || exit 1
+done
+python tests/graph_ui.py perf
+```
+
+All Python entry points above extract the 1.2 ZIP. tests/perf.py is invoked by graph_ui.py perf. To compare directly with the supplied archive, save a copy outside the checkout before building and use cmp. Do not load the repository root.
+
+## Manual qualification in an authorized, unsynced test profile
+
+1. Follow README installation steps. Try toolbar and right-click save. Create different test passwords. Verify no site permission prompt or publisher traffic at either default switch state. Check that relocking removes private labels, menus and previews.
+2. Use duplicate synthetic URLs in two folders. Compare [automatic](management/dense-auto.png) and [persistent](management/dense-all.png) labels. Check [hover](management/hover.png), [pin](management/pinned.png), [drawer](management/drawer-unlocked.png) and [keyboard menu](management/node-menu.png). Test drawer search independently of map search.
+3. Use [group actions](management/hub-menu.png) and [review](management/transfer-review.png). Cancel once, deselect one record and move the rest. Confirm [completion](management/completion.png), verify the backup in a fresh profile, then move back. Check the folder and tags. Chrome assigns a new timestamp. Check pending transfers before retrying any interruption.
+4. With controlled HTTPS test sites, refuse permission once, approve one origin per layer, compare [Settings](management/image-settings.png) and [thumbnail](management/image-on.png), then restart offline. Check combined-only usage before Password 2. Confirm Clear stored images while a private request is pending. Restart and check retrieval stays off, the ordinary image remains and graph dots and bookmark data are unchanged.
+5. Revoke a host in Chrome, change the tier, rotate the private password, then test a backup restore. Verify the recovery procedure before using sensitive bookmarks. Browser history, permissions and historical backups cannot be erased by clearing this cache.
+
+## Scope and limitations
+
+Dense parent names deliberately overlap. Use Fit after regrouping when preserving the camera leaves a target outside the viewport. Automatic retrieval runs in an authorized full graph, never from the background worker. Reopen the graph after external or popup edits to reconcile the projection. The cache is disposable and excluded from backups. Chrome and IndexedDB cannot commit together. Review unresolved operations individually. See ARCHITECTURE.md for permission traces, DNS limitations, storage pressure and recovery. Phase 2 has not started.
 
 # Phase 1.1 verification · 2027-01-01 UTC
 
@@ -189,3 +241,5 @@ P05 covers all four opt-in combinations on Free, combined limit default/invalid/
 **P15** · PASS git archive of 7c8633033226334e21da975a3d40b28833410206, npm ci, check, lint, 27 Node tests, audit (zero reported vulnerabilities), two byte-identical builds, unzip integrity, root file comparison and release selector exclusion. SHA-256 97117110f89de7a65103a3599d1acba3fa40b25199ad63d0c7544e80f9ab3b65. Older ZIP checksums unchanged. Installed BLOCKED. Final UI replays ongoing.
 
 **P16** · A fast test could query zero checkboxes before asynchronous review creation, leaving all three synthetic rows checked. Wait for the list and require one checked row and one displayed member before confirmation. PASS corrected menus replay, images, races and dense on the exact 97117110 archive. No runtime or archive change. Installed BLOCKED.
+
+**P17** · PASS final extracted archive core UI and graph regressions through 1000 records, zero retained retired private references in the drag test, corrected menu replay, all report links and fetched ZIP byte comparison. FAIL individual 105.9 ms feedback sample. Installed BLOCKED. Owner checks NOT RUN. See the report for reproduction, limits and manual steps. No Phase 2 changes.

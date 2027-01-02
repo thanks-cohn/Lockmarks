@@ -1,5 +1,6 @@
 # LockMarks! · Phase 1.2 · phase-1.2-graph-management
-P16 · Synchronize review deselection with the visible list. See docs/TESTING.md for qualification.
+P17 · Complete Phase 1.2 developer handoff. See docs/TESTING.md for qualification.
+[Verified developer ZIP](LockMarks-dev-1.2.zip) · 27 Node tests PASS · simulated UI PASS · timing medians PASS, one pointer sample FAIL · installed BLOCKED · owner checks NOT RUN.
 
 [Historical 1.1](LockMarks-dev-1.1.zip) · [Verification records](docs/TESTING.md) · [Checkpoint log](docs/DEVELOPMENT.md) · [Architecture and recovery](docs/ARCHITECTURE.md)
 
@@ -26,6 +27,6 @@ P16 · Synchronize review deselection with the visible list. See docs/TESTING.md
 |Manager, import and tier selector|ui.ts, import.ts|implemented|PASS import and tier service, BLOCKED installed|
 |Backup and manual restore|service.ts, ui.ts|implemented|PASS downloaded file in fresh context, BLOCKED installed|
 
-Deferred outside Phase 1: cloud, licensing, Edge and large stress runs.
+Cloud, live licensing, Edge and workloads beyond the documented fixtures remain outside this phase.
 
 Known limits include Chrome’s concurrent-edit race at removal, partial native writes, the 32 MiB envelope limit, possible label crowding in dense maps and no vendor recovery. Owner manual checks are NOT RUN. Do not use real sensitive bookmarks until installed behavior and backup recovery have been verified.

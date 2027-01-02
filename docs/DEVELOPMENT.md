@@ -138,3 +138,7 @@ PASS git archive of 7c8633033226334e21da975a3d40b28833410206, npm ci, check, lin
 ## 2027-01-02 · P16 · Synchronize review deselection with the visible list
 
 A fast test could query zero checkboxes before asynchronous review creation, leaving all three synthetic rows checked. Wait for the list and require one checked row and one displayed member before confirmation. PASS corrected menus replay, images, races and dense on the exact 97117110 archive. No runtime or archive change. Installed BLOCKED.
+
+## 2027-01-02 · P17 · Complete Phase 1.2 developer handoff
+
+PASS final extracted archive core UI and graph regressions through 1000 records, zero retained retired private references in the drag test, corrected menu replay, all report links and fetched ZIP byte comparison. FAIL individual 105.9 ms feedback sample. Installed BLOCKED. Owner checks NOT RUN. See the report for reproduction, limits and manual steps. No Phase 2 changes.
